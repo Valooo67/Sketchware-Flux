@@ -150,6 +150,28 @@
         <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
     </style>
 
+    <style name="Widget.SketchwarePro.FrostedButton" parent="Widget.Material3.Button">
+        <item name="cornerRadius">18dp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+    </style>
+
+    <style name="Widget.SketchwarePro.FrostedCard" parent="Widget.Material3.CardView.Filled">
+        <item name="cardCornerRadius">20dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+    </style>
+
+    <style name="Widget.SketchwarePro.FrostedTextInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">16dp</item>
+        <item name="boxCornerRadiusTopEnd">16dp</item>
+        <item name="boxCornerRadiusBottomStart">16dp</item>
+        <item name="boxCornerRadiusBottomEnd">16dp</item>
+    </style>
+
     <style name="Theme.SketchwarePro.FrostedGlass" parent="Theme.SketchwarePro">
         <item name="colorSurface">#DDF4F7FF</item>
         <item name="colorSurfaceContainer">#D4E5EFFB</item>
@@ -157,6 +179,10 @@
         <item name="colorSurfaceContainerLow">#C9DDE9F8</item>
         <item name="colorSurfaceVariant">#D8DDE8F4</item>
         <item name="colorOutline">#8090A7C2</item>
+        <item name="colorOutlineVariant">#6690A7C2</item>
+        <item name="materialButtonStyle">@style/Widget.SketchwarePro.FrostedButton</item>
+        <item name="materialCardViewStyle">@style/Widget.SketchwarePro.FrostedCard</item>
+        <item name="textInputStyle">@style/Widget.SketchwarePro.FrostedTextInput</item>
         <item name="android:windowBackground">#FFF0F4FA</item>
     </style>
 </resources>

@@ -6,6 +6,10 @@
         <item name="colorSurfaceContainerLow">#C918273A</item>
         <item name="colorSurfaceVariant">#D936465A</item>
         <item name="colorOutline">#806F89A5</item>
+        <item name="colorOutlineVariant">#667F98B5</item>
+        <item name="materialButtonStyle">@style/Widget.SketchwarePro.FrostedButton</item>
+        <item name="materialCardViewStyle">@style/Widget.SketchwarePro.FrostedCard</item>
+        <item name="textInputStyle">@style/Widget.SketchwarePro.FrostedTextInput</item>
         <item name="android:windowBackground">#FF101923</item>
     </style>
 </resources>
