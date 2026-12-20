@@ -560,7 +560,7 @@ ACTION_VIEW
     <string name="title_compatible_chrome_browser">Chrome Tarayıcı Gerekli</string>
     <string name="title_discord_community">Discord</string>
     <string name="title_telegram_community">Telegram</string>
-    <string name="title_sketchware">Sketchware Pro</string>
+    <string name="title_sketchware">Sketchware Flux</string>
     <string name="view_panel_title_layouts">Düzenler</string>
     <string name="view_panel_title_widgets">Widget\'lar</string>
     <string name="view_widget_favorites_delete_message">Kaydettiğiniz widget\'ı Koleksiyonum\'dan silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.</string>
