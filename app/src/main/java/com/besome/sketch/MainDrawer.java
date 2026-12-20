@@ -67,14 +67,8 @@ public class MainDrawer extends NavigationView {
     }
 
     private void initializeSocialLinks(@IdRes int id) {
-        if (!UiUtils.a()) {
-            @StringRes int url = -1;
-            if (id == R.id.social_github) {
-                url = R.string.link_github_url;
-
-            if (url != -1) {
-                openUrl(getContext().getString(url));
-            }
+        if (!UiUtils.a() && id == R.id.social_github) {
+            openUrl(getContext().getString(R.string.link_github_url));
         }
     }
 
