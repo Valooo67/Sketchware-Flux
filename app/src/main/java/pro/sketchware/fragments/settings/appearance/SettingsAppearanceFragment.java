@@ -120,37 +120,6 @@ public class SettingsAppearanceFragment extends qA {
                 .show());
     }
 
-    private void updateThemeCardSelection(int theme) {
-        unselectSelectedThemeCard();
-
-        MaterialCardView newSelection = switch (theme) {
-            case ThemeManager.THEME_LIGHT -> binding.themeLight;
-            case ThemeManager.THEME_DARK -> binding.themeDark;
-            default -> null;
-        };
-
-        if (newSelection != null && !binding.switchSystem.isChecked()) {
-            newSelection.setChecked(true);
-            selectedThemeCard = newSelection;
-        }
-    }
-
-    private void unselectSelectedThemeCard() {
-        if (selectedThemeCard != null) {
-            selectedThemeCard.setChecked(false);
-            selectedThemeCard = null;
-        }
-    }
-
-    private void setThemeCardsEnabled(boolean enabled) {
-        binding.themeLight.setEnabled(enabled);
-        binding.themeDark.setEnabled(enabled);
-
-        float alpha = enabled ? 1.0f : 0.5f;
-        binding.themeLight.animate().alpha(alpha).start();
-        binding.themeDark.animate().alpha(alpha).start();
-    }
-
     @Override
     public void onDestroyView() {
         super.onDestroyView();
