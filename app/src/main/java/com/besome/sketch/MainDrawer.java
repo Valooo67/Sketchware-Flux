@@ -21,6 +21,7 @@ import androidx.annotation.StringRes;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.besome.sketch.help.ProgramInfoActivity;
+import pro.sketchware.activities.about.AboutActivity;
 import com.besome.sketch.tools.NewKeyStoreActivity;
 import com.google.android.material.navigation.NavigationView;
 import eightbitlab.com.blurview.BlurTarget;
