@@ -91,7 +91,7 @@ public class MainDrawer extends NavigationView {
                 .setBlurRadius(18f);
 
         setBackgroundColor(Color.TRANSPARENT);
-        addView(blurView, 0, new NavigationView.LayoutParams(
+        addView(blurView, 0, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
         ));
