@@ -15,7 +15,7 @@ android {
     }.standardOutput.asText.get().trim()
 
     defaultConfig {
-        applicationId = "pro.sketchware"
+        applicationId = "com.valoplay.sketchwareflux"
         namespace = "pro.sketchware"
         //noinspection ExpiredTargetSdkVersion since we don't target getting Sketchware Pro on Google Play.
         targetSdk = 28
