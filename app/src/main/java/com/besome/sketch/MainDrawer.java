@@ -5,6 +5,7 @@ import static com.google.android.material.theme.overlay.MaterialThemeOverlay.wra
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.content.res.ColorStateList;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
@@ -24,6 +25,7 @@ import com.besome.sketch.help.ProgramInfoActivity;
 import pro.sketchware.activities.about.AboutActivity;
 import com.besome.sketch.tools.NewKeyStoreActivity;
 import com.google.android.material.navigation.NavigationView;
+import com.google.android.material.shape.MaterialShapeDrawable;
 import eightbitlab.com.blurview.BlurTarget;
 import eightbitlab.com.blurview.BlurView;
 import pro.sketchware.utility.theme.ThemeManager;
@@ -86,12 +88,20 @@ public class MainDrawer extends NavigationView {
         }
 
         BlurView blurView = new BlurView(context);
-        blurView.setOverlayColor(Color.parseColor("#BFEAF1FC"));
+        blurView.setOverlayColor(Color.TRANSPARENT);
         blurView.setBackground(new ColorDrawable(Color.TRANSPARENT));
         blurView.setupWith((BlurTarget) targetView)
                 .setBlurRadius(18f);
 
-        setBackgroundColor(Color.TRANSPARENT);
+        if (getBackground() instanceof MaterialShapeDrawable) {
+            ((MaterialShapeDrawable) getBackground().mutate()).setFillColor(
+                    ColorStateList.valueOf(Color.parseColor("#55EAF1FC")));
+        } else {
+            setBackgroundColor(Color.parseColor("#55EAF1FC"));
+        }
+        setClipChildren(true);
+        setClipToPadding(true);
+        setClipToOutline(true);
         addView(blurView, 0, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
