@@ -563,7 +563,7 @@ ACTION_VIEW
     <string name="title_compatible_chrome_browser">مرورگر کروم مورد نیاز</string>
     <string name="title_discord_community">دیسکورد</string>
     <string name="title_telegram_community">تلگرام</string>
-    <string name="title_sketchware">اسکچور پرو</string>
+    <string name="title_sketchware">Sketchware Flux</string>
     <string name="view_panel_title_layouts">طرح ها</string>
     <string name="view_panel_title_widgets">ویجت‌ها</string>
     <string name="view_widget_favorites_delete_message">آیا مطمئن هستید که می‌خواهید ویجت ذخیره‌شده خود را از مجموعه من حذف کنید؟ این عمل قابل بازگشت نیست.</string>
