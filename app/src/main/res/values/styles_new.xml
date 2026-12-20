@@ -149,4 +149,14 @@
         <item name="android:windowSoftInputMode">stateVisible|adjustResize</item>
         <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
     </style>
+
+    <style name="Theme.SketchwarePro.FrostedGlass" parent="Theme.SketchwarePro">
+        <item name="colorSurface">#DDF4F7FF</item>
+        <item name="colorSurfaceContainer">#D4E5EFFB</item>
+        <item name="colorSurfaceContainerHigh">#E6EDF5FF</item>
+        <item name="colorSurfaceContainerLow">#C9DDE9F8</item>
+        <item name="colorSurfaceVariant">#D8DDE8F4</item>
+        <item name="colorOutline">#8090A7C2</item>
+        <item name="android:windowBackground">#FFF0F4FA</item>
+    </style>
 </resources>

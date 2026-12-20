@@ -1,5 +1,6 @@
 package pro.sketchware.utility.theme;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
@@ -11,8 +12,33 @@ public class ThemeManager {
     public static final int THEME_SYSTEM = 0;
     public static final int THEME_LIGHT = 1;
     public static final int THEME_DARK = 2;
+    public static final int APPEARANCE_MATERIAL3 = 0;
+    public static final int APPEARANCE_FROSTED_GLASS = 1;
+    private static final String APPEARANCE_PREF = "flux_appearance";
+    private static final String APPEARANCE_KEY = "appearance_mode";
     private static final String THEME_PREF = "themedata";
     private static final String THEME_KEY = "idetheme";
+
+    public static int getAppearance(Context context) {
+        return context.getSharedPreferences(APPEARANCE_PREF, Context.MODE_PRIVATE)
+                .getInt(APPEARANCE_KEY, APPEARANCE_MATERIAL3);
+    }
+
+    public static void setAppearance(Context context, int appearance) {
+        int safeAppearance = appearance == APPEARANCE_FROSTED_GLASS
+                ? APPEARANCE_FROSTED_GLASS : APPEARANCE_MATERIAL3;
+        context.getSharedPreferences(APPEARANCE_PREF, Context.MODE_PRIVATE)
+                .edit().putInt(APPEARANCE_KEY, safeAppearance).apply();
+        if (context instanceof Activity) {
+            ((Activity) context).recreate();
+        }
+    }
+
+    public static void applyAppearance(Activity activity) {
+        if (getAppearance(activity) == APPEARANCE_FROSTED_GLASS) {
+            activity.setTheme(pro.sketchware.R.style.Theme_SketchwarePro_FrostedGlass);
+        }
+    }
 
     public static void applyTheme(Context context, int type) {
         saveTheme(context, type);

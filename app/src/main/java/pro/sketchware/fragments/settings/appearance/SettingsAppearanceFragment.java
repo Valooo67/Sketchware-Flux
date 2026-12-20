@@ -10,7 +10,6 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.Arrays;
@@ -23,8 +22,6 @@ import pro.sketchware.utility.theme.ThemeManager;
 
 public class SettingsAppearanceFragment extends qA {
     private FragmentSettingsAppearanceBinding binding;
-    private MaterialCardView selectedThemeCard;
-
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         binding = FragmentSettingsAppearanceBinding.inflate(inflater, container, false);
@@ -35,23 +32,21 @@ public class SettingsAppearanceFragment extends qA {
     public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         setupToolbar();
-        initializeThemeSettings();
-        setupClickListeners();
+        updateAppearanceLabel();
+        binding.themeMode.setOnClickListener(v -> showAppearancePicker());
         setupLanguageSetting();
 
-        {
-            View view1 = binding.content;
-            int left = view1.getPaddingLeft();
-            int top = view1.getPaddingTop();
-            int right = view1.getPaddingRight();
-            int bottom = view1.getPaddingBottom();
-
-            ViewCompat.setOnApplyWindowInsetsListener(view1, (v, i) -> {
-                Insets insets = i.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-                v.setPadding(left + insets.left, top, right + insets.right, bottom + insets.bottom);
-                return i;
-            });
-        }
+        View content = binding.content;
+        int left = content.getPaddingLeft();
+        int top = content.getPaddingTop();
+        int right = content.getPaddingRight();
+        int bottom = content.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(left + bars.left, top, right + bars.right, bottom);
+            return insets;
+        });
     }
 
     private void setupToolbar() {
@@ -63,58 +58,42 @@ public class SettingsAppearanceFragment extends qA {
             }
         });
 
-        {
-            View view1 = binding.appBarLayout;
-            int left = view1.getPaddingLeft();
-            int top = view1.getPaddingTop();
-            int right = view1.getPaddingRight();
-            int bottom = view1.getPaddingBottom();
-
-            ViewCompat.setOnApplyWindowInsetsListener(view1, (v, i) -> {
-                Insets insets = i.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-                v.setPadding(left + insets.left, top + insets.top, right + insets.right, bottom);
-                return i;
-            });
-        }
+        View appBar = binding.appBarLayout;
+        int left = appBar.getPaddingLeft();
+        int top = appBar.getPaddingTop();
+        int right = appBar.getPaddingRight();
+        int bottom = appBar.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(appBar, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(left + bars.left, top + bars.top, right + bars.right, bottom);
+            return insets;
+        });
     }
 
-    private void initializeThemeSettings() {
-        boolean isSystemTheme = ThemeManager.isSystemTheme(requireContext());
-        binding.switchSystem.setChecked(isSystemTheme);
-
-        updateThemeCardSelection(ThemeManager.getCurrentTheme(requireContext()));
-
-        setThemeCardsEnabled(!isSystemTheme);
+    private void updateAppearanceLabel() {
+        int appearance = ThemeManager.getAppearance(requireContext());
+        binding.themeModeCurrent.setText(appearance == ThemeManager.APPEARANCE_FROSTED_GLASS
+                ? R.string.settings_appearance_frosted_glass
+                : R.string.settings_appearance_material3);
     }
 
-    private void setupClickListeners() {
-        binding.themeSystem.setOnClickListener(v -> binding.switchSystem.setChecked(!binding.switchSystem.isChecked()));
-
-        binding.switchSystem.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            unselectSelectedThemeCard();
-            setThemeCardsEnabled(!isChecked);
-            if (isChecked) {
-                ThemeManager.applyTheme(requireContext(), ThemeManager.THEME_SYSTEM);
-                return;
-            }
-            int theme = ThemeManager.getSystemAppliedTheme(requireContext());
-            ThemeManager.applyTheme(requireContext(), theme);
-            updateThemeCardSelection(theme);
-        });
-
-        binding.themeLight.setOnClickListener(v -> {
-            if (!binding.switchSystem.isChecked()) {
-                updateThemeCardSelection(ThemeManager.THEME_LIGHT);
-                ThemeManager.applyTheme(requireContext(), ThemeManager.THEME_LIGHT);
-            }
-        });
-
-        binding.themeDark.setOnClickListener(v -> {
-            if (!binding.switchSystem.isChecked()) {
-                updateThemeCardSelection(ThemeManager.THEME_DARK);
-                ThemeManager.applyTheme(requireContext(), ThemeManager.THEME_DARK);
-            }
-        });
+    private void showAppearancePicker() {
+        String[] options = {
+                getString(R.string.settings_appearance_material3),
+                getString(R.string.settings_appearance_frosted_glass)
+        };
+        int selected = ThemeManager.getAppearance(requireContext());
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.settings_appearance_theme_mode)
+                .setSingleChoiceItems(options, selected, (dialog, which) -> {
+                    dialog.dismiss();
+                    if (which != selected) {
+                        ThemeManager.setAppearance(requireActivity(), which);
+                    }
+                })
+                .setNegativeButton(R.string.common_word_cancel, null)
+                .show();
     }
 
     private void setupLanguageSetting() {

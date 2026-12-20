@@ -108,6 +108,9 @@
     <string name="common_word_font_name">Font name</string>
     <string name="common_word_clear">Clear</string>
     <string name="common_word_theme_settings">Theme Settings</string>
+    <string name="settings_appearance_theme_mode">Appearance mode</string>
+    <string name="settings_appearance_material3">Material 3 (You, default)</string>
+    <string name="settings_appearance_frosted_glass">Frosted glass M3</string>
     <string name="common_word_light">Light</string>
     <string name="common_word_dark">Dark</string>
     <string name="common_word_logcat_reader">Logcat Reader</string>

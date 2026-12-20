@@ -1,0 +1,11 @@
+<resources>
+    <style name="Theme.SketchwarePro.FrostedGlass" parent="Theme.SketchwarePro">
+        <item name="colorSurface">#D91A2432</item>
+        <item name="colorSurfaceContainer">#D9253447</item>
+        <item name="colorSurfaceContainerHigh">#E6324358</item>
+        <item name="colorSurfaceContainerLow">#C918273A</item>
+        <item name="colorSurfaceVariant">#D936465A</item>
+        <item name="colorOutline">#806F89A5</item>
+        <item name="android:windowBackground">#FF101923</item>
+    </style>
+</resources>
