@@ -6,6 +6,9 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.view.View;
 import android.net.Uri;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
@@ -20,6 +23,9 @@ import androidx.core.view.WindowInsetsCompat;
 import com.besome.sketch.help.ProgramInfoActivity;
 import com.besome.sketch.tools.NewKeyStoreActivity;
 import com.google.android.material.navigation.NavigationView;
+import eightbitlab.com.blurview.BlurTarget;
+import eightbitlab.com.blurview.BlurView;
+import pro.sketchware.utility.theme.ThemeManager;
 
 import a.a.a.UiUtils;
 import dev.chrisbanes.insetter.Insetter;
@@ -55,6 +61,7 @@ public class MainDrawer extends NavigationView {
         headerView.findViewById(R.id.status_bar_overlapper).setMinimumHeight(UI.getStatusBarHeight(context));
 
         addHeaderView(headerView);
+        setupFluxBlur(context);
         inflateMenu(R.menu.main_drawer_menu);
         setNavigationItemSelectedListener(item -> {
             initializeSocialLinks(item.getItemId());
@@ -63,6 +70,31 @@ public class MainDrawer extends NavigationView {
             // Return false to prevent selection
             return false;
         });
+    }
+
+
+    private void setupFluxBlur(Context context) {
+        if (ThemeManager.getAppearance(context) != ThemeManager.APPEARANCE_FROSTED_GLASS) {
+            return;
+        }
+
+        Activity activity = unwrap(context);
+        View targetView = activity.findViewById(R.id.flux_blur_target);
+        if (!(targetView instanceof BlurTarget)) {
+            return;
+        }
+
+        BlurView blurView = new BlurView(context);
+        blurView.setOverlayColor(Color.parseColor("#BFEAF1FC"));
+        blurView.setBackground(new ColorDrawable(Color.TRANSPARENT));
+        blurView.setupWith((BlurTarget) targetView)
+                .setBlurRadius(18f);
+
+        setBackgroundColor(Color.TRANSPARENT);
+        addView(blurView, 0, new NavigationView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+        ));
     }
 
     private void initializeSocialLinks(@IdRes int id) {
