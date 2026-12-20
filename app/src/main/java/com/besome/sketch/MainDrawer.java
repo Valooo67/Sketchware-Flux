@@ -23,6 +23,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.besome.sketch.help.ProgramInfoActivity;
 import pro.sketchware.activities.about.AboutActivity;
+import pro.sketchware.activities.visualeditor.VisualEditorActivity;
 import com.besome.sketch.tools.NewKeyStoreActivity;
 import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.shape.MaterialShapeDrawable;
@@ -116,7 +117,10 @@ public class MainDrawer extends NavigationView {
 
     private void initializeDrawerItems(@IdRes int id) {
         Activity activity = unwrap(getContext());
-        if (id == R.id.changelog) {
+        if (id == R.id.flux_visual_editor) {
+            Intent intent = new Intent(activity, VisualEditorActivity.class);
+            activity.startActivity(intent);
+        } else if (id == R.id.changelog) {
             Intent intent = new Intent(activity, AboutActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
             intent.putExtra("select", "changelog");
