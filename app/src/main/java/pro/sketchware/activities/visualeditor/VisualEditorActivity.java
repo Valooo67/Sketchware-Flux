@@ -7,6 +7,10 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.CheckBox;
+import android.widget.Switch;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -15,6 +19,7 @@ import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import com.google.android.material.card.MaterialCardView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +46,7 @@ public class VisualEditorActivity extends AppCompatActivity {
     private Node selected;
     private boolean testMode = false;
     private int nextId = 1;
+    private boolean showElementPreviews;
 
     private static class Node {
         int id;
@@ -58,6 +64,7 @@ public class VisualEditorActivity extends AppCompatActivity {
         getWindow().setStatusBarColor(Color.rgb(242,245,251));
         getWindow().setNavigationBarColor(Color.rgb(242,245,251));
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        showElementPreviews = getSharedPreferences("flux_visual_editor", MODE_PRIVATE).getBoolean("show_element_previews", true);
         buildScreen();
         addNode("Text");
         addNode("Button");
@@ -83,6 +90,8 @@ public class VisualEditorActivity extends AppCompatActivity {
         LinearLayout top = new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL); top.setPadding(dp(12),0,dp(12),0);
         TextView back = label("‹",32,0xff273746); top.addView(back,lp(40,52)); back.setOnClickListener(v->finish());
         TextView title = label("Flux Visual Editor",19,0xff17212b); title.setTypeface(null,Typeface.BOLD); top.addView(title,new LinearLayout.LayoutParams(0,dp(52),1));
+        Button settings = new Button(this); settings.setText("⚙"); settings.setAllCaps(false); top.addView(settings,lp(44,44));
+        settings.setOnClickListener(v -> showEditorSettings());
         Button test = new Button(this); test.setText("▷ Test"); top.addView(test,lp(-2,44));
         test.setOnClickListener(v->{ testMode=!testMode; test.setText(testMode?"■ Edit":"▷ Test"); previewMode.setText(testMode?"Interactive preview • no APK build":"Live preview • changes apply instantly"); renderPreview(); });
         root.addView(top,lp(-1,56));
@@ -119,14 +128,114 @@ public class VisualEditorActivity extends AppCompatActivity {
         refreshPalette(); refreshTree(); refreshInspector(); renderPreview();
     }
 
+    private boolean hasVisualPreview(String component) {
+        return !(component.equals("Row") || component.equals("Column") || component.equals("Spacer"));
+    }
+
+    private void showEditorSettings() {
+        android.widget.LinearLayout content = column();
+        content.setPadding(dp(20), dp(8), dp(20), dp(8));
+        android.widget.Switch toggle = new android.widget.Switch(this);
+        toggle.setText("Show component previews");
+        toggle.setTextSize(15);
+        toggle.setChecked(showElementPreviews);
+        content.addView(toggle, lp(-1, 54));
+        TextView hint = label("Show a real Android widget sample below each visible component in the palette.", 12, 0xff64748b);
+        content.addView(hint, lp(-1, 54));
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("Editor settings")
+                .setView(content)
+                .setPositiveButton("Done", (dialog, which) -> {
+                    showElementPreviews = toggle.isChecked();
+                    getSharedPreferences("flux_visual_editor", MODE_PRIVATE).edit()
+                            .putBoolean("show_element_previews", showElementPreviews).apply();
+                    refreshPalette();
+                }).show();
+    }
+
+    private View createPaletteSample(String component) {
+        View sample;
+        if (component.equals("Text")) {
+            TextView t = label("Sample text", 12, 0xff243746);
+            t.setPadding(dp(7), dp(5), dp(7), dp(5)); sample = t;
+        } else if (component.equals("Button")) {
+            com.google.android.material.button.MaterialButton b = new com.google.android.material.button.MaterialButton(this);
+            b.setText("Button"); b.setTextSize(10); b.setMinHeight(dp(34)); b.setInsetTop(0); b.setInsetBottom(0); sample = b;
+        } else if (component.equals("Text field")) {
+            com.google.android.material.textfield.TextInputLayout box = new com.google.android.material.textfield.TextInputLayout(this);
+            box.setHint("Name");
+            EditText input = new EditText(this); input.setTextSize(10); input.setSingleLine(true);
+            box.addView(input, new android.view.ViewGroup.LayoutParams(-1, dp(42))); sample = box;
+        } else if (component.equals("Image")) {
+            ImageView image = new ImageView(this);
+            image.setImageResource(android.R.drawable.ic_menu_gallery);
+            image.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            image.setBackground(shape(0xffe2e8f0, 8, 0xffcbd5e1)); sample = image;
+        } else if (component.equals("Card")) {
+            MaterialCardView card = new MaterialCardView(this);
+            card.setRadius(dp(10)); card.setCardElevation(dp(1)); card.setStrokeWidth(dp(1)); card.setStrokeColor(0xffcbd5e1);
+            TextView text = label("Card content", 11, 0xff334155); text.setPadding(dp(9), dp(5), dp(9), dp(5));
+            card.addView(text); sample = card;
+        } else if (component.equals("Switch")) {
+            Switch toggle = new Switch(this); toggle.setText("Switch"); toggle.setTextSize(11); toggle.setChecked(true); sample = toggle;
+        } else if (component.equals("Checkbox")) {
+            CheckBox check = new CheckBox(this); check.setText("Checkbox"); check.setTextSize(11); check.setChecked(true); sample = check;
+        } else {
+            return null;
+        }
+        sample.setClickable(false);
+        sample.setFocusable(false);
+        sample.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        sample.setOnTouchListener((v, event) -> {
+            if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                v.animate().scaleX(0.97f).scaleY(0.97f).alpha(0.82f).setDuration(90).start();
+            } else if (event.getAction() == android.view.MotionEvent.ACTION_UP || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+                v.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(150).start();
+            }
+            return true;
+        });
+        return sample;
+    }
+
     private void refreshPalette() {
         palette.removeAllViews();
-        TextView heading=label(technology,12,0xff075985); heading.setTypeface(null,Typeface.BOLD); palette.addView(heading,lp(-1,42));
-        for(String component:COMPONENTS) {
-            Button b=new Button(this); b.setText(component); b.setAllCaps(false); b.setTextSize(11); b.setMinHeight(dp(42)); b.setPadding(dp(3),0,dp(3),0);
-            palette.addView(b,lp(-1,46)); b.setOnClickListener(v->addNode(component));
+        TextView heading = label(technology, 12, 0xff075985);
+        heading.setTypeface(null, Typeface.BOLD);
+        palette.addView(heading, lp(-1, 42));
+        for (String component : COMPONENTS) {
+            LinearLayout item = column();
+            item.setPadding(dp(5), dp(5), dp(5), dp(7));
+            item.setBackground(shape(Color.WHITE, 13, 0xffd5deea));
+            TextView name = label(component, 12, 0xff263746);
+            name.setGravity(Gravity.CENTER);
+            name.setTypeface(null, Typeface.BOLD);
+            item.addView(name, lp(-1, 38));
+            if (showElementPreviews && hasVisualPreview(component)) {
+                View sample = createPaletteSample(component);
+                if (sample != null) {
+                    LinearLayout sampleWrap = new LinearLayout(this);
+                    sampleWrap.setGravity(Gravity.CENTER);
+                    sampleWrap.setPadding(dp(3), dp(2), dp(3), dp(3));
+                    sampleWrap.addView(sample, new LinearLayout.LayoutParams(-1, dp(component.equals("Image") ? 48 : 42)));
+                    item.addView(sampleWrap, lp(-1, 48));
+                }
+            }
+            palette.addView(item, lp(-1, -2));
+            LinearLayout.LayoutParams margin = (LinearLayout.LayoutParams) item.getLayoutParams();
+            margin.bottomMargin = dp(7);
+            item.setLayoutParams(margin);
+            item.setOnClickListener(v -> addNode(component));
+            item.setOnTouchListener((v, event) -> {
+                if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                    v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).start();
+                } else if (event.getAction() == android.view.MotionEvent.ACTION_UP || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(150).start();
+                }
+                return false;
+            });
         }
     }
+
     private void addNode(String type) {
         Node n=new Node(nextId++,type); nodes.add(n); selected=n; refreshTree(); refreshInspector(); renderPreview();
     }
