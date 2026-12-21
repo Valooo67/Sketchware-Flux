@@ -55,6 +55,7 @@ public class VisualEditorActivity extends AppCompatActivity {
         String text;
         String variant;
         String treatment;
+        boolean enabled = true;
 
         Node(int id, String source, String type) {
             this.id = id;
@@ -270,6 +271,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                     : shape(Color.TRANSPARENT, 8, 0));
             FrameLayout.LayoutParams childParams =
                     new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL);
+            setEnabledRecursively(rendered, node.enabled);
             holder.addView(rendered, childParams);
             holder.setOnClickListener(v -> {
                 selected = node;
@@ -323,12 +325,12 @@ public class VisualEditorActivity extends AppCompatActivity {
         listScroll.addView(list);
         panel.addView(listScroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        final String[] activeSource = {"Material 3"};
+        final String[] activeSource = {"All"};
         final Runnable[] refresh = new Runnable[1];
         refresh[0] = () -> populateComponentList(list, activeSource[0],
                 search.getText().toString(), dialog);
 
-        for (String source : ComponentCatalog.SOURCES) {
+        for (String source : ComponentCatalog.BROWSE_FILTERS) {
             TextView chip = label(shortSource(source), 11, source.equals(activeSource[0])
                     ? Color.WHITE : 0xff39465a);
             chip.setGravity(Gravity.CENTER);
@@ -411,7 +413,6 @@ public class VisualEditorActivity extends AppCompatActivity {
                 sample.setClickable(false);
                 sample.setFocusable(false);
                 FrameLayout previewWrap = new FrameLayout(this);
-                previewWrap.setGravity(Gravity.CENTER);
                 previewWrap.setMinimumWidth(dp(104));
                 previewWrap.setMinimumHeight(dp(48));
                 int width = "Card".equals(entry.type) || "Image".equals(entry.type)
@@ -487,8 +488,14 @@ public class VisualEditorActivity extends AppCompatActivity {
                 12, 0xff68758a);
         panel.addView(subheading, lp(-1, 28));
 
+        android.widget.Switch enabledSwitch = new android.widget.Switch(this);
+        enabledSwitch.setText("Enabled");
+        enabledSwitch.setChecked(node.enabled);
+        panel.addView(enabledSwitch, lp(-1, 48));
+
         if (!"Divider".equals(node.type) && !"Spacer".equals(node.type)
-                && !"Row".equals(node.type) && !"Column".equals(node.type)) {
+                && !"Row".equals(node.type) && !"Column".equals(node.type)
+                && !"Container".equals(node.type)) {
             TextView valueLabel = label("Text / label", 12, 0xff68758a);
             panel.addView(valueLabel, lp(-1, 24));
             EditText value = new EditText(this);
@@ -536,10 +543,16 @@ public class VisualEditorActivity extends AppCompatActivity {
             panel.addView(apply, ap);
             apply.setOnClickListener(v -> {
                 node.text = value.getText().toString();
+                node.enabled = enabledSwitch.isChecked();
                 renderCanvas();
                 dialog.dismiss();
             });
         }
+
+        enabledSwitch.setOnCheckedChangeListener((button, checked) -> {
+            node.enabled = checked;
+            renderCanvas();
+        });
 
         TextView delete = label("Delete component", 14, 0xffb3261e);
         delete.setGravity(Gravity.CENTER);
@@ -557,6 +570,17 @@ public class VisualEditorActivity extends AppCompatActivity {
         dialog.setContentView(panel);
         dialog.show();
         sizeSheet(dialog, 0.72f);
+    }
+
+    private void setEnabledRecursively(View view, boolean enabled) {
+        view.setEnabled(enabled);
+        view.setAlpha(enabled ? 1f : 0.45f);
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                setEnabledRecursively(group.getChildAt(i), enabled);
+            }
+        }
     }
 
     private TextView optionButton(String value) {

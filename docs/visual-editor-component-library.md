@@ -4,12 +4,14 @@
 
 The editor does not select one design system for an entire project. The library exposes components grouped by their source language. Every inserted component stores its own source, variant, and optional visual treatment. One screen can therefore contain, for example, an iOS 18 button, a Material 3 card, a Fluent 2 switch, and an IBM Carbon text field.
 
-The source filter in the component sheet is only a way to browse the library. It does not modify existing nodes or apply a theme to the project.
+The source filter in the component sheet is only a way to browse the library. The default `All` filter searches every source. It does not modify existing nodes or apply a theme to the project.
+The editor UI itself uses the host app appearance; it does not expose a design-system selector for its own panels.
 
 ## Architecture
 
 - `ComponentCatalog` defines component sources, available component types, categories, defaults, variants, and local visual treatments.
-- `DesignTokens` provides the source-specific palette, geometry, spacing, typography, target size, elevation, gradients, and motion timing/easing profile.
+- `DesignTokens` provides semantic color roles, a source-specific spacing scale, typography ramp and line height, shape scale, minimum touch target, elevation, gradient profile, and separate motion durations/easing for entrance, exit, and standard interactions.
+- Dark-mode source palettes are selected from the current Android UI mode. Components keep their own source palette while adapting surface and text roles.
 - `ComponentRenderer` creates the Android preview widget for one node and composes an optional treatment around that node.
 - `VisualEditorActivity` owns the canvas and node tree. It does not contain a project-wide design-system selector.
 
@@ -39,4 +41,8 @@ Gradients are used only by styles that call for them. The default Material, Appl
 
 ## Current implementation boundary
 
-The current renderer covers the common mobile component set and the first pass of the source token profiles. It is not yet a complete standards conformance suite. Native control behavior, dark/high-contrast modes, Dynamic Type, platform-specific typography, complex state machines, and exact parity with every version of every upstream library still require separate validation. New components should be added only with a real preview renderer and a documented source profile.
+The current renderer covers the common mobile component set and the first pass of the source token profiles. Dark-mode surface/text roles are wired into the renderer; exact per-system dark color ramps and high-contrast variants still need a full conformance pass. The inspector currently exposes text, variant, enabled/disabled state, and a per-component treatment. The canvas uses a component tree and supports nesting inside Row, Column, and Container primitives.
+
+This is not yet a complete standards conformance suite. Remaining work includes the full iOS/Material/Fluent/Carbon/Ant component inventories, source-native typography asset handling, Dynamic Type and font scaling, high-contrast mode, exact per-component state machines and keyboard/focus behavior, full native accessibility semantics, precise responsive/adaptive breakpoints, component export/code-generation, project persistence, and automated visual regression testing. On Android, iOS SF Pro and Microsoft Segoe UI are not redistributed; the renderer uses the platform sans-serif fallback. Liquid Glass uses Prismal/BlurView on Android and does not provide Apple's private compositor or true optical refraction. Neumorphism is still a layered surface approximation rather than a physically accurate dual-light/shadow renderer.
+
+Do not label a source as fully standards-conformant until its tokens, visual snapshots, interaction states, accessibility, and export behavior have been checked against the upstream specification. New components should be added only with a real preview renderer and a documented source profile.

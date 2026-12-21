@@ -14,6 +14,14 @@ import java.util.List;
 public final class ComponentCatalog {
     private ComponentCatalog() {}
 
+    public static final String[] BROWSE_FILTERS = {
+            "All", "Material 2", "Material 3", "Apple HIG · iOS 18",
+            "Microsoft Fluent 2", "IBM Carbon", "Ant Design",
+            "Liquid Glass", "Frosted Glass", "Neumorphism",
+            "Skeuomorphism", "Flat Design", "Swiss Style",
+            "Brutalism", "Minimalism", "Layout primitives"
+    };
+
     public static final String[] SOURCES = {
             "Material 2",
             "Material 3",

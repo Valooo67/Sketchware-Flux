@@ -7,9 +7,9 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
+import android.content.res.Configuration;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.TimeInterpolator;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -35,15 +35,18 @@ public final class ComponentRenderer {
 
     public static View render(Context context, String source, String type, String value,
             String variant, String treatment, BlurTarget blurTarget) {
-        DesignTokens tokens = DesignTokens.forSource(source);
+        boolean darkMode = (context.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        DesignTokens tokens = DesignTokens.forSource(source, darkMode);
         View component = createBase(context, tokens, type, value, variant);
         String sourceTreatment = isTreatmentSource(source) ? source : "None";
         if (!"None".equals(sourceTreatment)) {
-            component = applyTreatment(context, component, sourceTreatment, blurTarget);
+            component = applyTreatment(context, component, sourceTreatment, blurTarget, tokens);
         }
         if (treatment != null && !"None".equals(treatment)
                 && !treatment.equals(sourceTreatment)) {
-            component = applyTreatment(context, component, treatment, blurTarget);
+            DesignTokens treatmentTokens = DesignTokens.forSource(treatment, darkMode);
+            component = applyTreatment(context, component, treatment, blurTarget, treatmentTokens);
         }
         return component;
     }
@@ -59,14 +62,16 @@ public final class ComponentRenderer {
             String value, String variant) {
         if ("Text".equals(type)) {
             TextView text = text(c, value, t.bodyTextSize, t.text);
-            text.setPadding(dp(c, t.spacingSmall), dp(c, 4), dp(c, t.spacingSmall), dp(c, 4));
+            text.setPadding(dp(c, t.spacingScale.get(2)), dp(c, t.spacingScale.get(1)),
+                    dp(c, t.spacingScale.get(2)), dp(c, t.spacingScale.get(1)));
+            text.setLineSpacing(dp(c, t.typographyScale.bodyLineHeight - t.typographyScale.bodySize), 1f);
             return text;
         }
         if ("Button".equals(type)) {
             TextView button = text(c, value, t.bodyTextSize, t.onAccent);
             button.setGravity(Gravity.CENTER);
-            button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            button.setMinHeight(dp(c, t.controlHeight));
+            button.setTypeface(Typeface.create(t.typographyScale.fontFamily, Typeface.BOLD));
+            button.setMinHeight(dp(c, Math.max(t.controlHeight, t.minimumTouchTarget)));
             button.setMinWidth(dp(c, 72));
             button.setPadding(dp(c, t.spacingLarge), 0, dp(c, t.spacingLarge), 0);
             styleButtonBackground(c, button, t, variant);
@@ -96,7 +101,7 @@ public final class ComponentRenderer {
             LinearLayout field = new LinearLayout(c);
             field.setGravity(Gravity.CENTER_VERTICAL);
             field.setOrientation(LinearLayout.HORIZONTAL);
-            field.setPadding(dp(c, 12), 0, dp(c, 10), 0);
+            field.setPadding(dp(c, t.spacingScale.get(3)), 0, dp(c, t.spacingScale.get(2)), 0);
             field.setMinimumHeight(dp(c, t.controlHeight + 4));
             int fill = "Filled".equals(variant) ? t.surfaceAlt : t.surface;
             int stroke = "Underlined".equals(variant) ? 0 : t.outline;
@@ -117,10 +122,15 @@ public final class ComponentRenderer {
                 field.setOnClickListener(v -> v.setSelected(!v.isSelected()));
             } else {
                 EditText input = editText(c, value, t);
+                input.setOnFocusChangeListener((view, focused) -> {
+                    int border = focused ? t.accent : t.outline;
+                    field.setBackground(rounded(c, fill, t.shapeScale.medium, border,
+                            focused ? Math.max(2, t.shapeScale.stroke + 1) : t.shapeScale.stroke));
+                });
                 field.addView(input, new LinearLayout.LayoutParams(0, -1, 1));
             }
             if ("Underlined".equals(variant)) {
-                field.setBackground(rounded(c,t.surface, 0, t.outline, 1));
+                field.setBackground(rounded(c, t.surface, 0, t.outline, 1));
             }
             return field;
         }
@@ -167,11 +177,11 @@ public final class ComponentRenderer {
         if ("Card".equals(type)) {
             LinearLayout card = new LinearLayout(c);
             card.setOrientation(LinearLayout.VERTICAL);
-            card.setPadding(dp(c, t.spacingLarge), dp(c, t.spacingMedium),
-                    dp(c, t.spacingLarge), dp(c, t.spacingMedium));
+            card.setPadding(dp(c, t.spacingScale.get(4)), dp(c, t.spacingScale.get(3)),
+                    dp(c, t.spacingScale.get(4)), dp(c, t.spacingScale.get(3)));
             int stroke = "Outlined".equals(variant) ? t.outline : 0;
             int fill = "Filled".equals(variant) ? t.surfaceAlt : t.surface;
-            card.setBackground(rounded(c,fill, t.radiusLarge, stroke, t.cornerStrokeWidth));
+            card.setBackground(rounded(c, fill, t.shapeScale.large, stroke, t.shapeScale.stroke));
             if ("Elevated".equals(variant) || "Default".equals(variant)) {
                 card.setElevation(dp(c, t.elevation));
             }
@@ -337,7 +347,10 @@ public final class ComponentRenderer {
         FrameLayout track = new FrameLayout(c);
         track.setMinimumWidth(dp(c, 52));
         track.setMinimumHeight(dp(c, 32));
-        track.setBackground(rounded(c,checked ? t.accent : t.surfaceAlt, 30, t.outline, t.cornerStrokeWidth));
+        int activeTrack = "Apple HIG · iOS 18".equals(t.source) ? 0xff34c759 : t.accent;
+        int inactiveTrack = "Apple HIG · iOS 18".equals(t.source) ? 0xffe9e9eb : t.surfaceAlt;
+        track.setBackground(rounded(c, checked ? activeTrack : inactiveTrack,
+                30, t.outline, t.cornerStrokeWidth));
         View thumb = new View(c);
         int size = dp(c, 24);
         FrameLayout.LayoutParams thumbParams = new FrameLayout.LayoutParams(size, size,
@@ -352,7 +365,8 @@ public final class ComponentRenderer {
         track.setOnClickListener(v -> {
             boolean next = !Boolean.TRUE.equals(track.getTag());
             track.setTag(next);
-            track.setBackground(rounded(c,next ? t.accent : t.surfaceAlt, 30, t.outline, t.cornerStrokeWidth));
+            track.setBackground(rounded(c, next ? activeTrack : inactiveTrack,
+                    30, t.outline, t.cornerStrokeWidth));
             thumb.animate().translationX(next ? dp(c, 20) : 0)
                     .setDuration(t.durationStandard).setInterpolator(t.standardMotion).start();
         });
@@ -434,23 +448,26 @@ public final class ComponentRenderer {
         });
     }
 
-    public static View applyTreatment(Context c, View content, String treatment, BlurTarget blurTarget) {
+    public static View applyTreatment(Context c, View content, String treatment,
+            BlurTarget blurTarget, DesignTokens tokens) {
         if (content == null || treatment == null || "None".equals(treatment)) return content;
         if ("Liquid Glass".equals(treatment)) {
             PrismalFrameLayout glass = new PrismalFrameLayout(c);
-            glass.setCornerRadius(dp(c, 18));
+            glass.setCornerRadius(dp(c, tokens.radiusLarge));
             glass.setBlurRadius(16f);
-            glass.setBackground(rounded(c,0x66ffffff, 18, 0x88ffffff, 1));
+            glass.setBackground(rounded(c, 0x70ffffff, tokens.radiusLarge,
+                    0x99ffffff, Math.max(1, tokens.cornerStrokeWidth)));
             glass.addView(content, new FrameLayout.LayoutParams(-1, -2));
             return glass;
         }
         if ("Frosted Glass".equals(treatment)) {
             FrameLayout surface = new FrameLayout(c);
-            surface.setBackground(rounded(c,0x66ffffff, 16, 0x6690a7c2, 1));
+            surface.setBackground(rounded(c, 0x70ffffff, tokens.radiusLarge,
+                    0x6690a7c2, Math.max(1, tokens.cornerStrokeWidth)));
             surface.setClipToOutline(true);
             if (blurTarget != null) {
                 BlurView blur = new BlurView(c);
-                blur.setOverlayColor(0x66f8fbff);
+                blur.setOverlayColor(tokens.darkMode ? 0x66303948 : 0x66f8fbff);
                 blur.setBackgroundColor(Color.TRANSPARENT);
                 blur.setupWith(blurTarget).setBlurRadius(18f);
                 surface.addView(blur, new FrameLayout.LayoutParams(-1, -1));
@@ -461,8 +478,13 @@ public final class ComponentRenderer {
         }
         if ("Neumorphism".equals(treatment)) {
             FrameLayout surface = new FrameLayout(c);
-            surface.setPadding(3, 3, 3, 3);
-            surface.setBackground(rounded(c,0xffe7ebf0, 18, 0xfff5f7fa, 1));
+            surface.setPadding(dp(c, 3), dp(c, 3), dp(c, 3), dp(c, 3));
+            GradientDrawable softSurface = new GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    new int[] {tokens.gradientScale.start, tokens.gradientScale.end});
+            softSurface.setCornerRadius(dp(c, tokens.radiusLarge));
+            softSurface.setStroke(dp(c, 1), tokens.outline);
+            surface.setBackground(softSurface);
             surface.setElevation(dp(c, 6));
             surface.addView(content, new FrameLayout.LayoutParams(-1, -2));
             return surface;
@@ -470,18 +492,19 @@ public final class ComponentRenderer {
         if ("Skeuomorphism".equals(treatment)) {
             FrameLayout surface = new FrameLayout(c);
             GradientDrawable skin = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[] {0xffffffff, 0xffdce4ec});
-            skin.setCornerRadius(dp(c, 12));
-            skin.setStroke(1, 0xff9aa9b8);
+                    new int[] {tokens.gradientScale.start, tokens.gradientScale.end});
+            skin.setCornerRadius(dp(c, tokens.radiusMedium));
+            skin.setStroke(dp(c, Math.max(1, tokens.cornerStrokeWidth)), tokens.outline);
             surface.setBackground(skin);
             surface.setPadding(dp(c, 2), dp(c, 2), dp(c, 2), dp(c, 2));
-            surface.setElevation(3);
+            surface.setElevation(dp(c, Math.max(2f, tokens.elevation)));
             surface.addView(content, new FrameLayout.LayoutParams(-1, -2));
             return surface;
         }
         if ("Brutalism".equals(treatment)) {
             FrameLayout surface = new FrameLayout(c);
-            surface.setBackground(rounded(c,0xffffe500, 0, 0xff111111, 3));
+            surface.setBackground(rounded(c, tokens.background, 0, tokens.outline,
+                    Math.max(2, tokens.cornerStrokeWidth)));
             surface.setPadding(dp(c, 2), dp(c, 2), dp(c, 2), dp(c, 2));
             surface.setElevation(dp(c, 4));
             surface.addView(content, new FrameLayout.LayoutParams(-1, -2));
@@ -495,11 +518,11 @@ public final class ComponentRenderer {
                 content.setElevation(0f);
             }
             if ("Swiss Style".equals(treatment)) {
-                content.setBackground(rounded(c,Color.WHITE, 0, 0xff111111, 0));
+                content.setBackground(rounded(c, tokens.surface, 0, tokens.outline, 0));
             } else if ("Minimalism".equals(treatment)) {
                 content.setBackgroundColor(Color.TRANSPARENT);
             } else {
-                content.setBackground(rounded(c,0xfffafafa, 0, 0, 0));
+                content.setBackground(rounded(c, tokens.surface, 0, 0, 0));
             }
         }
         return content;
