@@ -392,7 +392,7 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         int[] outputColors = {0xff4285f4, 0xff24a47a, 0xffd18a32};
         for (int i = 0; i < outputNames.length; i++) {
             final int outputType = outputTypes[i];
-            TextView outputPort = label(outputNames[i], 9, Color.WHITE);
+            TextView outputPort = label(outputNames[i], 9, 0xffffffff);
             outputPort.setGravity(Gravity.CENTER);
             outputPort.setPadding(dp(2), 0, dp(2), 0);
             outputPort.setBackgroundColor(outputColors[i]);
