@@ -362,26 +362,49 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         content.addView(description, new LinearLayout.LayoutParams(-1, dp(23)));
 
         if (bean.parameters != null && !bean.parameters.isEmpty()) {
-            StringBuilder values = new StringBuilder();
+            TextView inputHeading = label("INPUT PORTS", 9, 0xff9dc8ff);
+            inputHeading.setTypeface(Typeface.DEFAULT_BOLD);
+            content.addView(inputHeading, new LinearLayout.LayoutParams(-1, dp(20)));
             for (int i = 0; i < bean.parameters.size(); i++) {
-                if (i > 0) values.append("   ");
+                final int inputIndex = i;
                 String parameter = bean.parameters.get(i);
-                if (parameter != null && parameter.startsWith("@")) {
-                    values.append("IN ").append(i + 1).append(" ← #")
-                            .append(parameter.substring(1));
-                } else {
-                    values.append("IN ").append(i + 1).append(": ").append(parameter);
-                }
+                String value = parameter != null && parameter.startsWith("@")
+                        ? "← #" + parameter.substring(1)
+                        : (parameter == null || parameter.isEmpty() ? "not connected" : parameter);
+                TextView inputPort = label("IN " + (i + 1) + "   " + value, 10, 0xffd5deeb);
+                inputPort.setPadding(dp(7), dp(3), dp(7), dp(3));
+                inputPort.setBackgroundColor(0xff3d4b63);
+                content.addView(inputPort, new LinearLayout.LayoutParams(-1, dp(27)));
+                inputPort.setOnClickListener(v -> {
+                    selectNode(bean, card);
+                    chooseConnectionTarget(LINK_INPUT_BASE + inputIndex);
+                });
             }
-            TextView inputs = label(values.toString(), 10, 0xffd5deeb);
-            inputs.setMaxLines(3);
-            content.addView(inputs, new LinearLayout.LayoutParams(-1, -2));
         }
 
+        TextView outputHeading = label("EXECUTION PORTS", 9, 0xff94e0c3);
+        outputHeading.setTypeface(Typeface.DEFAULT_BOLD);
+        content.addView(outputHeading, new LinearLayout.LayoutParams(-1, dp(22)));
         LinearLayout ports = row();
-        ports.setPadding(0, dp(5), 0, 0);
-        ports.addView(label("IN", 9, 0xff9dc8ff), new LinearLayout.LayoutParams(0, dp(18), 1));
-        ports.addView(label("NEXT  •  THEN  •  ELSE", 9, 0xff94e0c3));
+        ports.setPadding(0, dp(2), 0, 0);
+        String[] outputNames = {"NEXT", "THEN", "ELSE"};
+        int[] outputTypes = {LINK_NEXT, LINK_THEN, LINK_ELSE};
+        int[] outputColors = {0xff4285f4, 0xff24a47a, 0xffd18a32};
+        for (int i = 0; i < outputNames.length; i++) {
+            final int outputType = outputTypes[i];
+            TextView outputPort = label(outputNames[i], 9, Color.WHITE);
+            outputPort.setGravity(Gravity.CENTER);
+            outputPort.setPadding(dp(2), 0, dp(2), 0);
+            outputPort.setBackgroundColor(outputColors[i]);
+            LinearLayout.LayoutParams portParams =
+                    new LinearLayout.LayoutParams(0, dp(29), 1);
+            portParams.setMargins(dp(2), 0, dp(2), 0);
+            ports.addView(outputPort, portParams);
+            outputPort.setOnClickListener(v -> {
+                selectNode(bean, card);
+                chooseConnectionTarget(outputType);
+            });
+        }
         content.addView(ports);
 
         card.addView(content);
