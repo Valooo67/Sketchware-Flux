@@ -613,16 +613,12 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         selected.preParent = selected.parent;
         selected.preParentType = selected.parentType;
         selected.preIndex = selected.index;
-        other.preParent = other.parent;
-        other.preParentType = other.parentType;
-        other.preIndex = other.index;
 
         int old = selected.index;
         selected.index = other.index;
         other.index = old;
         normalizeIndexes(parent);
         cC.c(projectId).b(projectFile.getXmlName(), selected);
-        cC.c(projectId).b(projectFile.getXmlName(), other);
         saveModel();
         refreshAll();
     }
@@ -689,6 +685,49 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     private void normalizeIndexes(String parentId) {
         List<ViewBean> siblings = childrenOf(parentId);
         for (int i = 0; i < siblings.size(); i++) siblings.get(i).index = i;
+    }
+
+    private void insertBeanAtSavedPosition(ViewBean bean, String parentId,
+                                           int parentType, int savedIndex) {
+        if (bean == null) return;
+        String oldParentId = bean.parent == null ? ROOT_ID : bean.parent;
+        ArrayList<ViewBean> siblings = new ArrayList<>(childrenOf(parentId));
+        siblings.remove(bean);
+        int targetIndex = Math.max(0, Math.min(savedIndex, siblings.size()));
+        siblings.add(targetIndex, bean);
+        bean.parent = parentId;
+        bean.parentType = parentType;
+        for (int i = 0; i < siblings.size(); i++) {
+            siblings.get(i).index = i;
+        }
+        if (!oldParentId.equals(parentId)) {
+            normalizeIndexes(oldParentId);
+        }
+        bean.clearClassInfo();
+    }
+
+    private void addBeanAtSavedPosition(ViewBean snapshot) {
+        if (snapshot == null) return;
+        jC.a(projectId).a(projectFile.getXmlName(), snapshot);
+        ViewBean stored = find(snapshot.id);
+        String parentId = snapshot.parent == null ? ROOT_ID : snapshot.parent;
+        int parentType = snapshot.parentType < 0
+                ? rootParentType() : snapshot.parentType;
+        insertBeanAtSavedPosition(stored, parentId, parentType, snapshot.index);
+    }
+
+    private void removeBeanSnapshots(ArrayList<ViewBean> snapshots) {
+        if (snapshots == null) return;
+        Set<String> parentsToNormalize = new HashSet<>();
+        for (ViewBean snapshot : snapshots) {
+            parentsToNormalize.add(snapshot.parent == null ? ROOT_ID : snapshot.parent);
+        }
+        for (int i = snapshots.size() - 1; i >= 0; i--) {
+            jC.a(projectId).a(projectFile, snapshots.get(i));
+        }
+        for (String parentId : parentsToNormalize) {
+            normalizeIndexes(parentId);
+        }
     }
 
     private void confirmDelete() {
@@ -794,12 +833,10 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         if (actionType == HistoryViewBean.ACTION_TYPE_ADD) {
             if (redo) {
                 for (ViewBean bean : history.getAddedData()) {
-                    jC.a(projectId).a(key, bean);
+                    addBeanAtSavedPosition(bean);
                 }
             } else {
-                for (ViewBean bean : history.getAddedData()) {
-                    jC.a(projectId).a(projectFile, bean);
-                }
+                removeBeanSnapshots(history.getAddedData());
             }
         } else if (actionType == HistoryViewBean.ACTION_TYPE_UPDATE) {
             ViewBean previous = history.getPrevUpdateData();
@@ -823,27 +860,26 @@ public class FluxHierarchyActivity extends AppCompatActivity {
             }
         } else if (actionType == HistoryViewBean.ACTION_TYPE_REMOVE) {
             if (redo) {
-                for (ViewBean bean : history.getRemovedData()) {
-                    jC.a(projectId).a(projectFile, bean);
-                }
+                removeBeanSnapshots(history.getRemovedData());
             } else {
                 for (ViewBean bean : history.getRemovedData()) {
-                    jC.a(projectId).a(key, bean);
+                    addBeanAtSavedPosition(bean);
                 }
             }
         } else if (actionType == HistoryViewBean.ACTION_TYPE_MOVE) {
-            ViewBean moved = history.getMovedData();
-            ViewBean stored = jC.a(projectId).c(key, moved.id);
+            ViewBean snapshot = history.getMovedData();
+            ViewBean stored = jC.a(projectId).c(key, snapshot.id);
             if (stored != null) {
                 if (redo) {
-                    stored.copy(moved);
+                    String destination = snapshot.parent == null ? ROOT_ID : snapshot.parent;
+                    int destinationType = snapshot.parentType < 0
+                            ? rootParentType() : snapshot.parentType;
+                    insertBeanAtSavedPosition(stored, destination, destinationType, snapshot.index);
                 } else {
-                    stored.preIndex = moved.index;
-                    stored.index = moved.preIndex;
-                    stored.parent = moved.preParent;
-                    stored.preParent = moved.parent;
-                    stored.parentType = moved.preParentType;
-                    stored.preParentType = moved.parentType;
+                    String destination = snapshot.preParent == null ? ROOT_ID : snapshot.preParent;
+                    int destinationType = snapshot.preParentType < 0
+                            ? rootParentType() : snapshot.preParentType;
+                    insertBeanAtSavedPosition(stored, destination, destinationType, snapshot.preIndex);
                 }
             }
         } else if (actionType == HistoryViewBean.ACTION_TYPE_OVERRIDE) {
