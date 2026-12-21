@@ -72,17 +72,16 @@ import a.a.a.wq;
 public class FluxHierarchyActivity extends AppCompatActivity {
     private static final String ROOT_ID = "root";
     private static final String[] ADDABLE_TYPES = {
-            "LinearLayout", "ScrollView", "HorizontalScrollView", "RadioGroup", "RelativeLayout",
-            "TabLayout", "BottomNavigationView", "CollapsingToolbarLayout", "CardView",
-            "TextInputLayout", "SwipeRefreshLayout",
-            "EditText", "AutoCompleteTextView", "MultiAutoCompleteTextView",
-            "Button", "MaterialButton", "ImageView", "CircleImageView",
-            "CheckBox", "RadioButton", "Switch", "SeekBar", "ProgressBar", "RatingBar",
-            "SearchView", "VideoView", "WebView", "ListView", "GridView",
-            "RecyclerView", "Spinner", "ViewPager",
-            "WaveSideBar", "PatternLockView", "CodeView", "LottieAnimation",
-            "OTPView", "AdView", "MapView", "SignInButton", "YoutubePlayer",
-            "AnalogClock", "DigitalClock", "TimePicker", "DatePicker", "CalendarView"
+            "LinearLayout", "RelativeLayout", "ScrollView", "HorizontalScrollView", "RadioGroup",
+            "TextView", "Button", "EditText", "ImageView", "WebView", "ProgressBar",
+            "ListView", "Spinner", "CheckBox", "Switch", "SeekBar", "CalendarView",
+            "AdView", "MapView", "RadioButton", "RatingBar", "VideoView", "SearchView",
+            "AutoCompleteTextView", "MultiAutoCompleteTextView", "GridView", "AnalogClock",
+            "DatePicker", "TimePicker", "DigitalClock", "TabLayout", "ViewPager",
+            "BottomNavigationView", "BadgeView", "PatternLockView", "WaveSideBar",
+            "CardView", "CollapsingToolbarLayout", "TextInputLayout", "SwipeRefreshLayout",
+            "MaterialButton", "SignInButton", "CircleImageView", "LottieAnimationView",
+            "YoutubePlayerView", "OTPView", "CodeView", "RecyclerView"
     };
 
     private String projectId;
@@ -516,8 +515,17 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     }
 
     private void addElement(String className) {
-        int type = ViewBean.getViewTypeByTypeName(className);
-        if (type < 0) return;
+        // ViewBean stores HorizontalScrollView as HScrollView (type 2).
+        int type = "HorizontalScrollView".equals(className)
+                ? ViewBean.VIEW_TYPE_LAYOUT_HSCROLLVIEW
+                : ViewBean.getViewTypeByTypeName(className);
+        if (type < 0 || (type == ViewBean.VIEW_TYPE_LAYOUT_LINEAR
+                && !"LinearLayout".equals(className))) {
+            new MaterialAlertDialogBuilder(this)
+                    .setMessage("This component type is not supported by the current Android layout renderer: " + className)
+                    .setPositiveButton("OK", null).show();
+            return;
+        }
         String prefix = wq.b(type);
         if (prefix == null || prefix.isEmpty()) prefix = className.toLowerCase();
         Set<String> used = new HashSet<>();
@@ -539,18 +547,24 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         bean.parent = parentId;
         bean.parentType = parentType;
         bean.index = childrenOf(parentId).size();
-        boolean container = className.equals("LinearLayout") || className.equals("RelativeLayout")
-                || className.equals("ScrollView") || className.equals("HorizontalScrollView")
-                || className.equals("CardView") || className.equals("TabLayout");
-        bean.layout.width = container ? -1 : -2;
+        bean.layout.width = isContainer(bean) ? -1 : -2;
         bean.layout.height = -2;
-        if (className.equals("LinearLayout")) bean.layout.orientation = 1;
-        if (className.equals("TextView")) bean.text.text = "Text";
-        if (className.equals("Button") || className.equals("MaterialButton")) bean.text.text = "Button";
-        if (className.equals("EditText")) bean.text.hint = "Enter text";
+        if ("LinearLayout".equals(className) || "RadioGroup".equals(className)) {
+            bean.layout.orientation = 1;
+        }
+        if ("TextView".equals(className)) bean.text.text = "Text";
+        if ("Button".equals(className) || "MaterialButton".equals(className)) bean.text.text = "Button";
+        if ("EditText".equals(className) || "AutoCompleteTextView".equals(className)
+                || "MultiAutoCompleteTextView".equals(className)) bean.text.hint = "Enter text";
+        if ("ImageView".equals(className) || "CircleImageView".equals(className)) {
+            bean.image.resName = "default_image";
+        }
+        if ("CheckBox".equals(className) || "RadioButton".equals(className)
+                || "Switch".equals(className)) bean.text.text = className;
 
         jC.a(projectId).a(projectFile.getXmlName(), bean);
-        if (className.equals("Button") && projectFile.fileType == ProjectFileBean.PROJECT_FILE_TYPE_ACTIVITY) {
+        if (("Button".equals(className) || "MaterialButton".equals(className))
+                && projectFile.fileType == ProjectFileBean.PROJECT_FILE_TYPE_ACTIVITY) {
             jC.a(projectId).a(projectFile.getJavaName(), EventBean.EVENT_TYPE_VIEW, bean.type, bean.id, "onClick");
         }
         jC.a(projectId).k();
