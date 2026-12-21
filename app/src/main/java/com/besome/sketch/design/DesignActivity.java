@@ -175,6 +175,19 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
             }
         }
     });
+    private final ActivityResultLauncher<Intent> openHierarchyEditor =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    ProjectFileBean updatedFile = result.getData().getParcelableExtra("project_file");
+                    if (updatedFile != null) {
+                        projectFile = updatedFile;
+                        refresh();
+                    } else {
+                        refreshViewTabAdapter();
+                    }
+                }
+            });
+
     private final ActivityResultLauncher<Intent> openViewCodeEditor = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
         if (result.getResultCode() == RESULT_OK) {
             if (viewTabAdapter != null) {
@@ -713,6 +726,8 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.design_menu, menu);
+        MenuItem hierarchyItem = menu.findItem(R.id.design_actionbar_open_hierarchy);
+        if (hierarchyItem != null) hierarchyItem.setVisible(currentTabNumber == 0);
         MenuItem searchItem = menu.findItem(R.id.design_option_menu_search);
         if (searchItem != null) {
             searchItem.setVisible(currentTabNumber == 1);
@@ -722,6 +737,8 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
 
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
+        MenuItem hierarchyItem = menu.findItem(R.id.design_actionbar_open_hierarchy);
+        if (hierarchyItem != null) hierarchyItem.setVisible(currentTabNumber == 0);
         MenuItem searchItem = menu.findItem(R.id.design_option_menu_search);
         if (searchItem != null) {
             searchItem.setVisible(currentTabNumber == 1);
@@ -739,7 +756,15 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int itemId = item.getItemId();
-        if (itemId == R.id.design_actionbar_titleopen_drawer) {
+        if (itemId == R.id.design_actionbar_open_hierarchy) {
+            if (projectFile != null && currentTabNumber == 0) {
+                Intent intent = new Intent(this, pro.sketchware.activities.visualeditor.FluxHierarchyActivity.class);
+                intent.putExtra("sc_id", sc_id);
+                intent.putExtra("project_file", projectFile);
+                openHierarchyEditor.launch(intent);
+            }
+            return true;
+        } else if (itemId == R.id.design_actionbar_titleopen_drawer) {
             if (!drawer.isDrawerOpen(GravityCompat.END)) {
                 drawer.openDrawer(GravityCompat.END);
             }

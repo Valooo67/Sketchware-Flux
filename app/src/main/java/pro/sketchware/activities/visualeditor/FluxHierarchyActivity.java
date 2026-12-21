@@ -1,0 +1,770 @@
+package pro.sketchware.activities.visualeditor;
+
+import android.content.Intent;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.RelativeLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.Switch;
+import android.widget.TextView;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.besome.sketch.beans.EventBean;
+import com.besome.sketch.beans.ProjectFileBean;
+import com.besome.sketch.beans.ViewBean;
+import com.besome.sketch.editor.LogicEditorActivity;
+import com.besome.sketch.editor.PropertyActivity;
+import com.besome.sketch.editor.manage.ViewSelectorActivity;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.tabs.TabLayout;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import a.a.a.jC;
+import a.a.a.wq;
+
+/**
+ * Project-backed hierarchy editor.
+ *
+ * The hierarchy is read from Sketchware's ViewBean model and mutations are
+ * persisted through the active project data manager. A DialogFragment is an
+ * ordinary project layout file and can be selected with the existing screen
+ * selector, so its children are edited in their actual XML layout.
+ */
+public class FluxHierarchyActivity extends AppCompatActivity {
+    private static final String ROOT_ID = "root";
+    private static final String[] ADDABLE_TYPES = {
+            "LinearLayout", "RelativeLayout", "ScrollView", "HorizontalScrollView",
+            "TextView", "Button", "MaterialButton", "EditText", "ImageView",
+            "Switch", "CheckBox", "SeekBar", "ProgressBar", "CardView", "TabLayout"
+    };
+
+    private String projectId;
+    private ProjectFileBean projectFile;
+    private ViewBean selected;
+    private LinearLayout treeContent;
+    private LinearLayout inspectorContent;
+    private LinearLayout previewContent;
+    private TextView fileTitle;
+    private TextView selectionSummary;
+    private final Set<String> collapsed = new HashSet<>();
+    private boolean dirty;
+
+    private final ActivityResultLauncher<Intent> fileSelector =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    ProjectFileBean chosen = result.getData().getParcelableExtra("project_file");
+                    if (chosen != null) {
+                        projectFile = chosen;
+                        selected = null;
+                        collapsed.clear();
+                        refreshAll();
+                    }
+                }
+            });
+
+    private final ActivityResultLauncher<Intent> propertiesLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) refreshAll();
+            });
+
+    @Override
+    public void onCreate(@Nullable Bundle state) {
+        super.onCreate(state);
+        if (state == null) {
+            projectId = getIntent().getStringExtra("sc_id");
+            projectFile = getIntent().getParcelableExtra("project_file");
+        } else {
+            projectId = state.getString("sc_id");
+            projectFile = state.getParcelable("project_file");
+        }
+        if (projectId == null || projectId.isEmpty() || projectFile == null) {
+            finish();
+            return;
+        }
+        buildScreen();
+        refreshAll();
+    }
+
+    private int dp(float value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private LinearLayout column() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        return layout;
+    }
+
+    private LinearLayout row() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.HORIZONTAL);
+        layout.setGravity(Gravity.CENTER_VERTICAL);
+        return layout;
+    }
+
+    private TextView label(String value, int size, int color) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        view.setGravity(Gravity.CENTER_VERTICAL);
+        return view;
+    }
+
+    private MaterialButton action(String value) {
+        MaterialButton button = new MaterialButton(this);
+        button.setText(value);
+        button.setTextSize(12);
+        button.setAllCaps(false);
+        button.setMinHeight(dp(40));
+        button.setInsetTop(0);
+        button.setInsetBottom(0);
+        return button;
+    }
+
+    private void buildScreen() {
+        LinearLayout root = column();
+        root.setBackgroundColor(0xfff3f5f9);
+        setContentView(root);
+
+        LinearLayout toolbar = row();
+        toolbar.setPadding(dp(10), dp(4), dp(10), dp(4));
+        TextView back = label("‹", 32, 0xff202936);
+        toolbar.addView(back, new LinearLayout.LayoutParams(dp(36), dp(48)));
+        back.setOnClickListener(v -> finishEditor());
+
+        fileTitle = label("", 15, 0xff202936);
+        toolbar.addView(fileTitle, new LinearLayout.LayoutParams(0, dp(48), 1));
+        MaterialButton chooseFile = action("Layout ▾");
+        toolbar.addView(chooseFile, new LinearLayout.LayoutParams(-2, dp(40)));
+        chooseFile.setOnClickListener(v -> openFileSelector());
+        root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(56)));
+
+        LinearLayout commands = row();
+        commands.setPadding(dp(8), dp(3), dp(8), dp(7));
+        MaterialButton add = action("+ Add");
+        MaterialButton properties = action("Properties");
+        MaterialButton logic = action("Logic");
+        commands.addView(add, new LinearLayout.LayoutParams(0, dp(42), 1));
+        commands.addView(properties, new LinearLayout.LayoutParams(0, dp(42), 1));
+        commands.addView(logic, new LinearLayout.LayoutParams(0, dp(42), 1));
+        add.setOnClickListener(v -> showAddTypes());
+        properties.setOnClickListener(v -> openProperties());
+        logic.setOnClickListener(v -> openLogic());
+        root.addView(commands, new LinearLayout.LayoutParams(-1, dp(50)));
+
+        LinearLayout workspace = row();
+        root.addView(workspace, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        MaterialCardView treeCard = new MaterialCardView(this);
+        treeCard.setRadius(dp(14));
+        treeCard.setCardElevation(dp(1));
+        treeCard.setCardBackgroundColor(Color.WHITE);
+        LinearLayout treePanel = column();
+        treePanel.setPadding(dp(7), dp(5), dp(7), dp(8));
+        treePanel.addView(label("Hierarchy", 13, 0xff202936), new LinearLayout.LayoutParams(-1, dp(34)));
+        ScrollView treeScroll = new ScrollView(this);
+        treeScroll.setFillViewport(true);
+        treeContent = column();
+        treeScroll.addView(treeContent);
+        treePanel.addView(treeScroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        treeCard.addView(treePanel);
+        LinearLayout.LayoutParams treeParams = new LinearLayout.LayoutParams(dp(142), -1);
+        treeParams.setMargins(dp(7), dp(3), dp(4), dp(7));
+        workspace.addView(treeCard, treeParams);
+
+        LinearLayout right = column();
+        workspace.addView(right, new LinearLayout.LayoutParams(0, -1, 1));
+
+        MaterialCardView previewCard = new MaterialCardView(this);
+        previewCard.setRadius(dp(14));
+        previewCard.setCardElevation(dp(1));
+        previewCard.setCardBackgroundColor(Color.WHITE);
+        LinearLayout previewPanel = column();
+        previewPanel.setPadding(dp(9), dp(5), dp(9), dp(8));
+        LinearLayout previewHeader = row();
+        previewHeader.addView(label("Interactive preview", 13, 0xff202936),
+                new LinearLayout.LayoutParams(0, dp(34), 1));
+        TextView refreshPreview = label("↻", 20, 0xff202936);
+        refreshPreview.setGravity(Gravity.CENTER);
+        previewHeader.addView(refreshPreview, new LinearLayout.LayoutParams(dp(32), dp(34)));
+        refreshPreview.setOnClickListener(v -> renderPreview());
+        previewPanel.addView(previewHeader);
+        ScrollView previewScroll = new ScrollView(this);
+        previewScroll.setFillViewport(true);
+        previewContent = column();
+        previewContent.setPadding(dp(7), dp(7), dp(7), dp(7));
+        previewScroll.addView(previewContent);
+        previewPanel.addView(previewScroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        previewCard.addView(previewPanel);
+        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(-1, 0, 1);
+        previewParams.setMargins(dp(4), dp(3), dp(7), dp(4));
+        right.addView(previewCard, previewParams);
+
+        MaterialCardView inspectorCard = new MaterialCardView(this);
+        inspectorCard.setRadius(dp(14));
+        inspectorCard.setCardElevation(dp(1));
+        inspectorCard.setCardBackgroundColor(Color.WHITE);
+        LinearLayout inspector = column();
+        inspector.setPadding(dp(9), dp(5), dp(9), dp(7));
+        selectionSummary = label("Nothing selected", 12, 0xff202936);
+        inspector.addView(selectionSummary, new LinearLayout.LayoutParams(-1, dp(32)));
+        inspectorContent = column();
+        inspector.addView(inspectorContent);
+        inspectorCard.addView(inspector);
+        LinearLayout.LayoutParams inspectorParams = new LinearLayout.LayoutParams(-1, -2);
+        inspectorParams.setMargins(dp(4), dp(4), dp(7), dp(7));
+        right.addView(inspectorCard, inspectorParams);
+    }
+
+    private ArrayList<ViewBean> views() {
+        ArrayList<ViewBean> result = jC.a(projectId).d(projectFile.getXmlName());
+        return result == null ? new ArrayList<>() : result;
+    }
+
+    private ViewBean find(String id) {
+        if (id == null || ROOT_ID.equals(id)) return null;
+        for (ViewBean bean : views()) if (id.equals(bean.id)) return bean;
+        return null;
+    }
+
+    private List<ViewBean> childrenOf(String parentId) {
+        ArrayList<ViewBean> result = new ArrayList<>();
+        for (ViewBean bean : views()) {
+            if (parentId.equals(bean.parent)) result.add(bean);
+        }
+        Collections.sort(result, Comparator.comparingInt(a -> a.index));
+        return result;
+    }
+
+    private boolean isContainer(ViewBean bean) {
+        return bean != null && bean.getClassInfo() != null && bean.getClassInfo().a("ViewGroup");
+    }
+
+    private void refreshAll() {
+        fileTitle.setText(projectFile.getXmlName() +
+                (projectFile.fileName.endsWith("_dialog_fragment") ? "  •  Dialog" : ""));
+        refreshTree();
+        refreshInspector();
+        renderPreview();
+    }
+
+    private void refreshTree() {
+        treeContent.removeAllViews();
+        List<ViewBean> roots = childrenOf(ROOT_ID);
+        if (roots.isEmpty()) {
+            TextView empty = label("No elements yet\nTap + Add", 12, 0xff667085);
+            empty.setPadding(dp(5), dp(8), dp(5), dp(8));
+            treeContent.addView(empty);
+            return;
+        }
+        for (ViewBean bean : roots) addTreeRows(bean, 0);
+    }
+
+    private void addTreeRows(ViewBean bean, int depth) {
+        LinearLayout item = row();
+        item.setPadding(dp(3 + depth * 11), 0, dp(2), 0);
+        item.setBackgroundColor(bean == selected ? 0xffe6f0ff : Color.TRANSPARENT);
+        TextView name = label((isContainer(bean) ? "▾ " : "• ") + displayName(bean), 11,
+                bean == selected ? 0xff145ca8 : 0xff303b49);
+        name.setMaxLines(2);
+        item.addView(name, new LinearLayout.LayoutParams(-1, dp(36)));
+        treeContent.addView(item, new LinearLayout.LayoutParams(-1, -2));
+        item.setOnClickListener(v -> {
+            selected = bean;
+            refreshTree();
+            refreshInspector();
+        });
+        item.setOnLongClickListener(v -> {
+            if (isContainer(bean)) {
+                if (!collapsed.add(bean.id)) collapsed.remove(bean.id);
+                refreshTree();
+            }
+            return true;
+        });
+        if (isContainer(bean) && !collapsed.contains(bean.id)) {
+            for (ViewBean child : childrenOf(bean.id)) addTreeRows(child, depth + 1);
+        }
+    }
+
+    private String displayName(ViewBean bean) {
+        String type = bean.convert == null || bean.convert.isEmpty()
+                ? ViewBean.getViewTypeName(bean.type) : simpleName(bean.convert);
+        return type + "  ·  " + bean.id;
+    }
+
+    private String simpleName(String name) {
+        int dot = name.lastIndexOf('.');
+        return dot >= 0 ? name.substring(dot + 1) : name;
+    }
+
+    private void refreshInspector() {
+        inspectorContent.removeAllViews();
+        if (selected == null) {
+            selectionSummary.setText("Nothing selected");
+            TextView hint = label("Select a container to add children inside it. Use Layout ▾ to open a Dialog Fragment layout.", 11, 0xff667085);
+            inspectorContent.addView(hint);
+            return;
+        }
+        selectionSummary.setText(displayName(selected));
+        String value = selected.text == null ? "" : selected.text.text;
+        if (value == null || value.isEmpty()) value = selected.text == null ? "" : selected.text.hint;
+
+        TextView details = label("ID: " + selected.id + "    Parent: " +
+                (selected.parent == null ? ROOT_ID : selected.parent), 10, 0xff667085);
+        inspectorContent.addView(details, new LinearLayout.LayoutParams(-1, dp(25)));
+
+        LinearLayout actions = row();
+        MaterialButton up = action("↑");
+        MaterialButton down = action("↓");
+        MaterialButton nest = action("Nest");
+        MaterialButton outdent = action("Outdent");
+        MaterialButton delete = action("Delete");
+        actions.addView(up, new LinearLayout.LayoutParams(0, dp(38), 1));
+        actions.addView(down, new LinearLayout.LayoutParams(0, dp(38), 1));
+        actions.addView(nest, new LinearLayout.LayoutParams(0, dp(38), 1));
+        actions.addView(outdent, new LinearLayout.LayoutParams(0, dp(38), 1));
+        actions.addView(delete, new LinearLayout.LayoutParams(0, dp(38), 1));
+        inspectorContent.addView(actions);
+        up.setOnClickListener(v -> moveSibling(-1));
+        down.setOnClickListener(v -> moveSibling(1));
+        nest.setOnClickListener(v -> chooseParent());
+        outdent.setOnClickListener(v -> outdentSelected());
+        delete.setOnClickListener(v -> confirmDelete());
+
+        if (value != null && !value.isEmpty()) {
+            TextView content = label("Content: " + value, 11, 0xff475467);
+            content.setMaxLines(2);
+            inspectorContent.addView(content, new LinearLayout.LayoutParams(-1, dp(26)));
+        }
+        TextView tip = label(isContainer(selected)
+                ? "Container: + Add inserts new elements inside it."
+                : "Leaf element: select a container before adding nested content.", 10, 0xff667085);
+        tip.setMaxLines(2);
+        inspectorContent.addView(tip);
+    }
+
+    private void showAddTypes() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(isContainer(selected) ? "Add child element" : "Add element")
+                .setItems(ADDABLE_TYPES, (dialog, which) -> addElement(ADDABLE_TYPES[which]))
+                .show();
+    }
+
+    private void addElement(String className) {
+        int type = ViewBean.getViewTypeByTypeName(className);
+        if (type < 0) return;
+        String prefix = wq.b(type);
+        if (prefix == null || prefix.isEmpty()) prefix = className.toLowerCase();
+        Set<String> used = new HashSet<>();
+        for (ViewBean bean : views()) used.add(bean.id);
+        int suffix = 1;
+        String id = prefix + suffix;
+        while (used.contains(id)) id = prefix + (++suffix);
+
+        String parentId = ROOT_ID;
+        int parentType = rootParentType();
+        if (isContainer(selected)) {
+            parentId = selected.id;
+            parentType = selected.type;
+        }
+
+        ViewBean bean = new ViewBean(id, type);
+        bean.name = id;
+        bean.convert = className;
+        bean.parent = parentId;
+        bean.parentType = parentType;
+        bean.index = childrenOf(parentId).size();
+        boolean container = className.equals("LinearLayout") || className.equals("RelativeLayout")
+                || className.equals("ScrollView") || className.equals("HorizontalScrollView")
+                || className.equals("CardView") || className.equals("TabLayout");
+        bean.layout.width = container ? -1 : -2;
+        bean.layout.height = -2;
+        if (className.equals("LinearLayout")) bean.layout.orientation = 1;
+        if (className.equals("TextView")) bean.text.text = "Text";
+        if (className.equals("Button") || className.equals("MaterialButton")) bean.text.text = "Button";
+        if (className.equals("EditText")) bean.text.hint = "Enter text";
+
+        jC.a(projectId).a(projectFile.getXmlName(), bean);
+        if (className.equals("Button") && projectFile.fileType == ProjectFileBean.PROJECT_FILE_TYPE_ACTIVITY) {
+            jC.a(projectId).a(projectFile.getJavaName(), EventBean.EVENT_TYPE_VIEW, bean.type, bean.id, "onClick");
+        }
+        jC.a(projectId).k();
+        selected = bean;
+        dirty = true;
+        refreshAll();
+    }
+
+    private int rootParentType() {
+        for (ViewBean bean : views()) if (ROOT_ID.equals(bean.parent)) return bean.parentType;
+        return ViewBean.VIEW_TYPE_LAYOUT_LINEAR;
+    }
+
+    private void moveSibling(int direction) {
+        if (selected == null) return;
+        String parent = selected.parent == null ? ROOT_ID : selected.parent;
+        List<ViewBean> siblings = childrenOf(parent);
+        int index = siblings.indexOf(selected);
+        int target = index + direction;
+        if (index < 0 || target < 0 || target >= siblings.size()) return;
+        ViewBean other = siblings.get(target);
+        int old = selected.index;
+        selected.index = other.index;
+        other.index = old;
+        normalizeIndexes(parent);
+        saveModel();
+        refreshAll();
+    }
+
+    private void chooseParent() {
+        if (selected == null) return;
+        ArrayList<ViewBean> candidates = new ArrayList<>();
+        ArrayList<String> names = new ArrayList<>();
+        Set<String> descendants = descendantIds(selected.id);
+        for (ViewBean bean : views()) {
+            if (bean != selected && isContainer(bean) && !descendants.contains(bean.id)) {
+                candidates.add(bean);
+                names.add(displayName(bean));
+            }
+        }
+        if (candidates.isEmpty()) {
+            new MaterialAlertDialogBuilder(this)
+                    .setMessage("There are no other containers in this layout. Add a LinearLayout first.")
+                    .setPositiveButton("OK", null).show();
+            return;
+        }
+        new MaterialAlertDialogBuilder(this).setTitle("Move into container")
+                .setItems(names.toArray(new String[0]), (dialog, which) -> moveInto(candidates.get(which)))
+                .show();
+    }
+
+    private Set<String> descendantIds(String parentId) {
+        Set<String> result = new HashSet<>();
+        collectDescendants(parentId, result);
+        return result;
+    }
+
+    private void collectDescendants(String parentId, Set<String> output) {
+        for (ViewBean child : childrenOf(parentId)) {
+            if (output.add(child.id)) collectDescendants(child.id, output);
+        }
+    }
+
+    private void moveInto(ViewBean parent) {
+        if (selected == null || parent == null || !isContainer(parent)) return;
+        Set<String> descendants = descendantIds(selected.id);
+        if (descendants.contains(parent.id) || selected.id.equals(parent.id)) return;
+        String oldParent = selected.parent == null ? ROOT_ID : selected.parent;
+        selected.preParent = selected.parent;
+        selected.preParentType = selected.parentType;
+        selected.preIndex = selected.index;
+        selected.parent = parent.id;
+        selected.parentType = parent.type;
+        selected.index = childrenOf(parent.id).size();
+        normalizeIndexes(oldParent);
+        selected.clearClassInfo();
+        saveModel();
+        refreshAll();
+    }
+
+    private void outdentSelected() {
+        if (selected == null || selected.parent == null || ROOT_ID.equals(selected.parent)) return;
+        ViewBean oldParent = find(selected.parent);
+        if (oldParent == null) return;
+        String newParentId = oldParent.parent == null ? ROOT_ID : oldParent.parent;
+        ViewBean newParent = find(newParentId);
+        int newParentType = ROOT_ID.equals(newParentId) || newParent == null
+                ? rootParentType() : newParent.type;
+        selected.preParent = selected.parent;
+        selected.preParentType = selected.parentType;
+        selected.preIndex = selected.index;
+        selected.parent = newParentId;
+        selected.parentType = newParentType;
+        selected.index = childrenOf(newParentId).size();
+        normalizeIndexes(oldParent.id);
+        selected.clearClassInfo();
+        saveModel();
+        refreshAll();
+    }
+
+    private void normalizeIndexes(String parentId) {
+        List<ViewBean> siblings = childrenOf(parentId);
+        for (int i = 0; i < siblings.size(); i++) siblings.get(i).index = i;
+    }
+
+    private void confirmDelete() {
+        if (selected == null) return;
+        String id = selected.id;
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Delete " + displayName(selected) + "?")
+                .setMessage("All nested children will also be removed from this layout.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete", (dialog, which) -> deleteSubtree(id))
+                .show();
+    }
+
+    private void deleteSubtree(String id) {
+        if (find(id) == null) return;
+        List<ViewBean> remove = new ArrayList<>();
+        collectForRemoval(id, remove);
+        Collections.reverse(remove);
+        for (ViewBean bean : remove) jC.a(projectId).a(projectFile, bean);
+        selected = null;
+        jC.a(projectId).k();
+        dirty = true;
+        refreshAll();
+    }
+
+    private void collectForRemoval(String id, List<ViewBean> output) {
+        ViewBean bean = find(id);
+        if (bean == null) return;
+        output.add(bean);
+        for (ViewBean child : childrenOf(id)) collectForRemoval(child.id, output);
+    }
+
+    private void openProperties() {
+        if (selected == null) return;
+        Intent intent = new Intent(this, PropertyActivity.class);
+        intent.putExtra("sc_id", projectId);
+        intent.putExtra("project_file", projectFile);
+        intent.putExtra("bean", selected);
+        propertiesLauncher.launch(intent);
+    }
+
+    private void openLogic() {
+        if (selected == null) return;
+        if (projectFile.getJavaName() == null || projectFile.getJavaName().isEmpty()) {
+            new MaterialAlertDialogBuilder(this).setMessage("This layout is not linked to an Activity logic file.")
+                    .setPositiveButton("OK", null).show();
+            return;
+        }
+        Intent intent = new Intent(this, LogicEditorActivity.class);
+        intent.putExtra("sc_id", projectId);
+        intent.putExtra("id", selected.id);
+        intent.putExtra("event", "onClick");
+        intent.putExtra("project_file", projectFile);
+        intent.putExtra("event_text", "onClick");
+        startActivity(intent);
+    }
+
+    private void openFileSelector() {
+        Intent intent = new Intent(this, ViewSelectorActivity.class);
+        intent.putExtra("sc_id", projectId);
+        intent.putExtra("current_xml", projectFile.getXmlName());
+        intent.putExtra("is_custom_view", projectFile.fileType == ProjectFileBean.PROJECT_FILE_TYPE_CUSTOM_VIEW
+                || projectFile.fileType == ProjectFileBean.PROJECT_FILE_TYPE_DRAWER);
+        fileSelector.launch(intent);
+    }
+
+    private void saveModel() {
+        jC.a(projectId).k();
+        dirty = true;
+    }
+
+    private void finishEditor() {
+        Intent data = new Intent();
+        data.putExtra("project_file", projectFile);
+        setResult(dirty ? RESULT_OK : RESULT_CANCELED, data);
+        finish();
+    }
+
+    @Override
+    public void onBackPressed() {
+        finishEditor();
+    }
+
+    @Override
+    public void onSaveInstanceState(Bundle outState) {
+        outState.putString("sc_id", projectId);
+        outState.putParcelable("project_file", projectFile);
+        super.onSaveInstanceState(outState);
+    }
+
+    private void renderPreview() {
+        previewContent.removeAllViews();
+        List<ViewBean> roots = childrenOf(ROOT_ID);
+        if (roots.isEmpty()) {
+            previewContent.addView(label("Your layout is empty. Add a component to start.", 12, 0xff667085));
+            return;
+        }
+        for (ViewBean bean : roots) {
+            View rendered = createPreviewNode(bean);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+            params.bottomMargin = dp(7);
+            previewContent.addView(rendered, params);
+        }
+    }
+
+    private View createPreviewNode(ViewBean bean) {
+        String type = bean.convert == null || bean.convert.isEmpty()
+                ? ViewBean.getViewTypeName(bean.type) : simpleName(bean.convert);
+        View view;
+        switch (type) {
+            case "LinearLayout": {
+                LinearLayout layout = column();
+                layout.setOrientation(bean.layout.orientation == 0 ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+                layout.setPadding(dp(8), dp(6), dp(8), dp(6));
+                layout.setBackgroundColor(0xfff0f3f8);
+                view = layout;
+                break;
+            }
+            case "RelativeLayout": {
+                RelativeLayout layout = new RelativeLayout(this);
+                layout.setPadding(dp(8), dp(6), dp(8), dp(6));
+                layout.setBackgroundColor(0xfff0f3f8);
+                view = layout;
+                break;
+            }
+            case "ScrollView":
+                view = new ScrollView(this);
+                break;
+            case "HorizontalScrollView":
+                view = new HorizontalScrollView(this);
+                break;
+            case "Button":
+            case "MaterialButton": {
+                MaterialButton button = new MaterialButton(this);
+                button.setText(textValue(bean, "Button"));
+                button.setAllCaps(false);
+                view = button;
+                break;
+            }
+            case "EditText": {
+                TextInputEditText editText = new TextInputEditText(this);
+                editText.setHint(bean.text.hint);
+                editText.setText(bean.text.text);
+                view = editText;
+                break;
+            }
+            case "ImageView": {
+                ImageView image = new ImageView(this);
+                image.setImageResource(android.R.drawable.ic_menu_gallery);
+                image.setAdjustViewBounds(true);
+                image.setMinimumHeight(dp(42));
+                view = image;
+                break;
+            }
+            case "Switch": {
+                Switch toggle = new Switch(this);
+                toggle.setText(textValue(bean, "Switch"));
+                toggle.setChecked(bean.checked != 0);
+                view = toggle;
+                break;
+            }
+            case "CheckBox": {
+                CheckBox check = new CheckBox(this);
+                check.setText(textValue(bean, "Checkbox"));
+                check.setChecked(bean.checked != 0);
+                view = check;
+                break;
+            }
+            case "SeekBar":
+                view = new SeekBar(this);
+                break;
+            case "ProgressBar":
+                view = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+                break;
+            case "TabLayout": {
+                TabLayout tabs = new TabLayout(this);
+                tabs.addTab(tabs.newTab().setText("Tab 1"));
+                tabs.addTab(tabs.newTab().setText("Tab 2"));
+                view = tabs;
+                break;
+            }
+            default:
+                if (isContainer(bean)) {
+                    LinearLayout fallback = column();
+                    fallback.setPadding(dp(8), dp(6), dp(8), dp(6));
+                    fallback.setBackgroundColor(0xfff0f3f8);
+                    view = fallback;
+                } else {
+                    TextView fallback = label(textValue(bean, type), 13, 0xff283344);
+                    fallback.setPadding(dp(8), dp(6), dp(8), dp(6));
+                    view = fallback;
+                }
+                break;
+        }
+
+        if (view instanceof TextView) {
+            TextView textView = (TextView) view;
+            String value = textValue(bean, type);
+            if (!value.isEmpty() && !(view instanceof MaterialButton)) textView.setText(value);
+            textView.setTextSize(bean.text.textSize > 0 ? bean.text.textSize : 13);
+            textView.setTextColor(bean.text.textColor == 0xffffff ? 0xff283344 : bean.text.textColor);
+        }
+        if (view instanceof ViewGroup) {
+            List<ViewBean> children = childrenOf(bean.id);
+            ViewGroup group = (ViewGroup) view;
+            if (view instanceof ScrollView || view instanceof HorizontalScrollView) {
+                LinearLayout inner = column();
+                group.addView(inner, new ViewGroup.LayoutParams(-1, -2));
+                for (ViewBean child : children) addPreviewChild(inner, child);
+            } else {
+                for (ViewBean child : children) addPreviewChild(group, child);
+            }
+        }
+        return view;
+    }
+
+    private String textValue(ViewBean bean, String fallback) {
+        if (bean.text != null && bean.text.text != null && !bean.text.text.isEmpty()) return bean.text.text;
+        return fallback;
+    }
+
+    private void addPreviewChild(ViewGroup parent, ViewBean child) {
+        View rendered = createPreviewNode(child);
+        int width = previewDimension(child.layout.width);
+        int height = previewDimension(child.layout.height);
+        ViewGroup.LayoutParams params;
+        if (parent instanceof LinearLayout) {
+            params = new LinearLayout.LayoutParams(width, height);
+        } else if (parent instanceof RelativeLayout) {
+            params = new RelativeLayout.LayoutParams(width, height);
+        } else {
+            params = new FrameLayout.LayoutParams(width, height);
+        }
+        if (params instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
+            margins.leftMargin = dp(child.layout.marginLeft);
+            margins.topMargin = dp(child.layout.marginTop);
+            margins.rightMargin = dp(child.layout.marginRight);
+            margins.bottomMargin = dp(child.layout.marginBottom);
+        }
+        try {
+            parent.addView(rendered, params);
+        } catch (RuntimeException ignored) {
+            parent.addView(label(displayName(child), 11, 0xff283344),
+                    new ViewGroup.LayoutParams(-1, -2));
+        }
+    }
+
+    private int previewDimension(int dimension) {
+        if (dimension == -1 || dimension == -2) return dimension;
+        if (dimension <= 0) return -2;
+        return dp(dimension);
+    }
+}
