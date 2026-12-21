@@ -230,6 +230,19 @@ public class VisualEditorActivity extends AppCompatActivity {
         return glass;
     }
 
+    private View applyVisualEffect(View sample, int radius) {
+        if ("Liquid Glass".equals(visualEffect)
+                && !(sample instanceof PrismalFrameLayout) && !(sample instanceof PrismalButton)
+                && !(sample instanceof PrismalSwitch) && !(sample instanceof PrismalSlider)
+                && !(sample instanceof PrismalTabBar)) {
+            return createLiquidGlassSurface(sample, radius);
+        }
+        if ("Frosted Glass".equals(visualEffect)) {
+            return createFrostedSurface(sample, radius);
+        }
+        return sample;
+    }
+
     private View createLiquidGlassButton(String text) {
         PrismalButton glass = new PrismalButton(this);
         glass.setCornerRadius(dp(14));
@@ -343,7 +356,9 @@ public class VisualEditorActivity extends AppCompatActivity {
     private View createPaletteSample(String component) {
         if (isIOS18()) {
             if (component.equals("Text")) return label("Sample text", 12, 0xff1c1c1e);
-            if (component.equals("Button")) return createIOSButton("Continue");
+            if (component.equals("Button")) return "Liquid Glass".equals(visualEffect)
+                    ? createLiquidGlassButton("Continue")
+                    : applyVisualEffect(createIOSButton("Continue"), 12);
             if (component.equals("Text field")) {
                 EditText input = new EditText(this);
                 input.setSingleLine(true);
@@ -351,33 +366,48 @@ public class VisualEditorActivity extends AppCompatActivity {
                 input.setHint("Name");
                 input.setPadding(dp(10), 0, dp(10), 0);
                 input.setBackground(iosSurface(0xfff2f2f7, 10));
-                return input;
+                return applyVisualEffect(input, 12);
             }
             if (component.equals("Image")) {
                 ImageView image = new ImageView(this);
                 image.setImageResource(android.R.drawable.ic_menu_gallery);
                 image.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 image.setBackground(iosSurface(0xffe5e5ea, 10));
-                return image;
+                return applyVisualEffect(image, 12);
             }
-            if (component.equals("Card")) return createIOSCard("Card content");
-            if (component.equals("Switch")) return createIOSSwitch(true);
+            if (component.equals("Card")) return applyVisualEffect(createIOSCard("Card content"), 16);
+            if (component.equals("Switch")) {
+                if ("Liquid Glass".equals(visualEffect)) {
+                    PrismalSwitch toggle = new PrismalSwitch(this); toggle.setOn(true, false); return toggle;
+                }
+                return applyVisualEffect(createIOSSwitch(true), 20);
+            }
             if (component.equals("Slider")) {
+                if ("Liquid Glass".equals(visualEffect)) {
+                    PrismalSlider slider = new PrismalSlider(this); slider.setMaxValue(100f); slider.setValue(62f); return slider;
+                }
                 android.widget.SeekBar seek = new android.widget.SeekBar(this);
                 seek.setMax(100);
                 seek.setProgress(62);
                 seek.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff007aff));
                 seek.setThumbTintList(android.content.res.ColorStateList.valueOf(0xff007aff));
-                return seek;
+                return applyVisualEffect(seek, 12);
             }
-            if (component.equals("Tabs")) return createIOSTabs();
+            if (component.equals("Tabs")) {
+                if ("Liquid Glass".equals(visualEffect)) {
+                    PrismalTabBar tabs = new PrismalTabBar(this);
+                    tabs.addTab(null, "Home"); tabs.addTab(null, "Design"); tabs.addTab(null, "Code");
+                    return tabs;
+                }
+                return applyVisualEffect(createIOSTabs(), 20);
+            }
             if (component.equals("Checkbox")) {
                 CheckBox check = new CheckBox(this);
                 check.setText("Checkbox");
                 check.setTextSize(11);
                 check.setButtonTintList(android.content.res.ColorStateList.valueOf(0xff007aff));
                 check.setChecked(true);
-                return check;
+                return applyVisualEffect(check, 10);
             }
             return null;
         }
@@ -520,7 +550,8 @@ public class VisualEditorActivity extends AppCompatActivity {
         for(Node n:nodes) {
             View element;
             if (isIOS18() && n.type.equals("Button")) {
-                element = createIOSButton(n.text);
+                element = "Liquid Glass".equals(visualEffect)
+                        ? createLiquidGlassButton(n.text) : createIOSButton(n.text);
                 element.setOnClickListener(v -> {
                     v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(80)
                             .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(150).start()).start();
@@ -536,16 +567,26 @@ public class VisualEditorActivity extends AppCompatActivity {
             } else if (isIOS18() && n.type.equals("Card")) {
                 element = createIOSCard(n.text);
             } else if (isIOS18() && n.type.equals("Switch")) {
-                element = createIOSSwitch(false);
+                if ("Liquid Glass".equals(visualEffect)) {
+                    PrismalSwitch toggle = new PrismalSwitch(this); toggle.setOn(false, false); element = toggle;
+                } else element = createIOSSwitch(false);
             } else if (isIOS18() && n.type.equals("Slider")) {
-                android.widget.SeekBar seek = new android.widget.SeekBar(this);
-                seek.setMax(100);
-                seek.setProgress(35);
-                seek.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff007aff));
-                seek.setThumbTintList(android.content.res.ColorStateList.valueOf(0xff007aff));
-                element = seek;
+                if ("Liquid Glass".equals(visualEffect)) {
+                    PrismalSlider slider = new PrismalSlider(this); slider.setMaxValue(100f); slider.setValue(35f); element = slider;
+                } else {
+                    android.widget.SeekBar seek = new android.widget.SeekBar(this);
+                    seek.setMax(100);
+                    seek.setProgress(35);
+                    seek.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff007aff));
+                    seek.setThumbTintList(android.content.res.ColorStateList.valueOf(0xff007aff));
+                    element = seek;
+                }
             } else if (isIOS18() && n.type.equals("Tabs")) {
-                element = createIOSTabs();
+                if ("Liquid Glass".equals(visualEffect)) {
+                    PrismalTabBar tabs = new PrismalTabBar(this);
+                    tabs.addTab(null, "Home"); tabs.addTab(null, "Design"); tabs.addTab(null, "Profile");
+                    element = tabs;
+                } else element = createIOSTabs();
             } else if (isIOS18() && n.type.equals("Checkbox")) {
                 CheckBox check = new CheckBox(this);
                 check.setText(n.text);
@@ -553,6 +594,12 @@ public class VisualEditorActivity extends AppCompatActivity {
                 element = check;
             } else if (isIOS18() && n.type.equals("Text")) {
                 element = label(n.text, 16, 0xff1c1c1e);
+            } else if (n.type.equals("Image")) {
+                ImageView image = new ImageView(this);
+                image.setImageResource(android.R.drawable.ic_menu_gallery);
+                image.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                image.setBackground(shape(0xffe2e8f0, 10, 0xffcbd5e1));
+                element = image;
             } else if(n.type.equals("Button")) {
                 if ("Liquid Glass".equals(visualEffect)) {
                     element = createLiquidGlassButton(n.text);
@@ -602,7 +649,7 @@ public class VisualEditorActivity extends AppCompatActivity {
             } else if ("Liquid Glass".equals(visualEffect)
                     && !(element instanceof PrismalFrameLayout) && !(element instanceof PrismalButton)
                     && !(element instanceof PrismalSwitch) && !(element instanceof PrismalSlider)
-                    && !(element instanceof PrismalTabBar) && !isIOS18()) {
+                    && !(element instanceof PrismalTabBar)) {
                 element = createLiquidGlassSurface(element, 14);
             }
             element.setOnLongClickListener(v->{selected=n;refreshTree();refreshInspector();return true;});
