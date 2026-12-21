@@ -27,7 +27,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.besome.sketch.beans.EventBean;
 import com.besome.sketch.beans.ProjectFileBean;
 import com.besome.sketch.beans.ViewBean;
-import com.besome.sketch.editor.LogicEditorActivity;
 import com.besome.sketch.editor.PropertyActivity;
 import com.besome.sketch.editor.manage.ViewSelectorActivity;
 import com.google.android.material.button.MaterialButton;
@@ -562,12 +561,10 @@ public class FluxHierarchyActivity extends AppCompatActivity {
                     .setPositiveButton("OK", null).show();
             return;
         }
-        Intent intent = new Intent(this, LogicEditorActivity.class);
+        Intent intent = new Intent(this, FluxNodeGraphActivity.class);
         intent.putExtra("sc_id", projectId);
-        intent.putExtra("id", selected.id);
-        intent.putExtra("event", "onClick");
+        intent.putExtra("view_id", selected.id);
         intent.putExtra("project_file", projectFile);
-        intent.putExtra("event_text", "onClick");
         startActivity(intent);
     }
 
