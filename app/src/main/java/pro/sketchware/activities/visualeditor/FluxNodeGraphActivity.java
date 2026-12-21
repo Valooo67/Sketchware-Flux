@@ -529,7 +529,7 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
                     ? wouldCreateCycle(targetId, sourceId)
                     : wouldCreateCycle(sourceId, targetId);
             if (targetId != sourceId && !createsCycle
-                    && !hasDifferentParent(targetId, sourceId)) {
+                    && !hasDifferentParent(targetId, selected, type)) {
                 candidates.add(bean);
                 labels.add("#" + bean.id + "  " + nodeTitle(bean));
             }
@@ -573,20 +573,24 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         return false;
     }
 
-    private boolean hasDifferentParent(int targetId, int allowedParentId) {
+    private boolean hasDifferentParent(int targetId, BlockBean allowedOwner, int allowedPort) {
         for (BlockBean bean : blocks) {
-            int ownerId = parseId(bean.id);
-            if (ownerId == allowedParentId) continue;
-            if (bean.nextBlock == targetId || bean.subStack1 == targetId
-                    || bean.subStack2 == targetId) return true;
-            if (bean.parameters != null) {
-                for (String parameter : bean.parameters) {
-                    if (parameter != null && parameter.startsWith("@")) {
-                        try {
-                            if (Integer.parseInt(parameter.substring(1)) == targetId) return true;
-                        } catch (NumberFormatException ignored) {
-                        }
+            if (bean.nextBlock == targetId
+                    && !(bean == allowedOwner && allowedPort == LINK_NEXT)) return true;
+            if (bean.subStack1 == targetId
+                    && !(bean == allowedOwner && allowedPort == LINK_THEN)) return true;
+            if (bean.subStack2 == targetId
+                    && !(bean == allowedOwner && allowedPort == LINK_ELSE)) return true;
+            if (bean.parameters == null) continue;
+            for (int i = 0; i < bean.parameters.size(); i++) {
+                String parameter = bean.parameters.get(i);
+                if (parameter == null || !parameter.startsWith("@")) continue;
+                try {
+                    if (Integer.parseInt(parameter.substring(1)) == targetId
+                            && !(bean == allowedOwner && allowedPort == LINK_INPUT_BASE + i)) {
+                        return true;
                     }
+                } catch (NumberFormatException ignored) {
                 }
             }
         }
