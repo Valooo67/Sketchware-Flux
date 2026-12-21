@@ -58,6 +58,7 @@ import pro.sketchware.R;
 
 import mod.bobur.VectorDrawableLoader;
 
+import a.a.a.cC;
 import a.a.a.jC;
 import a.a.a.wq;
 
@@ -428,6 +429,7 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         moving.index = childrenOf(parent.id).size();
         moving.clearClassInfo();
         normalizeIndexes(oldParent);
+        cC.c(projectId).b(projectFile.getXmlName(), moving);
         selected = moving;
         saveModel();
         refreshAll();
@@ -445,6 +447,7 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         moving.index = childrenOf(ROOT_ID).size();
         moving.clearClassInfo();
         normalizeIndexes(oldParent);
+        cC.c(projectId).b(projectFile.getXmlName(), moving);
         selected = moving;
         saveModel();
         refreshAll();
@@ -562,6 +565,7 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         if ("CheckBox".equals(className) || "RadioButton".equals(className)
                 || "Switch".equals(className)) bean.text.text = className;
 
+        cC.c(projectId).a(projectFile.getXmlName(), bean);
         jC.a(projectId).a(projectFile.getXmlName(), bean);
         if (("Button".equals(className) || "MaterialButton".equals(className))
                 && projectFile.fileType == ProjectFileBean.PROJECT_FILE_TYPE_ACTIVITY) {
@@ -585,10 +589,20 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         int target = index + direction;
         if (index < 0 || target < 0 || target >= siblings.size()) return;
         ViewBean other = siblings.get(target);
+
+        selected.preParent = selected.parent;
+        selected.preParentType = selected.parentType;
+        selected.preIndex = selected.index;
+        other.preParent = other.parent;
+        other.preParentType = other.parentType;
+        other.preIndex = other.index;
+
         int old = selected.index;
         selected.index = other.index;
         other.index = old;
         normalizeIndexes(parent);
+        cC.c(projectId).b(projectFile.getXmlName(), selected);
+        cC.c(projectId).b(projectFile.getXmlName(), other);
         saveModel();
         refreshAll();
     }
@@ -647,6 +661,7 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         selected.index = childrenOf(newParentId).size();
         normalizeIndexes(oldParent.id);
         selected.clearClassInfo();
+        cC.c(projectId).b(projectFile.getXmlName(), selected);
         saveModel();
         refreshAll();
     }
@@ -668,11 +683,18 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     }
 
     private void deleteSubtree(String id) {
-        if (find(id) == null) return;
+        ViewBean target = find(id);
+        if (target == null) return;
+        String oldParent = target.parent == null ? ROOT_ID : target.parent;
         List<ViewBean> remove = new ArrayList<>();
         collectForRemoval(id, remove);
-        Collections.reverse(remove);
-        for (ViewBean bean : remove) jC.a(projectId).a(projectFile, bean);
+
+        // Record the same native remove action as the original visual editor.
+        cC.c(projectId).b(projectFile.getXmlName(), new ArrayList<>(remove));
+        for (int i = remove.size() - 1; i >= 0; i--) {
+            jC.a(projectId).a(projectFile, remove.get(i));
+        }
+        normalizeIndexes(oldParent);
         selected = null;
         jC.a(projectId).k();
         dirty = true;
@@ -688,10 +710,15 @@ public class FluxHierarchyActivity extends AppCompatActivity {
 
     private void openProperties() {
         if (selected == null) return;
+        ViewBean propertyBean = selected.clone();
+        propertyBean.preId = selected.id;
+        propertyBean.preParent = selected.parent;
+        propertyBean.preParentType = selected.parentType;
+        propertyBean.preIndex = selected.index;
         Intent intent = new Intent(this, PropertyActivity.class);
         intent.putExtra("sc_id", projectId);
         intent.putExtra("project_file", projectFile);
-        intent.putExtra("bean", selected);
+        intent.putExtra("bean", propertyBean);
         propertiesLauncher.launch(intent);
     }
 

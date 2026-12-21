@@ -28,6 +28,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.besome.sketch.beans.BlockBean;
 import com.besome.sketch.beans.EventBean;
+import com.besome.sketch.beans.HistoryBlockBean;
 import com.besome.sketch.beans.ProjectFileBean;
 import com.besome.sketch.beans.ViewBean;
 import com.besome.sketch.editor.LogicEditorActivity;
@@ -43,6 +44,7 @@ import java.util.Map;
 import java.util.Set;
 
 import a.a.a.Gx;
+import a.a.a.bC;
 import a.a.a.jC;
 import a.a.a.oq;
 
@@ -75,6 +77,8 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
     private final Map<Integer, Point> positions = new HashMap<>();
     private SharedPreferences graphPrefs;
     private boolean changed;
+    private MaterialButton undoButton;
+    private MaterialButton redoButton;
     private String pendingSelectedBlockId;
 
     private final ActivityResultLauncher<Intent> nativeEditorLauncher =
@@ -183,6 +187,16 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         connect.setOnClickListener(v -> showConnectDialog());
         disconnect.setOnClickListener(v -> showDisconnectDialog());
 
+        LinearLayout historyActions = row();
+        historyActions.setPadding(dp(8), 0, dp(8), dp(5));
+        undoButton = button("Undo");
+        redoButton = button("Redo");
+        historyActions.addView(undoButton, new LinearLayout.LayoutParams(0, dp(36), 1));
+        historyActions.addView(redoButton, new LinearLayout.LayoutParams(0, dp(36), 1));
+        root.addView(historyActions);
+        undoButton.setOnClickListener(v -> applyHistory(false));
+        redoButton.setOnClickListener(v -> applyHistory(true));
+
         HorizontalScrollView horizontal = new HorizontalScrollView(this);
         horizontal.setFillViewport(false);
         horizontal.setHorizontalScrollBarEnabled(true);
@@ -213,6 +227,10 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
 
     private String eventKey() {
         return viewId + "_" + eventName;
+    }
+
+    private String historyKey() {
+        return bC.a(javaName(), viewId, eventName);
     }
 
     private ViewBean targetViewBean() {
@@ -324,6 +342,7 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
             refreshInspector();
         }
         pendingSelectedBlockId = null;
+        refreshHistoryButtons();
     }
 
     private String key(int blockId) {
@@ -602,12 +621,21 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
             for (int i = 0; i < selected.parameters.size(); i++) {
                 final int parameterIndex = i;
                 BlockBean editingBlock = selected;
+                BlockBean[] beforeEdit = new BlockBean[1];
                 EditText input = new EditText(this);
                 input.setSingleLine(true);
                 input.setTextSize(12);
                 input.setHint("Input " + (i + 1));
                 input.setText(editingBlock.parameters.get(i));
                 inspector.addView(input, new LinearLayout.LayoutParams(-1, dp(43)));
+                input.setOnFocusChangeListener((v, focused) -> {
+                    if (focused) {
+                        beforeEdit[0] = editingBlock.clone();
+                    } else if (beforeEdit[0] != null) {
+                        recordBlockUpdate(beforeEdit[0], editingBlock);
+                        beforeEdit[0] = null;
+                    }
+                });
                 input.addTextChangedListener(new TextWatcher() {
                     @Override
                     public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -780,6 +808,7 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
     private void setConnection(BlockBean source, int type, int target) {
         BlockBean targetBean = findBlock(target);
         if (source == null || targetBean == null) return;
+        BlockBean before = source.clone();
         boolean inputLink = type >= LINK_INPUT_BASE;
         int sourceId = parseId(source.id);
         boolean createsCycle = inputLink
@@ -815,6 +844,7 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         } else {
             return;
         }
+        recordBlockUpdate(before, source);
         saveBlocks();
         renderNodes();
         refreshInspector();
@@ -833,6 +863,7 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         }
         new MaterialAlertDialogBuilder(this).setTitle("Disconnect output")
                 .setItems(types.toArray(new String[0]), (dialog, which) -> {
+                    BlockBean before = selected.clone();
                     if (which == LINK_NEXT) selected.nextBlock = -1;
                     else if (which == LINK_THEN) selected.subStack1 = -1;
                     else if (which == LINK_ELSE) selected.subStack2 = -1;
@@ -843,6 +874,7 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
                             selected.parameters.set(parameterIndex, "");
                         }
                     }
+                    recordBlockUpdate(before, selected);
                     saveBlocks();
                     renderNodes();
                     refreshInspector();
@@ -855,6 +887,90 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         changed = true;
         eventLabel.setText(eventName + "  •  " + blocks.size() + " nodes  •  saved");
         if (linkLayer != null) linkLayer.invalidate();
+        refreshHistoryButtons();
+    }
+
+    private void refreshHistoryButtons() {
+        if (undoButton == null || redoButton == null || projectId == null) return;
+        bC history = bC.d(projectId);
+        undoButton.setEnabled(history.h(historyKey()));
+        redoButton.setEnabled(history.g(historyKey()));
+    }
+
+    private void replaceBlockState(BlockBean replacement) {
+        if (replacement == null) return;
+        for (int i = 0; i < blocks.size(); i++) {
+            if (replacement.id.equals(blocks.get(i).id)) {
+                blocks.set(i, replacement.clone());
+                return;
+            }
+        }
+        blocks.add(replacement.clone());
+    }
+
+    private void applyBlockList(ArrayList<BlockBean> values) {
+        if (values == null) return;
+        for (BlockBean bean : values) replaceBlockState(bean);
+    }
+
+    private void removeBlockList(ArrayList<BlockBean> values) {
+        if (values == null) return;
+        Set<String> ids = new HashSet<>();
+        for (BlockBean bean : values) ids.add(bean.id);
+        blocks.removeIf(bean -> ids.contains(bean.id));
+    }
+
+    private void applyHistory(boolean redo) {
+        String selectedId = selected == null ? null : selected.id;
+        bC historyManager = bC.d(projectId);
+        HistoryBlockBean history = redo
+                ? historyManager.i(historyKey())
+                : historyManager.j(historyKey());
+        if (history == null) {
+            refreshHistoryButtons();
+            return;
+        }
+
+        switch (history.getActionType()) {
+            case HistoryBlockBean.ACTION_TYPE_ADD:
+                if (redo) applyBlockList(history.getAddedData());
+                else removeBlockList(history.getAddedData());
+                break;
+            case HistoryBlockBean.ACTION_TYPE_REMOVE:
+                if (redo) removeBlockList(history.getRemovedData());
+                else applyBlockList(history.getRemovedData());
+                break;
+            case HistoryBlockBean.ACTION_TYPE_UPDATE:
+                replaceBlockState(redo ? history.getCurrentUpdateData() : history.getPrevUpdateData());
+                break;
+            case HistoryBlockBean.ACTION_TYPE_MOVE:
+                applyBlockList(redo ? history.getAfterMoveData() : history.getBeforeMoveData());
+                break;
+            default:
+                new MaterialAlertDialogBuilder(this)
+                        .setMessage("This history action must be changed in the standard block editor.")
+                        .setPositiveButton("OK", null).show();
+                refreshHistoryButtons();
+                return;
+        }
+
+        saveBlocks();
+        selected = selectedId == null ? null : findBlock(parseId(selectedId));
+        renderNodes();
+        selectedCard = selected == null ? null : nodeViews.get(parseId(selected.id));
+        if (selected != null && selectedCard != null) {
+            selectNode(selected, selectedCard);
+        } else {
+            selected = null;
+            refreshInspector();
+        }
+        refreshHistoryButtons();
+    }
+
+    private void recordBlockUpdate(BlockBean before, BlockBean after) {
+        if (before == null || after == null || before.isEqual(after)) return;
+        bC.d(projectId).a(historyKey(), before, after.clone());
+        refreshHistoryButtons();
     }
 
     private void openNativeEditor() {
