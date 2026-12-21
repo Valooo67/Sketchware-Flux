@@ -41,10 +41,10 @@ public class VisualEditorActivity extends AppCompatActivity {
             "Android Views", "AndroidX", "Jetpack Compose"
     };
     private static final String[] DESIGN_SYSTEMS = {
-            "Material 2", "Material 3", "iOS 18", "IBM Carbon", "Microsoft Fluent", "Ant Design"
+            "Material 2", "Material 3", "iOS 18"
     };
     private static final String[] VISUAL_EFFECTS = {
-            "None", "Liquid Glass", "Frosted Glass", "Neumorphism", "Skeuomorphism"
+            "None", "Liquid Glass", "Frosted Glass"
     };
     private static final String[] COMPONENTS = {
             "Text", "Button", "Text field", "Image", "Card", "Switch", "Slider", "Tabs", "Checkbox", "Row", "Column", "Spacer"
@@ -355,7 +355,7 @@ public class VisualEditorActivity extends AppCompatActivity {
 
     private View createPaletteSample(String component) {
         if (isIOS18()) {
-            if (component.equals("Text")) return label("Sample text", 12, 0xff1c1c1e);
+            if (component.equals("Text")) return applyVisualEffect(label("Sample text", 12, 0xff1c1c1e), 10);
             if (component.equals("Button")) return "Liquid Glass".equals(visualEffect)
                     ? createLiquidGlassButton("Continue")
                     : applyVisualEffect(createIOSButton("Continue"), 12);
@@ -502,7 +502,9 @@ public class VisualEditorActivity extends AppCompatActivity {
                     LinearLayout sampleWrap = new LinearLayout(this);
                     sampleWrap.setGravity(Gravity.CENTER);
                     sampleWrap.setPadding(dp(3), dp(2), dp(3), dp(3));
-                    sampleWrap.addView(sample, new LinearLayout.LayoutParams(-1, dp(component.equals("Image") ? 48 : 42)));
+                    int sampleWidth = component.equals("Switch") ? dp(48) : -1;
+                    int sampleHeight = component.equals("Switch") ? dp(28) : dp(component.equals("Image") ? 48 : 42);
+                    sampleWrap.addView(sample, new LinearLayout.LayoutParams(sampleWidth, sampleHeight));
                     item.addView(sampleWrap, lp(-1, 48));
                 }
             }
@@ -604,7 +606,11 @@ public class VisualEditorActivity extends AppCompatActivity {
                 if ("Liquid Glass".equals(visualEffect)) {
                     element = createLiquidGlassButton(n.text);
                 } else {
-                    Button b=new Button(this); b.setText(n.text); b.setAllCaps(false); element=b;
+                    com.google.android.material.button.MaterialButton b =
+                            new com.google.android.material.button.MaterialButton(this);
+                    b.setText(n.text);
+                    b.setAllCaps(false);
+                    element=b;
                 }
                 b.setOnClickListener(v->Toast.makeText(this,"Preview button clicked",Toast.LENGTH_SHORT).show());
             } else if(n.type.equals("Text field")) {
@@ -627,16 +633,31 @@ public class VisualEditorActivity extends AppCompatActivity {
                     PrismalTabBar tabs = new PrismalTabBar(this);
                     tabs.addTab(null, "Home"); tabs.addTab(null, "Design"); tabs.addTab(null, "Profile");
                     element=tabs;
+                } else if (isIOS18()) {
+                    element = createIOSTabs();
                 } else {
                     LinearLayout tabs = new LinearLayout(this);
                     tabs.setOrientation(LinearLayout.HORIZONTAL);
-                    tabs.addView(label("Home", 12, accentColor()), lp(64, 40));
-                    tabs.addView(label("Design", 12, accentColor()), lp(64, 40));
-                    tabs.addView(label("Profile", 12, accentColor()), lp(64, 40));
+                    tabs.setGravity(Gravity.CENTER);
+                    tabs.setBackground(shape(0xffe6ebf2, 12, 0xffd5dce6));
+                    String[] tabNames = {"Home", "Design", "Profile"};
+                    for (int i = 0; i < tabNames.length; i++) {
+                        TextView tab = label(tabNames[i], 11, i == 0 ? accentColor() : 0xff526575);
+                        tab.setGravity(Gravity.CENTER);
+                        tabs.addView(tab, new LinearLayout.LayoutParams(0, dp(38), 1));
+                    }
                     element=tabs;
                 }
             } else if(n.type.equals("Checkbox")) {
                 android.widget.CheckBox c=new android.widget.CheckBox(this); c.setText(n.text); element=c;
+            } else if (n.type.equals("Card")) {
+                MaterialCardView card = new MaterialCardView(this);
+                card.setRadius(dp(14));
+                card.setCardElevation(dp(1));
+                TextView content = label(n.text, 13, 0xff334155);
+                content.setPadding(dp(12), dp(10), dp(12), dp(10));
+                card.addView(content);
+                element = card;
             } else {
                 TextView t=label(n.text, n.type.equals("Text")?16:13, isIOS18()?0xff1c1c1e:0xff243746);
                 t.setPadding(dp(8),dp(8),dp(8),dp(8)); element=t;
@@ -657,7 +678,9 @@ public class VisualEditorActivity extends AppCompatActivity {
                     && !"Liquid Glass".equals(visualEffect)) {
                 element.setBackground(selected==n?shape(0xffedf6ff,10,0xff2583c5):null);
             }
-            LinearLayout.LayoutParams p=lp(-1,-2); p.bottomMargin=dp(8); previewContent.addView(element,p);
+            LinearLayout.LayoutParams p=lp(n.type.equals("Switch") && isIOS18() ? 48 : -1,-2);
+            if (n.type.equals("Switch") && isIOS18()) p.gravity = Gravity.END;
+            p.bottomMargin=dp(8); previewContent.addView(element,p);
         }
         if(nodes.isEmpty()) { TextView empty=label("Add components from the left palette",13,0xff718096); previewContent.addView(empty); }
     }
