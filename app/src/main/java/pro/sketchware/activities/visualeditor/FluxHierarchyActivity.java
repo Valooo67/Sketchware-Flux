@@ -34,6 +34,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.besome.sketch.beans.EventBean;
+import com.besome.sketch.beans.HistoryViewBean;
 import com.besome.sketch.beans.ProjectFileBean;
 import com.besome.sketch.beans.ProjectResourceBean;
 import com.besome.sketch.beans.ViewBean;
@@ -95,6 +96,8 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     private TextView selectionSummary;
     private final Set<String> collapsed = new HashSet<>();
     private boolean dirty;
+    private MaterialButton undoButton;
+    private MaterialButton redoButton;
     private final HashMap<String, Integer> previewIds = new HashMap<>();
 
     private final ActivityResultLauncher<Intent> fileSelector =
@@ -116,7 +119,13 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     private final ActivityResultLauncher<Intent> propertiesLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK) {
-                    if (selected != null) selected = find(selected.id);
+                    String updatedId = result.getData() == null
+                            ? null : result.getData().getStringExtra("view_id");
+                    if (updatedId != null) {
+                        selected = find(updatedId);
+                    } else if (selected != null) {
+                        selected = find(selected.id);
+                    }
                     dirty = true;
                     refreshAll();
                 }
@@ -214,6 +223,16 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         logic.setOnClickListener(v -> openLogic());
         root.addView(commands, new LinearLayout.LayoutParams(-1, dp(50)));
 
+        LinearLayout historyCommands = row();
+        historyCommands.setPadding(dp(8), 0, dp(8), dp(5));
+        undoButton = action("Undo");
+        redoButton = action("Redo");
+        historyCommands.addView(undoButton, new LinearLayout.LayoutParams(0, dp(36), 1));
+        historyCommands.addView(redoButton, new LinearLayout.LayoutParams(0, dp(36), 1));
+        root.addView(historyCommands, new LinearLayout.LayoutParams(-1, dp(40)));
+        undoButton.setOnClickListener(v -> applyHistory(false));
+        redoButton.setOnClickListener(v -> applyHistory(true));
+
         LinearLayout workspace = row();
         root.addView(workspace, new LinearLayout.LayoutParams(-1, 0, 1));
 
@@ -308,6 +327,7 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         refreshTree();
         refreshInspector();
         renderPreview();
+        refreshHistoryButtons();
     }
 
     private void refreshTree() {
@@ -748,6 +768,96 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     private void saveModel() {
         jC.a(projectId).k();
         dirty = true;
+        refreshHistoryButtons();
+    }
+
+    private void refreshHistoryButtons() {
+        if (undoButton == null || redoButton == null || projectId == null || projectFile == null) return;
+        cC history = cC.c(projectId);
+        String key = projectFile.getXmlName();
+        undoButton.setEnabled(history.g(key));
+        redoButton.setEnabled(history.f(key));
+    }
+
+    private void applyHistory(boolean redo) {
+        String selectedId = selected == null ? null : selected.id;
+        String key = projectFile.getXmlName();
+        HistoryViewBean history = redo
+                ? cC.c(projectId).h(key)
+                : cC.c(projectId).i(key);
+        if (history == null) {
+            refreshHistoryButtons();
+            return;
+        }
+
+        int actionType = history.getActionType();
+        if (actionType == HistoryViewBean.ACTION_TYPE_ADD) {
+            if (redo) {
+                for (ViewBean bean : history.getAddedData()) {
+                    jC.a(projectId).a(key, bean);
+                }
+            } else {
+                for (ViewBean bean : history.getAddedData()) {
+                    jC.a(projectId).a(projectFile, bean);
+                }
+            }
+        } else if (actionType == HistoryViewBean.ACTION_TYPE_UPDATE) {
+            ViewBean previous = history.getPrevUpdateData();
+            ViewBean current = history.getCurrentUpdateData();
+            if (redo) {
+                if (!previous.id.equals(current.id)) current.preId = previous.id;
+                if ("_fab".equals(current.id)) {
+                    jC.a(projectId).h(key).copy(current);
+                } else {
+                    ViewBean stored = jC.a(projectId).c(key, previous.id);
+                    if (stored != null) stored.copy(current);
+                }
+            } else {
+                if (!previous.id.equals(current.id)) previous.preId = current.id;
+                if ("_fab".equals(current.id)) {
+                    jC.a(projectId).h(key).copy(previous);
+                } else {
+                    ViewBean stored = jC.a(projectId).c(key, current.id);
+                    if (stored != null) stored.copy(previous);
+                }
+            }
+        } else if (actionType == HistoryViewBean.ACTION_TYPE_REMOVE) {
+            if (redo) {
+                for (ViewBean bean : history.getRemovedData()) {
+                    jC.a(projectId).a(projectFile, bean);
+                }
+            } else {
+                for (ViewBean bean : history.getRemovedData()) {
+                    jC.a(projectId).a(key, bean);
+                }
+            }
+        } else if (actionType == HistoryViewBean.ACTION_TYPE_MOVE) {
+            ViewBean moved = history.getMovedData();
+            ViewBean stored = jC.a(projectId).c(key, moved.id);
+            if (stored != null) {
+                if (redo) {
+                    stored.copy(moved);
+                } else {
+                    stored.preIndex = moved.index;
+                    stored.index = moved.preIndex;
+                    stored.parent = moved.preParent;
+                    stored.preParent = moved.parent;
+                    stored.parentType = moved.preParentType;
+                    stored.preParentType = moved.parentType;
+                }
+            }
+        } else if (actionType == HistoryViewBean.ACTION_TYPE_OVERRIDE) {
+            if (redo) {
+                jC.a(projectId).c.put(key, history.getAddedData());
+            } else {
+                jC.a(projectId).c.put(key, history.getRemovedData());
+            }
+        }
+
+        jC.a(projectId).k();
+        dirty = true;
+        selected = selectedId == null ? null : find(selectedId);
+        refreshAll();
     }
 
     private void finishEditor() {
