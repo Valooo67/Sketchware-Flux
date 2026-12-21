@@ -1,6 +1,7 @@
 package pro.sketchware.activities.visualeditor;
 
 import android.content.Intent;
+import android.content.ClipData;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -39,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import a.a.a.Gx;
 import a.a.a.jC;
 
 /**
@@ -379,6 +381,8 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
                     selectNode(bean, card);
                     chooseConnectionTarget(LINK_INPUT_BASE + inputIndex);
                 });
+                inputPort.setOnLongClickListener(v ->
+                        startPortDrag(v, parseId(bean.id), LINK_INPUT_BASE + inputIndex));
             }
         }
 
@@ -404,6 +408,8 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
                 selectNode(bean, card);
                 chooseConnectionTarget(outputType);
             });
+            outputPort.setOnLongClickListener(v ->
+                    startPortDrag(v, parseId(bean.id), outputType));
         }
         content.addView(ports);
 
@@ -411,8 +417,52 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         card.setStrokeWidth(selected != null && parseId(selected.id) == id ? dp(2) : 0);
         card.setStrokeColor(0xff80b8ff);
         card.setOnClickListener(v -> selectNode(bean, card));
+        card.setOnDragListener((v, event) -> {
+            switch (event.getAction()) {
+                case android.view.DragEvent.ACTION_DRAG_STARTED:
+                    return event.getLocalState() instanceof PortDrag
+                            && ((PortDrag) event.getLocalState()).sourceId != id;
+                case android.view.DragEvent.ACTION_DRAG_ENTERED:
+                    card.setStrokeWidth(dp(2));
+                    return true;
+                case android.view.DragEvent.ACTION_DRAG_EXITED:
+                case android.view.DragEvent.ACTION_DRAG_ENDED:
+                    card.setStrokeWidth(selected != null && parseId(selected.id) == id ? dp(2) : 0);
+                    return true;
+                case android.view.DragEvent.ACTION_DROP:
+                    Object payload = event.getLocalState();
+                    if (payload instanceof PortDrag) {
+                        PortDrag drag = (PortDrag) payload;
+                        setConnection(findBlock(drag.sourceId), drag.type, id);
+                    }
+                    card.setStrokeWidth(selected != null && parseId(selected.id) == id ? dp(2) : 0);
+                    return true;
+                default:
+                    return true;
+            }
+        });
         handle.setOnTouchListener((v, event) -> dragNode(card, id, event));
         return card;
+    }
+
+    private boolean startPortDrag(View port, int sourceId, int type) {
+        PortDrag payload = new PortDrag(sourceId, type);
+        ClipData data = ClipData.newPlainText("flux-node-port", sourceId + ":" + type);
+        View.DragShadowBuilder shadow = new View.DragShadowBuilder(port);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+            return port.startDragAndDrop(data, shadow, payload, 0);
+        }
+        //noinspection deprecation
+        return port.startDrag(data, shadow, payload, 0);
+    }
+
+    private static class PortDrag {
+        final int sourceId;
+        final int type;
+        PortDrag(int sourceId, int type) {
+            this.sourceId = sourceId;
+            this.type = type;
+        }
     }
 
     private boolean dragNode(View card, int id, MotionEvent event) {
@@ -577,18 +627,25 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
             int current = pending.remove(pending.size() - 1);
             if (current == from) return true;
             if (!visited.add(current)) continue;
-            BlockBean bean = findBlock(current);
-            if (bean == null) continue;
-            if (bean.nextBlock >= 0) pending.add(bean.nextBlock);
-            if (bean.subStack1 >= 0) pending.add(bean.subStack1);
-            if (bean.subStack2 >= 0) pending.add(bean.subStack2);
-            if (bean.parameters != null) {
-                for (String parameter : bean.parameters) {
-                    if (parameter != null && parameter.startsWith("@")) {
-                        try {
-                            pending.add(Integer.parseInt(parameter.substring(1)));
-                        } catch (NumberFormatException ignored) {
+
+            BlockBean currentBlock = findBlock(current);
+            if (currentBlock != null) {
+                if (currentBlock.nextBlock >= 0) pending.add(currentBlock.nextBlock);
+                if (currentBlock.subStack1 >= 0) pending.add(currentBlock.subStack1);
+                if (currentBlock.subStack2 >= 0) pending.add(currentBlock.subStack2);
+            }
+
+            // Value connection direction is source child -> owner input.
+            for (BlockBean owner : blocks) {
+                if (owner.parameters == null) continue;
+                for (String parameter : owner.parameters) {
+                    if (parameter == null || !parameter.startsWith("@")) continue;
+                    try {
+                        if (Integer.parseInt(parameter.substring(1)) == current) {
+                            int ownerId = parseId(owner.id);
+                            if (ownerId >= 0) pending.add(ownerId);
                         }
+                    } catch (NumberFormatException ignored) {
                     }
                 }
             }
@@ -621,14 +678,42 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
     }
 
     private void setConnection(BlockBean source, int type, int target) {
-        if (source == null || findBlock(target) == null) return;
-        if (type == LINK_NEXT) source.nextBlock = target;
-        else if (type == LINK_THEN) source.subStack1 = target;
-        else if (type == LINK_ELSE) source.subStack2 = target;
-        else if (type >= LINK_INPUT_BASE) {
+        BlockBean targetBean = findBlock(target);
+        if (source == null || targetBean == null) return;
+        boolean inputLink = type >= LINK_INPUT_BASE;
+        int sourceId = parseId(source.id);
+        boolean createsCycle = inputLink
+                ? wouldCreateCycle(target, sourceId)
+                : wouldCreateCycle(sourceId, target);
+        if (createsCycle || hasDifferentParent(target, source, type)) {
+            new MaterialAlertDialogBuilder(this)
+                    .setMessage("That connection would create a cycle or give the node multiple parents.")
+                    .setPositiveButton("OK", null).show();
+            return;
+        }
+
+        if (inputLink) {
             int index = type - LINK_INPUT_BASE;
             if (source.parameters == null || index < 0 || index >= source.parameters.size()) return;
+            ArrayList<Gx> expectedTypes = source.getParamClassInfo();
+            Gx expected = expectedTypes != null && index < expectedTypes.size()
+                    ? expectedTypes.get(index) : null;
+            Gx actual = targetBean.getClassInfo();
+            if (expected != null && actual != null && !expected.a(actual)) {
+                new MaterialAlertDialogBuilder(this)
+                        .setMessage("The selected block's output type does not match this input.")
+                        .setPositiveButton("OK", null).show();
+                return;
+            }
             source.parameters.set(index, "@" + target);
+        } else if (type == LINK_NEXT) {
+            source.nextBlock = target;
+        } else if (type == LINK_THEN) {
+            source.subStack1 = target;
+        } else if (type == LINK_ELSE) {
+            source.subStack2 = target;
+        } else {
+            return;
         }
         saveBlocks();
         renderNodes();

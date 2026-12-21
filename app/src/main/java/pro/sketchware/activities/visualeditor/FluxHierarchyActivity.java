@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.content.ClipData;
 import android.os.Build;
 import android.graphics.Color;
+import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -23,6 +24,7 @@ import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import java.io.File;
 import java.util.HashMap;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -32,6 +34,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.besome.sketch.beans.EventBean;
 import com.besome.sketch.beans.ProjectFileBean;
+import com.besome.sketch.beans.ProjectResourceBean;
 import com.besome.sketch.beans.ViewBean;
 import com.besome.sketch.editor.PropertyActivity;
 import com.besome.sketch.editor.manage.ViewSelectorActivity;
@@ -50,6 +53,8 @@ import java.util.Set;
 
 import pro.sketchware.managers.inject.InjectRootLayoutManager;
 
+import mod.bobur.VectorDrawableLoader;
+
 import a.a.a.jC;
 import a.a.a.wq;
 
@@ -64,9 +69,18 @@ import a.a.a.wq;
 public class FluxHierarchyActivity extends AppCompatActivity {
     private static final String ROOT_ID = "root";
     private static final String[] ADDABLE_TYPES = {
-            "LinearLayout", "RelativeLayout", "ScrollView", "HorizontalScrollView",
-            "TextView", "Button", "MaterialButton", "EditText", "ImageView",
-            "Switch", "CheckBox", "SeekBar", "ProgressBar", "CardView", "TabLayout"
+            "LinearLayout", "RelativeLayout", "FrameLayout", "ScrollView",
+            "HorizontalScrollView", "RadioGroup",
+            "TextView", "Button", "MaterialButton", "EditText", "TextInputEditText",
+            "AutoCompleteTextView", "MultiAutoCompleteTextView", "ImageView",
+            "CircleImageView", "CheckBox", "RadioButton", "Switch", "MaterialSwitch",
+            "SeekBar", "ProgressBar", "RatingBar", "SearchView", "VideoView", "WebView",
+            "ListView", "GridView", "RecyclerView", "Spinner", "ViewPager",
+            "TabLayout", "BottomNavigationView", "CollapsingToolbarLayout", "CardView",
+            "MaterialCardView", "TextInputLayout", "SwipeRefreshLayout",
+            "WaveSideBar", "PatternLockView", "CodeView", "LottieAnimationView",
+            "OTPView", "AdView", "MapView", "SignInButton", "YoutubePlayerView",
+            "AnalogClock", "DigitalClock", "TimePicker", "DatePicker", "CalendarView"
     };
 
     private String projectId;
@@ -718,6 +732,10 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     private void renderPreview() {
         previewContent.removeAllViews();
         previewIds.clear();
+        previewIds.put(ROOT_ID, View.generateViewId());
+        for (ViewBean bean : views()) {
+            previewIds.put(bean.id, View.generateViewId());
+        }
 
         ViewBean rootBean = new InjectRootLayoutManager(projectId).toBean(projectFile.getXmlName());
         View renderedRoot = createPreviewNode(rootBean);
@@ -759,7 +777,8 @@ public class FluxHierarchyActivity extends AppCompatActivity {
                 dialogContent.addView(handle, handleParams);
             }
             dialogContent.addView(renderedRoot, new LinearLayout.LayoutParams(-1, -2));
-            dialogSurface.addView(dialogContent);
+            dialogSurface.addView(dialogContent,
+                    new FrameLayout.LayoutParams(-1, -2));
             FrameLayout.LayoutParams dialogParams =
                     new FrameLayout.LayoutParams(-1, -2,
                             bottomDialog ? Gravity.BOTTOM : Gravity.CENTER);
@@ -778,12 +797,30 @@ public class FluxHierarchyActivity extends AppCompatActivity {
                 ? ViewBean.getViewTypeName(bean.type) : simpleName(bean.convert);
         View view;
         switch (type) {
-            case "LinearLayout": {
-                LinearLayout layout = column();
-                layout.setOrientation(bean.layout.orientation == 0 ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+            case "LinearLayout":
+            case "RadioGroup": {
+                LinearLayout layout = type.equals("RadioGroup")
+                        ? new android.widget.RadioGroup(this) : column();
+                layout.setOrientation(bean.layout.orientation == 0
+                        ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
                 layout.setPadding(dp(8), dp(6), dp(8), dp(6));
                 layout.setBackgroundColor(0xfff0f3f8);
                 view = layout;
+                break;
+            }
+            case "FrameLayout":
+                view = new FrameLayout(this);
+                break;
+            case "CardView":
+            case "MaterialCardView":
+            case "CollapsingToolbarLayout":
+            case "TextInputLayout":
+            case "SwipeRefreshLayout":
+            case "BottomNavigationView": {
+                LinearLayout wrapper = column();
+                wrapper.setPadding(dp(8), dp(6), dp(8), dp(6));
+                wrapper.setBackgroundColor(0xfff0f3f8);
+                view = wrapper;
                 break;
             }
             case "RelativeLayout": {
@@ -807,18 +844,91 @@ public class FluxHierarchyActivity extends AppCompatActivity {
                 view = button;
                 break;
             }
-            case "EditText": {
+            case "EditText":
+            case "TextInputEditText": {
                 TextInputEditText editText = new TextInputEditText(this);
                 editText.setHint(bean.text.hint);
                 editText.setText(bean.text.text);
                 view = editText;
                 break;
             }
-            case "ImageView": {
+            case "RadioButton": {
+                android.widget.RadioButton radio = new android.widget.RadioButton(this);
+                radio.setText(textValue(bean, "Option"));
+                radio.setChecked(bean.checked != 0);
+                view = radio;
+                break;
+            }
+            case "RatingBar":
+                view = new android.widget.RatingBar(this);
+                break;
+            case "Spinner":
+                view = new android.widget.Spinner(this);
+                break;
+            case "ListView":
+                view = new android.widget.ListView(this);
+                break;
+            case "GridView":
+                view = new android.widget.GridView(this);
+                break;
+            case "RecyclerView":
+                view = new androidx.recyclerview.widget.RecyclerView(this);
+                break;
+            case "ViewPager":
+                view = new androidx.viewpager.widget.ViewPager(this);
+                break;
+            case "SearchView":
+                view = new android.widget.SearchView(this);
+                break;
+            case "VideoView":
+                view = new android.widget.VideoView(this);
+                break;
+            case "WebView":
+                view = new android.webkit.WebView(this);
+                break;
+            case "DatePicker":
+                view = new android.widget.DatePicker(this);
+                break;
+            case "TimePicker":
+                view = new android.widget.TimePicker(this);
+                break;
+            case "CalendarView":
+                view = new android.widget.CalendarView(this);
+                break;
+            case "AnalogClock":
+                view = new android.widget.AnalogClock(this);
+                break;
+            case "DigitalClock":
+                view = new android.widget.DigitalClock(this);
+                break;
+            case "AdView":
+            case "MapView":
+            case "SignInButton":
+            case "YoutubePlayerView":
+            case "WaveSideBar":
+            case "PatternLockView":
+            case "CodeView":
+            case "LottieAnimationView":
+            case "OTPView":
+            case "MaterialSwitch":
+            case "AutoCompleteTextView":
+            case "MultiAutoCompleteTextView": {
+                TextView fallback = label(type, 12, 0xff283344);
+                fallback.setPadding(dp(8), dp(6), dp(8), dp(6));
+                view = fallback;
+                break;
+            }
+            case "ImageView":
+            case "CircleImageView": {
                 ImageView image = new ImageView(this);
-                image.setImageResource(android.R.drawable.ic_menu_gallery);
                 image.setAdjustViewBounds(true);
                 image.setMinimumHeight(dp(42));
+                loadProjectImage(bean, image);
+                try {
+                    image.setScaleType(ImageView.ScaleType.valueOf(bean.image.scaleType));
+                } catch (Exception ignored) {
+                    image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                }
                 view = image;
                 break;
             }
@@ -882,12 +992,14 @@ public class FluxHierarchyActivity extends AppCompatActivity {
             }
         }
         applyPreviewAttributes(bean, view);
-        view.setOnLongClickListener(v -> {
-            selected = bean;
-            refreshTree();
-            refreshInspector();
-            return true;
-        });
+        if (!ROOT_ID.equals(bean.id)) {
+            view.setOnLongClickListener(v -> {
+                selected = bean;
+                refreshTree();
+                refreshInspector();
+                return true;
+            });
+        }
         return view;
     }
 
@@ -895,14 +1007,22 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         view.setAlpha(bean.alpha < 0f || bean.alpha > 1f ? 1f : bean.alpha);
         view.setEnabled(bean.enabled != 0);
         view.setClickable(bean.clickable != 0);
+        if (bean.image != null) view.setRotation(bean.image.rotate);
+        view.setTranslationX(bean.translationX);
+        view.setTranslationY(bean.translationY);
+        view.setScaleX(bean.scaleX <= 0f ? 1f : bean.scaleX);
+        view.setScaleY(bean.scaleY <= 0f ? 1f : bean.scaleY);
         view.setPadding(dp(bean.layout.paddingLeft), dp(bean.layout.paddingTop),
                 dp(bean.layout.paddingRight), dp(bean.layout.paddingBottom));
         if (bean.layout.backgroundColor != 0 && bean.layout.backgroundColor != 0xffffff) {
             view.setBackgroundColor(bean.layout.backgroundColor);
         }
-        int generatedId = View.generateViewId();
+        Integer generatedId = previewIds.get(bean.id);
+        if (generatedId == null) {
+            generatedId = View.generateViewId();
+            previewIds.put(bean.id, generatedId);
+        }
         view.setId(generatedId);
-        previewIds.put(bean.id, generatedId);
         if (view instanceof TextView) {
             TextView textView = (TextView) view;
             if (bean.text.textType == 1) textView.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -918,6 +1038,54 @@ public class FluxHierarchyActivity extends AppCompatActivity {
             refreshInspector();
             return true;
         });
+    }
+
+    private void loadProjectImage(ViewBean bean, ImageView image) {
+        if (bean.image == null || bean.image.resName == null
+                || bean.image.resName.isEmpty()
+                || "default_image".equals(bean.image.resName)) {
+            image.setImageResource(R.drawable.default_image);
+            return;
+        }
+        String name = bean.image.resName;
+        try {
+            var resourceManager = jC.d(projectId);
+            if (resourceManager.h(name) == ProjectResourceBean.PROJECT_RES_TYPE_RESOURCE) {
+                int resourceId = getResources().getIdentifier(name, "drawable", getPackageName());
+                if (resourceId != 0) {
+                    image.setImageResource(resourceId);
+                    return;
+                }
+            }
+
+            String path = resourceManager.f(name);
+            File file = path == null ? null : new File(path);
+            if (file != null && file.exists() && file.length() > 0) {
+                if (path.endsWith(".xml")) {
+                    VectorDrawableLoader loader = new VectorDrawableLoader();
+                    if (loader.setImageVectorFromFile(image, loader.getVectorFullPath(projectId, name))) {
+                        return;
+                    }
+                } else {
+                    BitmapFactory.Options bounds = new BitmapFactory.Options();
+                    bounds.inJustDecodeBounds = true;
+                    BitmapFactory.decodeFile(path, bounds);
+                    int target = Math.max(1, dp(180));
+                    int sample = 1;
+                    while (bounds.outWidth / sample > target * 2
+                            || bounds.outHeight / sample > target * 2) sample *= 2;
+                    BitmapFactory.Options options = new BitmapFactory.Options();
+                    options.inSampleSize = sample;
+                    android.graphics.Bitmap bitmap = BitmapFactory.decodeFile(path, options);
+                    if (bitmap != null) {
+                        image.setImageBitmap(bitmap);
+                        return;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        image.setImageResource(R.drawable.default_image);
     }
 
     private String textValue(ViewBean bean, String fallback) {
@@ -964,8 +1132,12 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         addRelativeRule(params, child, "android:layout_above", RelativeLayout.ABOVE);
         addRelativeRule(params, child, "android:layout_toLeftOf", RelativeLayout.LEFT_OF);
         addRelativeRule(params, child, "android:layout_toRightOf", RelativeLayout.RIGHT_OF);
+        addRelativeRule(params, child, "android:layout_toStartOf", RelativeLayout.START_OF);
+        addRelativeRule(params, child, "android:layout_toEndOf", RelativeLayout.END_OF);
         addRelativeRule(params, child, "android:layout_alignStart", RelativeLayout.ALIGN_START);
         addRelativeRule(params, child, "android:layout_alignEnd", RelativeLayout.ALIGN_END);
+        addRelativeRule(params, child, "android:layout_alignTop", RelativeLayout.ALIGN_TOP);
+        addRelativeRule(params, child, "android:layout_alignBottom", RelativeLayout.ALIGN_BOTTOM);
         if ("true".equals(child.parentAttributes.get("android:layout_alignParentTop"))) {
             params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
         }
