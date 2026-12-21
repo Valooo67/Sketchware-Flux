@@ -20,6 +20,10 @@ import android.widget.Toast;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.card.MaterialCardView;
+import com.matrix.prismal.PrismalSwitch;
+import com.matrix.prismal.PrismalSlider;
+import com.matrix.prismal.PrismalTabBar;
+import kotlin.Unit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +37,7 @@ public class VisualEditorActivity extends AppCompatActivity {
             "Material 2", "AndroidX", "Jetpack Compose", "Material 3", "Liquid Glass", "Frosted Glass"
     };
     private static final String[] COMPONENTS = {
-            "Text", "Button", "Text field", "Image", "Card", "Switch", "Checkbox", "Row", "Column", "Spacer"
+            "Text", "Button", "Text field", "Image", "Card", "Switch", "Slider", "Tabs", "Checkbox", "Row", "Column", "Spacer"
     };
     private final List<Node> nodes = new ArrayList<>();
     private LinearLayout previewContent;
@@ -177,23 +181,31 @@ public class VisualEditorActivity extends AppCompatActivity {
             TextView text = label("Card content", 11, 0xff334155); text.setPadding(dp(9), dp(5), dp(9), dp(5));
             card.addView(text); sample = card;
         } else if (component.equals("Switch")) {
-            Switch toggle = new Switch(this); toggle.setText("Switch"); toggle.setTextSize(11); toggle.setChecked(true); sample = toggle;
+            PrismalSwitch toggle = new PrismalSwitch(this); toggle.setOn(true, false); sample = toggle;
+        } else if (component.equals("Slider")) {
+            PrismalSlider slider = new PrismalSlider(this); slider.setMaxValue(100f); slider.setValue(62f); sample = slider;
+        } else if (component.equals("Tabs")) {
+            PrismalTabBar tabs = new PrismalTabBar(this);
+            tabs.addTab(null, "Home"); tabs.addTab(null, "Design"); tabs.addTab(null, "Code");
+            tabs.setSelectedTab(1, false); sample = tabs;
         } else if (component.equals("Checkbox")) {
             CheckBox check = new CheckBox(this); check.setText("Checkbox"); check.setTextSize(11); check.setChecked(true); sample = check;
         } else {
             return null;
         }
-        sample.setClickable(false);
         sample.setFocusable(false);
         sample.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        sample.setOnTouchListener((v, event) -> {
-            if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
-                v.animate().scaleX(0.97f).scaleY(0.97f).alpha(0.82f).setDuration(90).start();
-            } else if (event.getAction() == android.view.MotionEvent.ACTION_UP || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
-                v.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(150).start();
-            }
-            return true;
-        });
+        if (!(sample instanceof PrismalSwitch) && !(sample instanceof PrismalSlider)
+                && !(sample instanceof PrismalTabBar)) {
+            sample.setOnTouchListener((v, event) -> {
+                if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                    v.animate().scaleX(0.97f).scaleY(0.97f).alpha(0.82f).setDuration(90).start();
+                } else if (event.getAction() == android.view.MotionEvent.ACTION_UP || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+                    v.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(150).start();
+                }
+                return true;
+            });
+        }
         return sample;
     }
 
@@ -268,7 +280,13 @@ public class VisualEditorActivity extends AppCompatActivity {
             } else if(n.type.equals("Text field")) {
                 android.widget.EditText e=new android.widget.EditText(this); e.setHint(n.text); e.setSingleLine(true); element=e;
             } else if(n.type.equals("Switch")) {
-                android.widget.Switch s=new android.widget.Switch(this); s.setText(n.text); element=s;
+                PrismalSwitch s = new PrismalSwitch(this); s.setOn(false, false); element=s;
+            } else if(n.type.equals("Slider")) {
+                PrismalSlider slider = new PrismalSlider(this); slider.setMaxValue(100f); slider.setValue(35f); element=slider;
+            } else if(n.type.equals("Tabs")) {
+                PrismalTabBar tabs = new PrismalTabBar(this);
+                tabs.addTab(null, "Home"); tabs.addTab(null, "Design"); tabs.addTab(null, "Profile");
+                element=tabs;
             } else if(n.type.equals("Checkbox")) {
                 android.widget.CheckBox c=new android.widget.CheckBox(this); c.setText(n.text); element=c;
             } else {
