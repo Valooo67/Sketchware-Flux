@@ -39,6 +39,13 @@
                 app:cardCornerRadius="50dp"
                 app:layout_scrollFlags="scroll|enterAlways|snap">
 
+                <eightbitlab.com.blurview.BlurView
+                    android:id="@+id/flux_toolbar_blur"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:background="@android:color/transparent"
+                    android:visibility="gone" />
+
                 <com.google.android.material.appbar.MaterialToolbar
                     android:id="@+id/toolbar"
                     android:layout_width="match_parent"

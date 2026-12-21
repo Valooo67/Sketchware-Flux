@@ -29,6 +29,9 @@ import androidx.fragment.app.FragmentTransaction;
 import com.besome.sketch.lib.base.BasePermissionAppCompatActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
+import eightbitlab.com.blurview.BlurTarget;
+import eightbitlab.com.blurview.BlurView;
+import pro.sketchware.utility.theme.ThemeManager;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.analytics.FirebaseAnalytics;
 import com.google.firebase.messaging.FirebaseMessaging;
@@ -135,6 +138,7 @@ public class MainActivity extends BasePermissionAppCompatActivity {
         binding = MainBinding.inflate(getLayoutInflater());
 
         setContentView(binding.getRoot());
+        setupFrostedToolbar();
         setSupportActionBar(binding.toolbar);
 
         binding.statusBarOverlapper.setMinimumHeight(UI.getStatusBarHeight(this));
@@ -234,6 +238,22 @@ public class MainActivity extends BasePermissionAppCompatActivity {
         }
 
         navigateToProjectsFragment();
+    }
+
+    private void setupFrostedToolbar() {
+        BlurView blurView = binding.fluxToolbarBlur;
+        if (ThemeManager.getAppearance(this) != ThemeManager.APPEARANCE_FROSTED_GLASS) {
+            blurView.setVisibility(View.GONE);
+            return;
+        }
+
+        View target = findViewById(R.id.flux_blur_target);
+        if (target instanceof BlurTarget) {
+            blurView.setVisibility(View.VISIBLE);
+            blurView.setOverlayColor(Color.parseColor("#55EAF1FC"));
+            blurView.setBackgroundColor(Color.TRANSPARENT);
+            blurView.setupWith((BlurTarget) target).setBlurRadius(18f);
+        }
     }
 
     private void navigateToProjectsFragment() {
