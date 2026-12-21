@@ -8,8 +8,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Typeface;
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -28,7 +26,6 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.besome.sketch.beans.BlockBean;
 import com.besome.sketch.beans.EventBean;
-import com.besome.sketch.beans.HistoryBlockBean;
 import com.besome.sketch.beans.ProjectFileBean;
 import com.besome.sketch.beans.ViewBean;
 import com.besome.sketch.editor.LogicEditorActivity;
@@ -44,9 +41,7 @@ import java.util.Map;
 import java.util.Set;
 
 import a.a.a.Gx;
-import a.a.a.bC;
 import a.a.a.jC;
-import a.a.a.oq;
 
 /**
  * Graph view over Sketchware's actual BlockBean event model.
@@ -58,7 +53,6 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
     private static final int LINK_THEN = 1;
     private static final int LINK_ELSE = 2;
     private static final int LINK_INPUT_BASE = 100;
-    private static final int LINK_VALUE = 200;
 
     private String projectId;
     private ProjectFileBean projectFile;
@@ -77,8 +71,6 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
     private final Map<Integer, Point> positions = new HashMap<>();
     private SharedPreferences graphPrefs;
     private boolean changed;
-    private MaterialButton undoButton;
-    private MaterialButton redoButton;
     private String pendingSelectedBlockId;
 
     private final ActivityResultLauncher<Intent> nativeEditorLauncher =
@@ -187,16 +179,6 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         connect.setOnClickListener(v -> showConnectDialog());
         disconnect.setOnClickListener(v -> showDisconnectDialog());
 
-        LinearLayout historyActions = row();
-        historyActions.setPadding(dp(8), 0, dp(8), dp(5));
-        undoButton = button("Undo");
-        redoButton = button("Redo");
-        historyActions.addView(undoButton, new LinearLayout.LayoutParams(0, dp(36), 1));
-        historyActions.addView(redoButton, new LinearLayout.LayoutParams(0, dp(36), 1));
-        root.addView(historyActions);
-        undoButton.setOnClickListener(v -> applyHistory(false));
-        redoButton.setOnClickListener(v -> applyHistory(true));
-
         HorizontalScrollView horizontal = new HorizontalScrollView(this);
         horizontal.setFillViewport(false);
         horizontal.setHorizontalScrollBarEnabled(true);
@@ -229,29 +211,11 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         return viewId + "_" + eventName;
     }
 
-    private String historyKey() {
-        return bC.a(javaName(), viewId, eventName);
-    }
-
-    private ViewBean targetViewBean() {
-        for (ViewBean bean : jC.a(projectId).d(projectFile.getXmlName())) {
-            if (viewId.equals(bean.id)) return bean;
-        }
-        return null;
-    }
-
     private String firstEventForSelectedView() {
-        ViewBean target = targetViewBean();
-        if (target != null) {
-            String[] supported = oq.getEventsForClass(target.getClassInfo());
-            if (supported != null && supported.length > 0) return supported[0];
-        }
         ArrayList<EventBean> events = jC.a(projectId).g(javaName());
         if (events != null) {
             for (EventBean bean : events) {
-                if (viewId.equals(bean.targetId) && bean.eventType == EventBean.EVENT_TYPE_VIEW) {
-                    return bean.eventName;
-                }
+                if (viewId.equals(bean.targetId)) return bean.eventName;
             }
         }
         return "onClick";
@@ -259,60 +223,51 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
 
     private void ensureEvent() {
         ArrayList<EventBean> events = jC.a(projectId).g(javaName());
+        boolean exists = false;
+        boolean hasAnyEvent = false;
         if (events != null) {
             for (EventBean bean : events) {
-                if (bean.eventType == EventBean.EVENT_TYPE_VIEW
-                        && viewId.equals(bean.targetId) && eventName.equals(bean.eventName)) {
-                    return;
+                if (viewId.equals(bean.targetId)) {
+                    hasAnyEvent = true;
+                    if (eventName.equals(bean.eventName)) exists = true;
                 }
             }
         }
-
-        ViewBean target = targetViewBean();
-        if (target != null) {
-            EventBean event = new EventBean(
-                    EventBean.EVENT_TYPE_VIEW, target.type, target.id, eventName);
-            jC.a(projectId).a(javaName(), event);
-            jC.a(projectId).k();
+        if (!exists && !hasAnyEvent) {
+            ViewBean target = null;
+            for (ViewBean bean : jC.a(projectId).d(projectFile.getXmlName())) {
+                if (viewId.equals(bean.id)) {
+                    target = bean;
+                    break;
+                }
+            }
+            if (target != null) {
+                jC.a(projectId).a(javaName(), EventBean.EVENT_TYPE_VIEW,
+                        target.type, target.id, eventName);
+                jC.a(projectId).k();
+            }
         }
     }
 
     private void chooseEvent() {
-        ViewBean target = targetViewBean();
-        ArrayList<String> names = new ArrayList<>();
+        ArrayList<EventBean> events = jC.a(projectId).g(javaName());
+        ArrayList<EventBean> available = new ArrayList<>();
         ArrayList<String> labels = new ArrayList<>();
-        Set<String> added = new HashSet<>();
-
-        ArrayList<EventBean> currentEvents = jC.a(projectId).g(javaName());
-        if (currentEvents != null) {
-            for (EventBean event : currentEvents) {
-                if (event.eventType == EventBean.EVENT_TYPE_VIEW
-                        && viewId.equals(event.targetId)) {
-                    added.add(event.eventName);
+        if (events != null) {
+            for (EventBean bean : events) {
+                if (viewId.equals(bean.targetId)) {
+                    available.add(bean);
+                    labels.add(bean.eventName);
                 }
             }
         }
-
-        if (target != null) {
-            String[] supported = oq.getEventsForClass(target.getClassInfo());
-            if (supported != null) {
-                for (String name : supported) {
-                    if (name != null && !name.isEmpty() && !names.contains(name)) names.add(name);
-                }
-            }
+        if (available.isEmpty()) {
+            ensureEvent();
+            labels.add(eventName);
         }
-        // Keep already-added/custom events selectable even if a component extension changed.
-        for (String name : added) {
-            if (!names.contains(name)) names.add(name);
-        }
-        if (names.isEmpty()) names.add(eventName);
-
-        for (String name : names) {
-            labels.add((added.contains(name) ? "✓  " : "+  ") + name);
-        }
-        new MaterialAlertDialogBuilder(this).setTitle("Choose component event")
+        new MaterialAlertDialogBuilder(this).setTitle("Choose event")
                 .setItems(labels.toArray(new String[0]), (dialog, which) -> {
-                    eventName = names.get(which);
+                    eventName = labels.get(which);
                     ensureEvent();
                     reloadGraph();
                 }).show();
@@ -342,7 +297,6 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
             refreshInspector();
         }
         pendingSelectedBlockId = null;
-        refreshHistoryButtons();
     }
 
     private String key(int blockId) {
@@ -443,48 +397,10 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
                     selectNode(bean, card);
                     chooseConnectionTarget(LINK_INPUT_BASE + inputIndex);
                 });
-                inputPort.setOnDragListener((v, event) -> {
-                    switch (event.getAction()) {
-                        case android.view.DragEvent.ACTION_DRAG_STARTED:
-                            Object payload = event.getLocalState();
-                            return payload instanceof PortDrag
-                                    && ((PortDrag) payload).type == LINK_VALUE
-                                    && ((PortDrag) payload).sourceId != parseId(bean.id);
-                        case android.view.DragEvent.ACTION_DRAG_ENTERED:
-                            inputPort.setTextColor(0xffdfc5ff);
-                            return true;
-                        case android.view.DragEvent.ACTION_DRAG_EXITED:
-                        case android.view.DragEvent.ACTION_DRAG_ENDED:
-                            inputPort.setTextColor(0xffd5deeb);
-                            return true;
-                        case android.view.DragEvent.ACTION_DROP:
-                            Object dropPayload = event.getLocalState();
-                            if (dropPayload instanceof PortDrag) {
-                                PortDrag drag = (PortDrag) dropPayload;
-                                if (drag.type == LINK_VALUE) {
-                                    setConnection(bean, LINK_INPUT_BASE + inputIndex, drag.sourceId);
-                                }
-                            }
-                            inputPort.setTextColor(0xffd5deeb);
-                            return true;
-                        default:
-                            return true;
-                    }
-                });
+                inputPort.setOnLongClickListener(v ->
+                        startPortDrag(v, parseId(bean.id), LINK_INPUT_BASE + inputIndex));
             }
         }
-
-        LinearLayout valueRow = row();
-        TextView valueOutputPort = label(
-                "VALUE OUT  ·  " + safe(bean.getClassInfo() == null
-                        ? "" : bean.getClassInfo().getClassName()), 9, 0xffffffff);
-        valueOutputPort.setGravity(Gravity.CENTER);
-        valueOutputPort.setPadding(dp(6), 0, dp(6), 0);
-        valueOutputPort.setBackgroundColor(0xff7655a8);
-        valueRow.addView(valueOutputPort, new LinearLayout.LayoutParams(-1, dp(27)));
-        valueOutputPort.setOnLongClickListener(v ->
-                startPortDrag(v, parseId(bean.id), LINK_VALUE));
-        content.addView(valueRow);
 
         TextView outputHeading = label("EXECUTION PORTS", 9, 0xff94e0c3);
         outputHeading.setTypeface(Typeface.DEFAULT_BOLD);
@@ -521,7 +437,6 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
             switch (event.getAction()) {
                 case android.view.DragEvent.ACTION_DRAG_STARTED:
                     return event.getLocalState() instanceof PortDrag
-                            && ((PortDrag) event.getLocalState()).type != LINK_VALUE
                             && ((PortDrag) event.getLocalState()).sourceId != id;
                 case android.view.DragEvent.ACTION_DRAG_ENTERED:
                     card.setStrokeWidth(dp(2));
@@ -534,9 +449,7 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
                     Object payload = event.getLocalState();
                     if (payload instanceof PortDrag) {
                         PortDrag drag = (PortDrag) payload;
-                        if (drag.type != LINK_VALUE) {
-                            setConnection(findBlock(drag.sourceId), drag.type, id);
-                        }
+                        setConnection(findBlock(drag.sourceId), drag.type, id);
                     }
                     card.setStrokeWidth(selected != null && parseId(selected.id) == id ? dp(2) : 0);
                     return true;
@@ -620,41 +533,16 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         if (selected.parameters != null) {
             for (int i = 0; i < selected.parameters.size(); i++) {
                 final int parameterIndex = i;
-                BlockBean editingBlock = selected;
-                BlockBean[] beforeEdit = new BlockBean[1];
                 EditText input = new EditText(this);
                 input.setSingleLine(true);
                 input.setTextSize(12);
                 input.setHint("Input " + (i + 1));
-                input.setText(editingBlock.parameters.get(i));
+                input.setText(selected.parameters.get(i));
                 inspector.addView(input, new LinearLayout.LayoutParams(-1, dp(43)));
                 input.setOnFocusChangeListener((v, focused) -> {
-                    if (focused) {
-                        beforeEdit[0] = editingBlock.clone();
-                    } else if (beforeEdit[0] != null) {
-                        recordBlockUpdate(beforeEdit[0], editingBlock);
-                        beforeEdit[0] = null;
-                    }
-                });
-                input.addTextChangedListener(new TextWatcher() {
-                    @Override
-                    public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-                    }
-
-                    @Override
-                    public void onTextChanged(CharSequence s, int start, int before, int count) {
-                    }
-
-                    @Override
-                    public void afterTextChanged(Editable value) {
-                        if (editingBlock.parameters != null
-                                && parameterIndex < editingBlock.parameters.size()) {
-                            String nextValue = value.toString();
-                            if (!nextValue.equals(editingBlock.parameters.get(parameterIndex))) {
-                                editingBlock.parameters.set(parameterIndex, nextValue);
-                                saveBlocks();
-                            }
-                        }
+                    if (!focused) {
+                        selected.parameters.set(parameterIndex, input.getText().toString());
+                        saveBlocks();
                     }
                 });
             }
@@ -808,7 +696,6 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
     private void setConnection(BlockBean source, int type, int target) {
         BlockBean targetBean = findBlock(target);
         if (source == null || targetBean == null) return;
-        BlockBean before = source.clone();
         boolean inputLink = type >= LINK_INPUT_BASE;
         int sourceId = parseId(source.id);
         boolean createsCycle = inputLink
@@ -844,7 +731,6 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         } else {
             return;
         }
-        recordBlockUpdate(before, source);
         saveBlocks();
         renderNodes();
         refreshInspector();
@@ -863,7 +749,6 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         }
         new MaterialAlertDialogBuilder(this).setTitle("Disconnect output")
                 .setItems(types.toArray(new String[0]), (dialog, which) -> {
-                    BlockBean before = selected.clone();
                     if (which == LINK_NEXT) selected.nextBlock = -1;
                     else if (which == LINK_THEN) selected.subStack1 = -1;
                     else if (which == LINK_ELSE) selected.subStack2 = -1;
@@ -874,7 +759,6 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
                             selected.parameters.set(parameterIndex, "");
                         }
                     }
-                    recordBlockUpdate(before, selected);
                     saveBlocks();
                     renderNodes();
                     refreshInspector();
@@ -887,90 +771,6 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         changed = true;
         eventLabel.setText(eventName + "  •  " + blocks.size() + " nodes  •  saved");
         if (linkLayer != null) linkLayer.invalidate();
-        refreshHistoryButtons();
-    }
-
-    private void refreshHistoryButtons() {
-        if (undoButton == null || redoButton == null || projectId == null) return;
-        bC history = bC.d(projectId);
-        undoButton.setEnabled(history.h(historyKey()));
-        redoButton.setEnabled(history.g(historyKey()));
-    }
-
-    private void replaceBlockState(BlockBean replacement) {
-        if (replacement == null) return;
-        for (int i = 0; i < blocks.size(); i++) {
-            if (replacement.id.equals(blocks.get(i).id)) {
-                blocks.set(i, replacement.clone());
-                return;
-            }
-        }
-        blocks.add(replacement.clone());
-    }
-
-    private void applyBlockList(ArrayList<BlockBean> values) {
-        if (values == null) return;
-        for (BlockBean bean : values) replaceBlockState(bean);
-    }
-
-    private void removeBlockList(ArrayList<BlockBean> values) {
-        if (values == null) return;
-        Set<String> ids = new HashSet<>();
-        for (BlockBean bean : values) ids.add(bean.id);
-        blocks.removeIf(bean -> ids.contains(bean.id));
-    }
-
-    private void applyHistory(boolean redo) {
-        String selectedId = selected == null ? null : selected.id;
-        bC historyManager = bC.d(projectId);
-        HistoryBlockBean history = redo
-                ? historyManager.i(historyKey())
-                : historyManager.j(historyKey());
-        if (history == null) {
-            refreshHistoryButtons();
-            return;
-        }
-
-        switch (history.getActionType()) {
-            case HistoryBlockBean.ACTION_TYPE_ADD:
-                if (redo) applyBlockList(history.getAddedData());
-                else removeBlockList(history.getAddedData());
-                break;
-            case HistoryBlockBean.ACTION_TYPE_REMOVE:
-                if (redo) removeBlockList(history.getRemovedData());
-                else applyBlockList(history.getRemovedData());
-                break;
-            case HistoryBlockBean.ACTION_TYPE_UPDATE:
-                replaceBlockState(redo ? history.getCurrentUpdateData() : history.getPrevUpdateData());
-                break;
-            case HistoryBlockBean.ACTION_TYPE_MOVE:
-                applyBlockList(redo ? history.getAfterMoveData() : history.getBeforeMoveData());
-                break;
-            default:
-                new MaterialAlertDialogBuilder(this)
-                        .setMessage("This history action must be changed in the standard block editor.")
-                        .setPositiveButton("OK", null).show();
-                refreshHistoryButtons();
-                return;
-        }
-
-        saveBlocks();
-        selected = selectedId == null ? null : findBlock(parseId(selectedId));
-        renderNodes();
-        selectedCard = selected == null ? null : nodeViews.get(parseId(selected.id));
-        if (selected != null && selectedCard != null) {
-            selectNode(selected, selectedCard);
-        } else {
-            selected = null;
-            refreshInspector();
-        }
-        refreshHistoryButtons();
-    }
-
-    private void recordBlockUpdate(BlockBean before, BlockBean after) {
-        if (before == null || after == null || before.isEqual(after)) return;
-        bC.d(projectId).a(historyKey(), before, after.clone());
-        refreshHistoryButtons();
     }
 
     private void openNativeEditor() {
@@ -988,15 +788,6 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         if (root != null) reloadGraph();
-    }
-
-    @Override
-    protected void onPause() {
-        if (projectId != null && projectFile != null && blocks != null
-                && eventLabel != null && !blocks.isEmpty()) {
-            saveBlocks();
-        }
-        super.onPause();
     }
 
     @Override

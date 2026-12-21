@@ -34,7 +34,13 @@ import java.util.List;
  */
 public class VisualEditorActivity extends AppCompatActivity {
     private static final String[] TECHNOLOGIES = {
-            "Material 2", "AndroidX", "Jetpack Compose", "Material 3", "Liquid Glass", "Frosted Glass"
+            "Android Views", "AndroidX", "Jetpack Compose"
+    };
+    private static final String[] DESIGN_SYSTEMS = {
+            "Material 2", "Material 3", "iOS 18", "IBM Carbon", "Microsoft Fluent", "Ant Design"
+    };
+    private static final String[] VISUAL_EFFECTS = {
+            "None", "Liquid Glass", "Frosted Glass", "Neumorphism", "Skeuomorphism"
     };
     private static final String[] COMPONENTS = {
             "Text", "Button", "Text field", "Image", "Card", "Switch", "Slider", "Tabs", "Checkbox", "Row", "Column", "Spacer"
@@ -46,7 +52,9 @@ public class VisualEditorActivity extends AppCompatActivity {
     private LinearLayout tree;
     private TextView selectionTitle;
     private TextView previewMode;
-    private String technology = "Material 3";
+    private String technology = "Android Views";
+    private String designSystem = "Material 3";
+    private String visualEffect = "None";
     private Node selected;
     private boolean testMode = false;
     private int nextId = 1;
@@ -100,13 +108,20 @@ public class VisualEditorActivity extends AppCompatActivity {
         test.setOnClickListener(v->{ testMode=!testMode; test.setText(testMode?"■ Edit":"▷ Test"); previewMode.setText(testMode?"Interactive preview • no APK build":"Live preview • changes apply instantly"); renderPreview(); });
         root.addView(top,lp(-1,56));
 
-        HorizontalScrollView techScroll = new HorizontalScrollView(this); techScroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout techRow = new LinearLayout(this); techRow.setPadding(dp(8),dp(4),dp(8),dp(8));
-        for(String tech:TECHNOLOGIES) {
-            Button b=new Button(this); b.setText(tech); b.setAllCaps(false); b.setTextSize(12); techRow.addView(b,lp(-2,42));
-            b.setOnClickListener(v->{technology=tech; refreshPalette();});
-        }
-        techScroll.addView(techRow); root.addView(techScroll,lp(-1,52));
+        addChoiceRow(root, "Technology", TECHNOLOGIES, technology, value -> {
+            technology = value;
+            refreshPalette();
+        });
+        addChoiceRow(root, "Design system", DESIGN_SYSTEMS, designSystem, value -> {
+            designSystem = value;
+            refreshPalette();
+            renderPreview();
+        });
+        addChoiceRow(root, "Visual effect", VISUAL_EFFECTS, visualEffect, value -> {
+            visualEffect = value;
+            refreshPalette();
+            renderPreview();
+        });
 
         previewMode=label("Live preview • changes apply instantly",12,0xff526575); previewMode.setPadding(dp(14),0,dp(8),0); root.addView(previewMode,lp(-1,26));
 
@@ -130,6 +145,128 @@ public class VisualEditorActivity extends AppCompatActivity {
         selectionTitle=label("Nothing selected",11,0xff526575); side.addView(selectionTitle,lp(-1,30));
         inspector=column(); side.addView(inspector,lp(-1,-2));
         refreshPalette(); refreshTree(); refreshInspector(); renderPreview();
+    }
+
+    private interface ChoiceListener { void onChoice(String value); }
+
+    private void addChoiceRow(LinearLayout root, String caption, String[] choices,
+                              String selectedValue, ChoiceListener listener) {
+        TextView heading = label(caption, 10, 0xff687789);
+        heading.setPadding(dp(12), dp(2), dp(8), 0);
+        root.addView(heading, lp(-1, 18));
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(this);
+        row.setPadding(dp(8), dp(2), dp(8), dp(5));
+        for (String choice : choices) {
+            TextView chip = label(choice, 11, choice.equals(selectedValue) ? Color.WHITE : 0xff344256);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(11), 0, dp(11), 0);
+            chip.setBackground(shape(choice.equals(selectedValue) ? 0xff2878d0 : 0xffe6ebf2, 18,
+                    choice.equals(selectedValue) ? 0xff2878d0 : 0xffd5dce6));
+            row.addView(chip, lp(-2, 32));
+            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) chip.getLayoutParams();
+            params.rightMargin = dp(6);
+            chip.setLayoutParams(params);
+            chip.setOnClickListener(v -> {
+                listener.onChoice(choice);
+                for (int i = 0; i < row.getChildCount(); i++) {
+                    TextView item = (TextView) row.getChildAt(i);
+                    boolean active = item.getText().toString().equals(choice);
+                    item.setTextColor(active ? Color.WHITE : 0xff344256);
+                    item.setBackground(shape(active ? 0xff2878d0 : 0xffe6ebf2, 18,
+                            active ? 0xff2878d0 : 0xffd5dce6));
+                }
+            });
+        }
+        scroll.addView(row);
+        root.addView(scroll, lp(-1, 39));
+    }
+
+    private boolean isIOS18() {
+        return "iOS 18".equals(designSystem);
+    }
+
+    private int accentColor() {
+        return isIOS18() ? 0xff007aff : 0xff2878d0;
+    }
+
+    private GradientDrawable iosSurface(int color, int radius) {
+        return shape(color, radius, 0x1f8b96a8);
+    }
+
+    private View createIOSSwitch(boolean checked) {
+        android.widget.FrameLayout track = new android.widget.FrameLayout(this);
+        track.setBackground(iosSurface(checked ? 0xff34c759 : 0xffd1d1d6, 20));
+        android.view.View thumb = new android.view.View(this);
+        thumb.setBackground(shape(Color.WHITE, 20, 0x18000000));
+        android.widget.FrameLayout.LayoutParams thumbParams =
+                new android.widget.FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER_VERTICAL | Gravity.START);
+        thumbParams.leftMargin = dp(2);
+        track.addView(thumb, thumbParams);
+        thumb.setElevation(dp(2));
+        if (checked) thumb.setTranslationX(dp(20));
+        track.setTag(checked);
+        track.setOnClickListener(v -> {
+            boolean next = !Boolean.TRUE.equals(track.getTag());
+            track.setTag(next);
+            track.animate().scaleX(0.94f).scaleY(0.94f).setDuration(75)
+                    .withEndAction(() -> track.animate().scaleX(1f).scaleY(1f).setDuration(130).start()).start();
+            track.setBackground(iosSurface(next ? 0xff34c759 : 0xffd1d1d6, 20));
+            thumb.animate().translationX(next ? dp(20) : 0).setDuration(180).start();
+        });
+        return track;
+    }
+
+    private View createIOSButton(String text) {
+        TextView button = label(text, 14, Color.WHITE);
+        button.setGravity(Gravity.CENTER);
+        button.setTypeface(null, Typeface.BOLD);
+        button.setBackground(iosSurface(0xff007aff, 12));
+        button.setPadding(dp(14), 0, dp(14), 0);
+        button.setOnTouchListener((v, event) -> {
+            if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                v.animate().scaleX(0.97f).scaleY(0.97f).alpha(0.86f).setDuration(90).start();
+            } else if (event.getAction() == android.view.MotionEvent.ACTION_UP
+                    || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+                v.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(160).start();
+            }
+            return false;
+        });
+        return button;
+    }
+
+    private View createIOSTabs() {
+        LinearLayout group = new LinearLayout(this);
+        group.setGravity(Gravity.CENTER);
+        group.setPadding(dp(3), dp(3), dp(3), dp(3));
+        group.setBackground(iosSurface(0xffe5e5ea, 11));
+        String[] names = {"Home", "Design", "Code"};
+        for (int i = 0; i < names.length; i++) {
+            TextView tab = label(names[i], 11, i == 0 ? 0xff1c1c1e : 0xff636366);
+            tab.setGravity(Gravity.CENTER);
+            tab.setPadding(dp(7), 0, dp(7), 0);
+            if (i == 0) tab.setBackground(iosSurface(Color.WHITE, 9));
+            group.addView(tab, new LinearLayout.LayoutParams(0, dp(30), 1));
+            final int index = i;
+            tab.setOnClickListener(v -> {
+                for (int j = 0; j < group.getChildCount(); j++) {
+                    TextView child = (TextView) group.getChildAt(j);
+                    child.setBackground(j == index ? iosSurface(Color.WHITE, 9) : null);
+                    child.setTextColor(j == index ? 0xff1c1c1e : 0xff636366);
+                }
+            });
+        }
+        return group;
+    }
+
+    private View createIOSCard(String text) {
+        LinearLayout card = column();
+        card.setPadding(dp(12), dp(10), dp(12), dp(10));
+        card.setBackground(iosSurface(0xfff2f2f7, 16));
+        TextView title = label(text, 13, 0xff1c1c1e);
+        card.addView(title, lp(-1, 30));
+        return card;
     }
 
     private boolean hasVisualPreview(String component) {
@@ -158,6 +295,46 @@ public class VisualEditorActivity extends AppCompatActivity {
     }
 
     private View createPaletteSample(String component) {
+        if (isIOS18()) {
+            if (component.equals("Text")) return label("Sample text", 12, 0xff1c1c1e);
+            if (component.equals("Button")) return createIOSButton("Continue");
+            if (component.equals("Text field")) {
+                EditText input = new EditText(this);
+                input.setSingleLine(true);
+                input.setTextSize(11);
+                input.setHint("Name");
+                input.setPadding(dp(10), 0, dp(10), 0);
+                input.setBackground(iosSurface(0xfff2f2f7, 10));
+                return input;
+            }
+            if (component.equals("Image")) {
+                ImageView image = new ImageView(this);
+                image.setImageResource(android.R.drawable.ic_menu_gallery);
+                image.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                image.setBackground(iosSurface(0xffe5e5ea, 10));
+                return image;
+            }
+            if (component.equals("Card")) return createIOSCard("Card content");
+            if (component.equals("Switch")) return createIOSSwitch(true);
+            if (component.equals("Slider")) {
+                android.widget.SeekBar seek = new android.widget.SeekBar(this);
+                seek.setMax(100);
+                seek.setProgress(62);
+                seek.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff007aff));
+                seek.setThumbTintList(android.content.res.ColorStateList.valueOf(0xff007aff));
+                return seek;
+            }
+            if (component.equals("Tabs")) return createIOSTabs();
+            if (component.equals("Checkbox")) {
+                CheckBox check = new CheckBox(this);
+                check.setText("Checkbox");
+                check.setTextSize(11);
+                check.setButtonTintList(android.content.res.ColorStateList.valueOf(0xff007aff));
+                check.setChecked(true);
+                return check;
+            }
+            return null;
+        }
         View sample;
         if (component.equals("Text")) {
             TextView t = label("Sample text", 12, 0xff243746);
@@ -211,7 +388,7 @@ public class VisualEditorActivity extends AppCompatActivity {
 
     private void refreshPalette() {
         palette.removeAllViews();
-        TextView heading = label(technology, 12, 0xff075985);
+        TextView heading = label(technology + "  /  " + designSystem + "  /  " + visualEffect, 10, 0xff075985);
         heading.setTypeface(null, Typeface.BOLD);
         palette.addView(heading, lp(-1, 42));
         for (String component : COMPONENTS) {
@@ -272,28 +449,81 @@ public class VisualEditorActivity extends AppCompatActivity {
     }
     private void renderPreview() {
         previewContent.removeAllViews();
+        previewContent.setBackground(isIOS18() ? iosSurface(0xfff2f2f7, 18) : null);
         for(Node n:nodes) {
             View element;
-            if(n.type.equals("Button")) {
+            if (isIOS18() && n.type.equals("Button")) {
+                element = createIOSButton(n.text);
+                element.setOnClickListener(v -> {
+                    v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(80)
+                            .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(150).start()).start();
+                });
+            } else if (isIOS18() && n.type.equals("Text field")) {
+                EditText input = new EditText(this);
+                input.setSingleLine(true);
+                input.setHint(n.text);
+                input.setTextSize(14);
+                input.setPadding(dp(12), 0, dp(12), 0);
+                input.setBackground(iosSurface(0xffe5e5ea, 11));
+                element = input;
+            } else if (isIOS18() && n.type.equals("Card")) {
+                element = createIOSCard(n.text);
+            } else if (isIOS18() && n.type.equals("Switch")) {
+                element = createIOSSwitch(false);
+            } else if (isIOS18() && n.type.equals("Slider")) {
+                android.widget.SeekBar seek = new android.widget.SeekBar(this);
+                seek.setMax(100);
+                seek.setProgress(35);
+                seek.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff007aff));
+                seek.setThumbTintList(android.content.res.ColorStateList.valueOf(0xff007aff));
+                element = seek;
+            } else if (isIOS18() && n.type.equals("Tabs")) {
+                element = createIOSTabs();
+            } else if (isIOS18() && n.type.equals("Checkbox")) {
+                CheckBox check = new CheckBox(this);
+                check.setText(n.text);
+                check.setButtonTintList(android.content.res.ColorStateList.valueOf(0xff007aff));
+                element = check;
+            } else if (isIOS18() && n.type.equals("Text")) {
+                element = label(n.text, 16, 0xff1c1c1e);
+            } else if(n.type.equals("Button")) {
                 Button b=new Button(this); b.setText(n.text); b.setAllCaps(false); element=b;
                 b.setOnClickListener(v->Toast.makeText(this,"Preview button clicked",Toast.LENGTH_SHORT).show());
             } else if(n.type.equals("Text field")) {
                 android.widget.EditText e=new android.widget.EditText(this); e.setHint(n.text); e.setSingleLine(true); element=e;
             } else if(n.type.equals("Switch")) {
-                PrismalSwitch s = new PrismalSwitch(this); s.setOn(false, false); element=s;
+                if ("Liquid Glass".equals(visualEffect)) {
+                    PrismalSwitch s = new PrismalSwitch(this); s.setOn(false, false); element=s;
+                } else {
+                    android.widget.Switch s = new android.widget.Switch(this); s.setChecked(false); element=s;
+                }
             } else if(n.type.equals("Slider")) {
-                PrismalSlider slider = new PrismalSlider(this); slider.setMaxValue(100f); slider.setValue(35f); element=slider;
+                if ("Liquid Glass".equals(visualEffect)) {
+                    PrismalSlider slider = new PrismalSlider(this); slider.setMaxValue(100f); slider.setValue(35f); element=slider;
+                } else {
+                    android.widget.SeekBar slider = new android.widget.SeekBar(this); slider.setMax(100); slider.setProgress(35); element=slider;
+                }
             } else if(n.type.equals("Tabs")) {
-                PrismalTabBar tabs = new PrismalTabBar(this);
-                tabs.addTab(null, "Home"); tabs.addTab(null, "Design"); tabs.addTab(null, "Profile");
-                element=tabs;
+                if ("Liquid Glass".equals(visualEffect)) {
+                    PrismalTabBar tabs = new PrismalTabBar(this);
+                    tabs.addTab(null, "Home"); tabs.addTab(null, "Design"); tabs.addTab(null, "Profile");
+                    element=tabs;
+                } else {
+                    LinearLayout tabs = new LinearLayout(this);
+                    tabs.setOrientation(LinearLayout.HORIZONTAL);
+                    tabs.addView(label("Home", 12, accentColor()), lp(64, 40));
+                    tabs.addView(label("Design", 12, accentColor()), lp(64, 40));
+                    tabs.addView(label("Profile", 12, accentColor()), lp(64, 40));
+                    element=tabs;
+                }
             } else if(n.type.equals("Checkbox")) {
                 android.widget.CheckBox c=new android.widget.CheckBox(this); c.setText(n.text); element=c;
             } else {
-                TextView t=label(n.text, n.type.equals("Text")?16:13,0xff243746); t.setPadding(dp(8),dp(8),dp(8),dp(8)); element=t;
+                TextView t=label(n.text, n.type.equals("Text")?16:13, isIOS18()?0xff1c1c1e:0xff243746);
+                t.setPadding(dp(8),dp(8),dp(8),dp(8)); element=t;
             }
             element.setOnLongClickListener(v->{selected=n;refreshTree();refreshInspector();return true;});
-            element.setBackground(selected==n?shape(0xffedf6ff,10,0xff2583c5):null);
+            if (!isIOS18()) element.setBackground(selected==n?shape(0xffedf6ff,10,0xff2583c5):null);
             LinearLayout.LayoutParams p=lp(-1,-2); p.bottomMargin=dp(8); previewContent.addView(element,p);
         }
         if(nodes.isEmpty()) { TextView empty=label("Add components from the left palette",13,0xff718096); previewContent.addView(empty); }

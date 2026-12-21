@@ -34,7 +34,6 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.besome.sketch.beans.EventBean;
-import com.besome.sketch.beans.HistoryViewBean;
 import com.besome.sketch.beans.ProjectFileBean;
 import com.besome.sketch.beans.ProjectResourceBean;
 import com.besome.sketch.beans.ViewBean;
@@ -59,7 +58,6 @@ import pro.sketchware.R;
 
 import mod.bobur.VectorDrawableLoader;
 
-import a.a.a.cC;
 import a.a.a.jC;
 import a.a.a.wq;
 
@@ -74,16 +72,17 @@ import a.a.a.wq;
 public class FluxHierarchyActivity extends AppCompatActivity {
     private static final String ROOT_ID = "root";
     private static final String[] ADDABLE_TYPES = {
-            "LinearLayout", "RelativeLayout", "ScrollView", "HorizontalScrollView", "RadioGroup",
-            "TextView", "Button", "EditText", "ImageView", "WebView", "ProgressBar",
-            "ListView", "Spinner", "CheckBox", "Switch", "SeekBar", "CalendarView",
-            "AdView", "MapView", "RadioButton", "RatingBar", "VideoView", "SearchView",
-            "AutoCompleteTextView", "MultiAutoCompleteTextView", "GridView", "AnalogClock",
-            "DatePicker", "TimePicker", "DigitalClock", "TabLayout", "ViewPager",
-            "BottomNavigationView", "BadgeView", "PatternLockView", "WaveSideBar",
-            "CardView", "CollapsingToolbarLayout", "TextInputLayout", "SwipeRefreshLayout",
-            "MaterialButton", "SignInButton", "CircleImageView", "LottieAnimationView",
-            "YoutubePlayerView", "OTPView", "CodeView", "RecyclerView"
+            "LinearLayout", "ScrollView", "HorizontalScrollView", "RadioGroup", "RelativeLayout",
+            "TabLayout", "BottomNavigationView", "CollapsingToolbarLayout", "CardView",
+            "TextInputLayout", "SwipeRefreshLayout",
+            "EditText", "AutoCompleteTextView", "MultiAutoCompleteTextView",
+            "Button", "MaterialButton", "ImageView", "CircleImageView",
+            "CheckBox", "RadioButton", "Switch", "SeekBar", "ProgressBar", "RatingBar",
+            "SearchView", "VideoView", "WebView", "ListView", "GridView",
+            "RecyclerView", "Spinner", "ViewPager",
+            "WaveSideBar", "PatternLockView", "CodeView", "LottieAnimation",
+            "OTPView", "AdView", "MapView", "SignInButton", "YoutubePlayer",
+            "AnalogClock", "DigitalClock", "TimePicker", "DatePicker", "CalendarView"
     };
 
     private String projectId;
@@ -96,8 +95,6 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     private TextView selectionSummary;
     private final Set<String> collapsed = new HashSet<>();
     private boolean dirty;
-    private MaterialButton undoButton;
-    private MaterialButton redoButton;
     private final HashMap<String, Integer> previewIds = new HashMap<>();
 
     private final ActivityResultLauncher<Intent> fileSelector =
@@ -119,13 +116,7 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     private final ActivityResultLauncher<Intent> propertiesLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK) {
-                    String updatedId = result.getData() == null
-                            ? null : result.getData().getStringExtra("view_id");
-                    if (updatedId != null) {
-                        selected = find(updatedId);
-                    } else if (selected != null) {
-                        selected = find(selected.id);
-                    }
+                    if (selected != null) selected = find(selected.id);
                     dirty = true;
                     refreshAll();
                 }
@@ -223,16 +214,6 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         logic.setOnClickListener(v -> openLogic());
         root.addView(commands, new LinearLayout.LayoutParams(-1, dp(50)));
 
-        LinearLayout historyCommands = row();
-        historyCommands.setPadding(dp(8), 0, dp(8), dp(5));
-        undoButton = action("Undo");
-        redoButton = action("Redo");
-        historyCommands.addView(undoButton, new LinearLayout.LayoutParams(0, dp(36), 1));
-        historyCommands.addView(redoButton, new LinearLayout.LayoutParams(0, dp(36), 1));
-        root.addView(historyCommands, new LinearLayout.LayoutParams(-1, dp(40)));
-        undoButton.setOnClickListener(v -> applyHistory(false));
-        redoButton.setOnClickListener(v -> applyHistory(true));
-
         LinearLayout workspace = row();
         root.addView(workspace, new LinearLayout.LayoutParams(-1, 0, 1));
 
@@ -327,7 +308,6 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         refreshTree();
         refreshInspector();
         renderPreview();
-        refreshHistoryButtons();
     }
 
     private void refreshTree() {
@@ -449,7 +429,6 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         moving.index = childrenOf(parent.id).size();
         moving.clearClassInfo();
         normalizeIndexes(oldParent);
-        cC.c(projectId).b(projectFile.getXmlName(), moving);
         selected = moving;
         saveModel();
         refreshAll();
@@ -467,7 +446,6 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         moving.index = childrenOf(ROOT_ID).size();
         moving.clearClassInfo();
         normalizeIndexes(oldParent);
-        cC.c(projectId).b(projectFile.getXmlName(), moving);
         selected = moving;
         saveModel();
         refreshAll();
@@ -538,17 +516,8 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     }
 
     private void addElement(String className) {
-        // ViewBean stores HorizontalScrollView as HScrollView (type 2).
-        int type = "HorizontalScrollView".equals(className)
-                ? ViewBean.VIEW_TYPE_LAYOUT_HSCROLLVIEW
-                : ViewBean.getViewTypeByTypeName(className);
-        if (type < 0 || (type == ViewBean.VIEW_TYPE_LAYOUT_LINEAR
-                && !"LinearLayout".equals(className))) {
-            new MaterialAlertDialogBuilder(this)
-                    .setMessage("This component type is not supported by the current Android layout renderer: " + className)
-                    .setPositiveButton("OK", null).show();
-            return;
-        }
+        int type = ViewBean.getViewTypeByTypeName(className);
+        if (type < 0) return;
         String prefix = wq.b(type);
         if (prefix == null || prefix.isEmpty()) prefix = className.toLowerCase();
         Set<String> used = new HashSet<>();
@@ -570,25 +539,18 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         bean.parent = parentId;
         bean.parentType = parentType;
         bean.index = childrenOf(parentId).size();
-        bean.layout.width = isContainer(bean) ? -1 : -2;
+        boolean container = className.equals("LinearLayout") || className.equals("RelativeLayout")
+                || className.equals("ScrollView") || className.equals("HorizontalScrollView")
+                || className.equals("CardView") || className.equals("TabLayout");
+        bean.layout.width = container ? -1 : -2;
         bean.layout.height = -2;
-        if ("LinearLayout".equals(className) || "RadioGroup".equals(className)) {
-            bean.layout.orientation = 1;
-        }
-        if ("TextView".equals(className)) bean.text.text = "Text";
-        if ("Button".equals(className) || "MaterialButton".equals(className)) bean.text.text = "Button";
-        if ("EditText".equals(className) || "AutoCompleteTextView".equals(className)
-                || "MultiAutoCompleteTextView".equals(className)) bean.text.hint = "Enter text";
-        if ("ImageView".equals(className) || "CircleImageView".equals(className)) {
-            bean.image.resName = "default_image";
-        }
-        if ("CheckBox".equals(className) || "RadioButton".equals(className)
-                || "Switch".equals(className)) bean.text.text = className;
+        if (className.equals("LinearLayout")) bean.layout.orientation = 1;
+        if (className.equals("TextView")) bean.text.text = "Text";
+        if (className.equals("Button") || className.equals("MaterialButton")) bean.text.text = "Button";
+        if (className.equals("EditText")) bean.text.hint = "Enter text";
 
-        cC.c(projectId).a(projectFile.getXmlName(), bean);
         jC.a(projectId).a(projectFile.getXmlName(), bean);
-        if (("Button".equals(className) || "MaterialButton".equals(className))
-                && projectFile.fileType == ProjectFileBean.PROJECT_FILE_TYPE_ACTIVITY) {
+        if (className.equals("Button") && projectFile.fileType == ProjectFileBean.PROJECT_FILE_TYPE_ACTIVITY) {
             jC.a(projectId).a(projectFile.getJavaName(), EventBean.EVENT_TYPE_VIEW, bean.type, bean.id, "onClick");
         }
         jC.a(projectId).k();
@@ -609,16 +571,10 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         int target = index + direction;
         if (index < 0 || target < 0 || target >= siblings.size()) return;
         ViewBean other = siblings.get(target);
-
-        selected.preParent = selected.parent;
-        selected.preParentType = selected.parentType;
-        selected.preIndex = selected.index;
-
         int old = selected.index;
         selected.index = other.index;
         other.index = old;
         normalizeIndexes(parent);
-        cC.c(projectId).b(projectFile.getXmlName(), selected);
         saveModel();
         refreshAll();
     }
@@ -677,7 +633,6 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         selected.index = childrenOf(newParentId).size();
         normalizeIndexes(oldParent.id);
         selected.clearClassInfo();
-        cC.c(projectId).b(projectFile.getXmlName(), selected);
         saveModel();
         refreshAll();
     }
@@ -685,49 +640,6 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     private void normalizeIndexes(String parentId) {
         List<ViewBean> siblings = childrenOf(parentId);
         for (int i = 0; i < siblings.size(); i++) siblings.get(i).index = i;
-    }
-
-    private void insertBeanAtSavedPosition(ViewBean bean, String parentId,
-                                           int parentType, int savedIndex) {
-        if (bean == null) return;
-        String oldParentId = bean.parent == null ? ROOT_ID : bean.parent;
-        ArrayList<ViewBean> siblings = new ArrayList<>(childrenOf(parentId));
-        siblings.remove(bean);
-        int targetIndex = Math.max(0, Math.min(savedIndex, siblings.size()));
-        siblings.add(targetIndex, bean);
-        bean.parent = parentId;
-        bean.parentType = parentType;
-        for (int i = 0; i < siblings.size(); i++) {
-            siblings.get(i).index = i;
-        }
-        if (!oldParentId.equals(parentId)) {
-            normalizeIndexes(oldParentId);
-        }
-        bean.clearClassInfo();
-    }
-
-    private void addBeanAtSavedPosition(ViewBean snapshot) {
-        if (snapshot == null) return;
-        jC.a(projectId).a(projectFile.getXmlName(), snapshot);
-        ViewBean stored = find(snapshot.id);
-        String parentId = snapshot.parent == null ? ROOT_ID : snapshot.parent;
-        int parentType = snapshot.parentType < 0
-                ? rootParentType() : snapshot.parentType;
-        insertBeanAtSavedPosition(stored, parentId, parentType, snapshot.index);
-    }
-
-    private void removeBeanSnapshots(ArrayList<ViewBean> snapshots) {
-        if (snapshots == null) return;
-        Set<String> parentsToNormalize = new HashSet<>();
-        for (ViewBean snapshot : snapshots) {
-            parentsToNormalize.add(snapshot.parent == null ? ROOT_ID : snapshot.parent);
-        }
-        for (int i = snapshots.size() - 1; i >= 0; i--) {
-            jC.a(projectId).a(projectFile, snapshots.get(i));
-        }
-        for (String parentId : parentsToNormalize) {
-            normalizeIndexes(parentId);
-        }
     }
 
     private void confirmDelete() {
@@ -742,18 +654,11 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     }
 
     private void deleteSubtree(String id) {
-        ViewBean target = find(id);
-        if (target == null) return;
-        String oldParent = target.parent == null ? ROOT_ID : target.parent;
+        if (find(id) == null) return;
         List<ViewBean> remove = new ArrayList<>();
         collectForRemoval(id, remove);
-
-        // Record the same native remove action as the original visual editor.
-        cC.c(projectId).b(projectFile.getXmlName(), new ArrayList<>(remove));
-        for (int i = remove.size() - 1; i >= 0; i--) {
-            jC.a(projectId).a(projectFile, remove.get(i));
-        }
-        normalizeIndexes(oldParent);
+        Collections.reverse(remove);
+        for (ViewBean bean : remove) jC.a(projectId).a(projectFile, bean);
         selected = null;
         jC.a(projectId).k();
         dirty = true;
@@ -769,15 +674,10 @@ public class FluxHierarchyActivity extends AppCompatActivity {
 
     private void openProperties() {
         if (selected == null) return;
-        ViewBean propertyBean = selected.clone();
-        propertyBean.preId = selected.id;
-        propertyBean.preParent = selected.parent;
-        propertyBean.preParentType = selected.parentType;
-        propertyBean.preIndex = selected.index;
         Intent intent = new Intent(this, PropertyActivity.class);
         intent.putExtra("sc_id", projectId);
         intent.putExtra("project_file", projectFile);
-        intent.putExtra("bean", propertyBean);
+        intent.putExtra("bean", selected);
         propertiesLauncher.launch(intent);
     }
 
@@ -807,93 +707,6 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     private void saveModel() {
         jC.a(projectId).k();
         dirty = true;
-        refreshHistoryButtons();
-    }
-
-    private void refreshHistoryButtons() {
-        if (undoButton == null || redoButton == null || projectId == null || projectFile == null) return;
-        cC history = cC.c(projectId);
-        String key = projectFile.getXmlName();
-        undoButton.setEnabled(history.g(key));
-        redoButton.setEnabled(history.f(key));
-    }
-
-    private void applyHistory(boolean redo) {
-        String selectedId = selected == null ? null : selected.id;
-        String key = projectFile.getXmlName();
-        HistoryViewBean history = redo
-                ? cC.c(projectId).h(key)
-                : cC.c(projectId).i(key);
-        if (history == null) {
-            refreshHistoryButtons();
-            return;
-        }
-
-        int actionType = history.getActionType();
-        if (actionType == HistoryViewBean.ACTION_TYPE_ADD) {
-            if (redo) {
-                for (ViewBean bean : history.getAddedData()) {
-                    addBeanAtSavedPosition(bean);
-                }
-            } else {
-                removeBeanSnapshots(history.getAddedData());
-            }
-        } else if (actionType == HistoryViewBean.ACTION_TYPE_UPDATE) {
-            ViewBean previous = history.getPrevUpdateData();
-            ViewBean current = history.getCurrentUpdateData();
-            if (redo) {
-                if (!previous.id.equals(current.id)) current.preId = previous.id;
-                if ("_fab".equals(current.id)) {
-                    jC.a(projectId).h(key).copy(current);
-                } else {
-                    ViewBean stored = jC.a(projectId).c(key, previous.id);
-                    if (stored != null) stored.copy(current);
-                }
-            } else {
-                if (!previous.id.equals(current.id)) previous.preId = current.id;
-                if ("_fab".equals(current.id)) {
-                    jC.a(projectId).h(key).copy(previous);
-                } else {
-                    ViewBean stored = jC.a(projectId).c(key, current.id);
-                    if (stored != null) stored.copy(previous);
-                }
-            }
-        } else if (actionType == HistoryViewBean.ACTION_TYPE_REMOVE) {
-            if (redo) {
-                removeBeanSnapshots(history.getRemovedData());
-            } else {
-                for (ViewBean bean : history.getRemovedData()) {
-                    addBeanAtSavedPosition(bean);
-                }
-            }
-        } else if (actionType == HistoryViewBean.ACTION_TYPE_MOVE) {
-            ViewBean snapshot = history.getMovedData();
-            ViewBean stored = jC.a(projectId).c(key, snapshot.id);
-            if (stored != null) {
-                if (redo) {
-                    String destination = snapshot.parent == null ? ROOT_ID : snapshot.parent;
-                    int destinationType = snapshot.parentType < 0
-                            ? rootParentType() : snapshot.parentType;
-                    insertBeanAtSavedPosition(stored, destination, destinationType, snapshot.index);
-                } else {
-                    String destination = snapshot.preParent == null ? ROOT_ID : snapshot.preParent;
-                    int destinationType = snapshot.preParentType < 0
-                            ? rootParentType() : snapshot.preParentType;
-                    insertBeanAtSavedPosition(stored, destination, destinationType, snapshot.preIndex);
-                }
-            }
-        } else if (actionType == HistoryViewBean.ACTION_TYPE_OVERRIDE) {
-            if (redo) {
-                jC.a(projectId).c.put(key, history.getAddedData());
-            } else {
-                jC.a(projectId).c.put(key, history.getRemovedData());
-            }
-        }
-
-        jC.a(projectId).k();
-        dirty = true;
-        selected = selectedId == null ? null : find(selectedId);
-        refreshAll();
     }
 
     private void finishEditor() {
