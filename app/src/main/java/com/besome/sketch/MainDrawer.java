@@ -65,7 +65,7 @@ public class MainDrawer extends NavigationView {
         headerView.findViewById(R.id.status_bar_overlapper).setMinimumHeight(UI.getStatusBarHeight(context));
 
         addHeaderView(headerView);
-        setupFluxBlur(context);
+        post(() -> setupFluxBlur(context));
         inflateMenu(R.menu.main_drawer_menu);
         setNavigationItemSelectedListener(item -> {
             initializeSocialLinks(item.getItemId());
