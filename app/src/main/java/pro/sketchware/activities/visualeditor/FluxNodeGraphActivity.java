@@ -510,7 +510,12 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         int sourceId = parseId(selected.id);
         for (BlockBean bean : blocks) {
             int targetId = parseId(bean.id);
-            if (targetId != sourceId && !wouldCreateCycle(sourceId, targetId)) {
+            boolean inputPort = type >= LINK_INPUT_BASE;
+            boolean createsCycle = inputPort
+                    ? wouldCreateCycle(targetId, sourceId)
+                    : wouldCreateCycle(sourceId, targetId);
+            if (targetId != sourceId && !createsCycle
+                    && !hasDifferentParent(targetId, sourceId)) {
                 candidates.add(bean);
                 labels.add("#" + bean.id + "  " + nodeTitle(bean));
             }
@@ -545,6 +550,26 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
                     if (parameter != null && parameter.startsWith("@")) {
                         try {
                             pending.add(Integer.parseInt(parameter.substring(1)));
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean hasDifferentParent(int targetId, int allowedParentId) {
+        for (BlockBean bean : blocks) {
+            int ownerId = parseId(bean.id);
+            if (ownerId == allowedParentId) continue;
+            if (bean.nextBlock == targetId || bean.subStack1 == targetId
+                    || bean.subStack2 == targetId) return true;
+            if (bean.parameters != null) {
+                for (String parameter : bean.parameters) {
+                    if (parameter != null && parameter.startsWith("@")) {
+                        try {
+                            if (Integer.parseInt(parameter.substring(1)) == targetId) return true;
                         } catch (NumberFormatException ignored) {
                         }
                     }

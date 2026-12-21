@@ -48,6 +48,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import pro.sketchware.managers.inject.InjectRootLayoutManager;
+
 import a.a.a.jC;
 import a.a.a.wq;
 
@@ -529,8 +531,7 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     }
 
     private int rootParentType() {
-        for (ViewBean bean : views()) if (ROOT_ID.equals(bean.parent)) return bean.parentType;
-        return ViewBean.VIEW_TYPE_LAYOUT_LINEAR;
+        return new InjectRootLayoutManager(projectId).toBean(projectFile.getXmlName()).type;
     }
 
     private void moveSibling(int direction) {
@@ -701,16 +702,58 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     private void renderPreview() {
         previewContent.removeAllViews();
         previewIds.clear();
-        List<ViewBean> roots = childrenOf(ROOT_ID);
-        if (roots.isEmpty()) {
-            previewContent.addView(label("Your layout is empty. Add a component to start.", 12, 0xff667085));
-            return;
+
+        ViewBean rootBean = new InjectRootLayoutManager(projectId).toBean(projectFile.getXmlName());
+        View renderedRoot = createPreviewNode(rootBean);
+        if (childrenOf(ROOT_ID).isEmpty() && renderedRoot instanceof ViewGroup) {
+            TextView empty = label("Your layout is empty. Add a component to start.", 12, 0xff667085);
+            empty.setPadding(dp(10), dp(12), dp(10), dp(12));
+            ((ViewGroup) renderedRoot).addView(empty, new ViewGroup.LayoutParams(-1, -2));
         }
-        for (ViewBean bean : roots) {
-            View rendered = createPreviewNode(bean);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-            params.bottomMargin = dp(7);
-            previewContent.addView(rendered, params);
+
+        boolean dialogLayout = projectFile.fileName.endsWith("_dialog_fragment");
+        boolean bottomDialog = projectFile.fileName.endsWith("_bottomdialog_fragment");
+        if (dialogLayout || bottomDialog) {
+            FrameLayout stage = new FrameLayout(this);
+            stage.setBackgroundColor(0xffbcc4d0);
+            TextView underlying = label("Underlying Activity", 12, 0xff657184);
+            underlying.setGravity(Gravity.CENTER);
+            stage.addView(underlying, new FrameLayout.LayoutParams(-1, -1));
+            View scrim = new View(this);
+            scrim.setBackgroundColor(0x66000000);
+            stage.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
+
+            MaterialCardView dialogSurface = new MaterialCardView(this);
+            dialogSurface.setRadius(dp(22));
+            dialogSurface.setCardElevation(dp(18));
+            dialogSurface.setCardBackgroundColor(Color.WHITE);
+            LinearLayout dialogContent = column();
+            dialogContent.setPadding(dp(15), dp(12), dp(15), dp(15));
+            if (bottomDialog) {
+                View handle = new View(this);
+                android.graphics.drawable.GradientDrawable pill =
+                        new android.graphics.drawable.GradientDrawable();
+                pill.setColor(0xffc7cbd3);
+                pill.setCornerRadius(dp(8));
+                handle.setBackground(pill);
+                LinearLayout.LayoutParams handleParams =
+                        new LinearLayout.LayoutParams(dp(34), dp(5));
+                handleParams.gravity = Gravity.CENTER_HORIZONTAL;
+                handleParams.bottomMargin = dp(10);
+                dialogContent.addView(handle, handleParams);
+            }
+            dialogContent.addView(renderedRoot, new LinearLayout.LayoutParams(-1, -2));
+            dialogSurface.addView(dialogContent);
+            FrameLayout.LayoutParams dialogParams =
+                    new FrameLayout.LayoutParams(-1, -2,
+                            bottomDialog ? Gravity.BOTTOM : Gravity.CENTER);
+            dialogParams.setMargins(dp(18), dp(18), dp(18), dp(18));
+            stage.addView(dialogSurface, dialogParams);
+            previewContent.addView(stage,
+                    new LinearLayout.LayoutParams(-1, dp(410)));
+        } else {
+            previewContent.addView(renderedRoot,
+                    new LinearLayout.LayoutParams(-1, -2));
         }
     }
 
