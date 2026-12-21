@@ -50,6 +50,7 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
     private static final int LINK_NEXT = 0;
     private static final int LINK_THEN = 1;
     private static final int LINK_ELSE = 2;
+    private static final int LINK_INPUT_BASE = 100;
 
     private String projectId;
     private ProjectFileBean projectFile;
@@ -350,7 +351,13 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
             StringBuilder values = new StringBuilder();
             for (int i = 0; i < bean.parameters.size(); i++) {
                 if (i > 0) values.append("   ");
-                values.append("%").append(i + 1).append(": ").append(bean.parameters.get(i));
+                String parameter = bean.parameters.get(i);
+                if (parameter != null && parameter.startsWith("@")) {
+                    values.append("IN ").append(i + 1).append(" ← #")
+                            .append(parameter.substring(1));
+                } else {
+                    values.append("IN ").append(i + 1).append(": ").append(parameter);
+                }
             }
             TextView inputs = label(values.toString(), 10, 0xffd5deeb);
             inputs.setMaxLines(3);
@@ -440,6 +447,15 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         inspector.addView(label("NEXT → " + connectionName(selected.nextBlock)
                 + "     THEN → " + connectionName(selected.subStack1)
                 + "     ELSE → " + connectionName(selected.subStack2), 10, 0xff667085));
+        if (selected.parameters != null) {
+            for (int i = 0; i < selected.parameters.size(); i++) {
+                String parameter = selected.parameters.get(i);
+                if (parameter != null && parameter.startsWith("@")) {
+                    inspector.addView(label("INPUT " + (i + 1) + "  ←  "
+                            + connectionName(parseId(parameter.substring(1))), 10, 0xff7655a8));
+                }
+            }
+        }
     }
 
     private String connectionName(int id) {
@@ -472,9 +488,19 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
                     .setPositiveButton("OK", null).show();
             return;
         }
-        String[] types = {"Next block", "Then stack", "Else stack"};
+        ArrayList<String> types = new ArrayList<>();
+        types.add("Next block");
+        types.add("Then stack");
+        types.add("Else stack");
+        if (selected.parameters != null) {
+            for (int i = 0; i < selected.parameters.size(); i++) {
+                types.add("Input " + (i + 1));
+            }
+        }
         new MaterialAlertDialogBuilder(this).setTitle("Choose output port")
-                .setItems(types, (dialog, which) -> chooseConnectionTarget(which))
+                .setItems(types.toArray(new String[0]),
+                        (dialog, which) -> chooseConnectionTarget(which < 3
+                                ? which : LINK_INPUT_BASE + (which - 3)))
                 .show();
     }
 
@@ -514,6 +540,16 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
             if (bean.nextBlock >= 0) pending.add(bean.nextBlock);
             if (bean.subStack1 >= 0) pending.add(bean.subStack1);
             if (bean.subStack2 >= 0) pending.add(bean.subStack2);
+            if (bean.parameters != null) {
+                for (String parameter : bean.parameters) {
+                    if (parameter != null && parameter.startsWith("@")) {
+                        try {
+                            pending.add(Integer.parseInt(parameter.substring(1)));
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                }
+            }
         }
         return false;
     }
@@ -523,6 +559,11 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         if (type == LINK_NEXT) source.nextBlock = target;
         else if (type == LINK_THEN) source.subStack1 = target;
         else if (type == LINK_ELSE) source.subStack2 = target;
+        else if (type >= LINK_INPUT_BASE) {
+            int index = type - LINK_INPUT_BASE;
+            if (source.parameters == null || index < 0 || index >= source.parameters.size()) return;
+            source.parameters.set(index, "@" + target);
+        }
         saveBlocks();
         renderNodes();
         refreshInspector();
@@ -530,12 +571,27 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
 
     private void showDisconnectDialog() {
         if (selected == null) return;
-        String[] types = {"Next block", "Then stack", "Else stack"};
+        ArrayList<String> types = new ArrayList<>();
+        types.add("Next block");
+        types.add("Then stack");
+        types.add("Else stack");
+        if (selected.parameters != null) {
+            for (int i = 0; i < selected.parameters.size(); i++) {
+                types.add("Input " + (i + 1));
+            }
+        }
         new MaterialAlertDialogBuilder(this).setTitle("Disconnect output")
-                .setItems(types, (dialog, which) -> {
+                .setItems(types.toArray(new String[0]), (dialog, which) -> {
                     if (which == LINK_NEXT) selected.nextBlock = -1;
                     else if (which == LINK_THEN) selected.subStack1 = -1;
-                    else selected.subStack2 = -1;
+                    else if (which == LINK_ELSE) selected.subStack2 = -1;
+                    else {
+                        int parameterIndex = which - 3;
+                        if (selected.parameters != null && parameterIndex >= 0
+                                && parameterIndex < selected.parameters.size()) {
+                            selected.parameters.set(parameterIndex, "");
+                        }
+                    }
                     saveBlocks();
                     renderNodes();
                     refreshInspector();
@@ -597,13 +653,25 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(dp(2));
             for (BlockBean bean : blocks) {
-                drawConnection(canvas, bean, bean.nextBlock, 0xff4285f4);
-                drawConnection(canvas, bean, bean.subStack1, 0xff24a47a);
-                drawConnection(canvas, bean, bean.subStack2, 0xffd18a32);
+                drawConnection(canvas, bean, bean.nextBlock, 0xff4285f4, false);
+                drawConnection(canvas, bean, bean.subStack1, 0xff24a47a, false);
+                drawConnection(canvas, bean, bean.subStack2, 0xffd18a32, false);
+                if (bean.parameters != null) {
+                    for (String parameter : bean.parameters) {
+                        if (parameter != null && parameter.startsWith("@")) {
+                            try {
+                                int inputId = Integer.parseInt(parameter.substring(1));
+                                drawInputConnection(canvas, inputId, bean);
+                            } catch (NumberFormatException ignored) {
+                            }
+                        }
+                    }
+                }
             }
         }
 
-        private void drawConnection(Canvas canvas, BlockBean source, int targetId, int color) {
+        private void drawConnection(Canvas canvas, BlockBean source, int targetId, int color,
+                                    boolean inputDirection) {
             if (targetId < 0) return;
             View from = nodeViews.get(parseId(source.id));
             View to = nodeViews.get(targetId);
@@ -618,6 +686,26 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
             path.cubicTo(sx + bend, sy, ex - bend, ey, ex, ey);
             paint.setColor(color);
             paint.setStyle(Paint.Style.STROKE);
+            canvas.drawPath(path, paint);
+            paint.setStyle(Paint.Style.FILL);
+            canvas.drawCircle(ex, ey, dp(4), paint);
+        }
+
+        private void drawInputConnection(Canvas canvas, int inputBlockId, BlockBean owner) {
+            View input = nodeViews.get(inputBlockId);
+            View ownerView = nodeViews.get(parseId(owner.id));
+            if (input == null || ownerView == null) return;
+            float sx = input.getX() + input.getWidth();
+            float sy = input.getY() + input.getHeight() / 2f;
+            float ex = ownerView.getX();
+            float ey = ownerView.getY() + dp(48);
+            float bend = Math.max(dp(42), Math.abs(ex - sx) * 0.4f);
+            path.reset();
+            path.moveTo(sx, sy);
+            path.cubicTo(sx + bend, sy, ex - bend, ey, ex, ey);
+            paint.setColor(0xff9873d4);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(2));
             canvas.drawPath(path, paint);
             paint.setStyle(Paint.Style.FILL);
             canvas.drawCircle(ex, ey, dp(4), paint);
