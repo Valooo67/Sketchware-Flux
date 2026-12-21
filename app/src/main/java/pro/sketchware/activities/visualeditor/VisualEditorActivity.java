@@ -10,6 +10,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.util.TypedValue;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
@@ -22,6 +23,8 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import eightbitlab.com.blurview.BlurView;
+import pro.sketchware.utility.theme.ThemeManager;
 import eightbitlab.com.blurview.BlurTarget;
 
 import java.util.ArrayList;
@@ -40,6 +43,15 @@ public class VisualEditorActivity extends AppCompatActivity {
     private int nextId = 1;
     private boolean showElementPreviews = true;
     private boolean testMode;
+    private boolean frostedAppearance;
+    private int uiBackground;
+    private int uiSurface;
+    private int uiSurfaceVariant;
+    private int uiOnSurface;
+    private int uiOnSurfaceVariant;
+    private int uiPrimary;
+    private int uiOutline;
+    private int uiError;
 
     private BlurTarget blurTarget;
     private LinearLayout canvas;
@@ -56,6 +68,8 @@ public class VisualEditorActivity extends AppCompatActivity {
         String variant;
         String treatment;
         boolean enabled = true;
+        Node parent;
+        final List<Node> children = new ArrayList<>();
 
         Node(int id, String source, String type) {
             this.id = id;
@@ -74,11 +88,18 @@ public class VisualEditorActivity extends AppCompatActivity {
 
     @Override
     public void onCreate(@Nullable Bundle state) {
+        ThemeManager.applyAppearance(this);
         super.onCreate(state);
-        getWindow().setStatusBarColor(Color.rgb(244, 246, 250));
-        getWindow().setNavigationBarColor(Color.rgb(244, 246, 250));
-        getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        frostedAppearance = ThemeManager.getAppearance(this)
+                == ThemeManager.APPEARANCE_FROSTED_GLASS;
+        resolveEditorColors();
+        getWindow().setStatusBarColor(uiBackground);
+        getWindow().setNavigationBarColor(uiBackground);
+        boolean lightChrome = (Color.red(uiBackground) * 299
+                + Color.green(uiBackground) * 587 + Color.blue(uiBackground) * 114) / 1000 > 150;
+        getWindow().getDecorView().setSystemUiVisibility(lightChrome
+                ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                : 0);
         showElementPreviews = getSharedPreferences(PREFS, MODE_PRIVATE)
                 .getBoolean("show_element_previews", true);
         buildScreen();
@@ -88,6 +109,30 @@ public class VisualEditorActivity extends AppCompatActivity {
         addNode("Apple HIG · iOS 18", "Button");
         addNode("Microsoft Fluent 2", "Switch");
         addNode("IBM Carbon", "Text Field");
+    }
+
+    private int themeColor(int attribute, int fallback) {
+        TypedValue value = new TypedValue();
+        if (!getTheme().resolveAttribute(attribute, value, true)) return fallback;
+        if (value.resourceId != 0) {
+            try {
+                return androidx.core.content.ContextCompat.getColor(this, value.resourceId);
+            } catch (Exception ignored) {
+                return fallback;
+            }
+        }
+        return value.data;
+    }
+
+    private void resolveEditorColors() {
+        uiBackground = themeColor(com.google.android.material.R.attr.colorSurface, 0xfff4f6fa);
+        uiSurface = themeColor(com.google.android.material.R.attr.colorSurface, 0xffffffff);
+        uiSurfaceVariant = themeColor(com.google.android.material.R.attr.colorSurfaceVariant, 0xffeef1f6);
+        uiOnSurface = themeColor(com.google.android.material.R.attr.colorOnSurface, 0xff20242c);
+        uiOnSurfaceVariant = themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant, 0xff68758a);
+        uiPrimary = themeColor(com.google.android.material.R.attr.colorPrimary, 0xff315f9d);
+        uiOutline = themeColor(com.google.android.material.R.attr.colorOutline, 0xffdce2eb);
+        uiError = themeColor(com.google.android.material.R.attr.colorError, 0xffb3261e);
     }
 
     private int dp(float value) {
@@ -125,7 +170,7 @@ public class VisualEditorActivity extends AppCompatActivity {
 
     private void buildScreen() {
         LinearLayout root = column();
-        root.setBackgroundColor(0xfff4f6fa);
+        root.setBackgroundColor(uiBackground);
 
         blurTarget = new BlurTarget(this);
         blurTarget.addView(root, new ViewGroup.LayoutParams(-1, -1));
@@ -134,26 +179,26 @@ public class VisualEditorActivity extends AppCompatActivity {
         LinearLayout toolbar = new LinearLayout(this);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setPadding(dp(16), 0, dp(12), 0);
-        toolbar.setBackgroundColor(0xfff4f6fa);
+        toolbar.setBackgroundColor(frostedAppearance ? Color.TRANSPARENT : uiSurface);
 
-        TextView back = label("‹", 32, 0xff20242c);
+        TextView back = label("‹", 32, uiOnSurface);
         back.setGravity(Gravity.CENTER);
         toolbar.addView(back, lp(40, 56));
         back.setOnClickListener(v -> finish());
 
-        TextView title = label("Visual Editor", 19, 0xff20242c);
+        TextView title = label("Visual Editor", 19, uiOnSurface);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         toolbar.addView(title, new LinearLayout.LayoutParams(0, dp(56), 1));
 
-        TextView settings = label("⚙", 22, 0xff303846);
+        TextView settings = label("⚙", 22, uiOnSurface);
         settings.setGravity(Gravity.CENTER);
         toolbar.addView(settings, lp(44, 48));
         settings.setOnClickListener(v -> showEditorSettings());
 
-        TextView preview = label(testMode ? "Edit" : "Preview", 13, 0xff315f9d);
+        TextView preview = label(testMode ? "Edit" : "Preview", 13, uiPrimary);
         preview.setGravity(Gravity.CENTER);
         preview.setPadding(dp(12), 0, dp(12), 0);
-        preview.setBackground(shape(0xffe5edfa, 18, 0));
+        preview.setBackground(shape(uiSurfaceVariant, 18, 0));
         toolbar.addView(preview, lp(-2, 36));
         preview.setOnClickListener(v -> {
             testMode = !testMode;
@@ -162,9 +207,18 @@ public class VisualEditorActivity extends AppCompatActivity {
                 previewLabel.setText(testMode ? "Interactive preview" : "Canvas · mixed component sources");
             }
         });
-        root.addView(toolbar, lp(-1, 58));
+        FrameLayout toolbarHost = new FrameLayout(this);
+        if (frostedAppearance) {
+            BlurView toolbarBlur = new BlurView(this);
+            toolbarBlur.setOverlayColor(0x66f5f8ff);
+            toolbarBlur.setBackgroundColor(Color.TRANSPARENT);
+            toolbarBlur.setupWith(blurTarget).setBlurRadius(18f);
+            toolbarHost.addView(toolbarBlur, new FrameLayout.LayoutParams(-1, -1));
+        }
+        toolbarHost.addView(toolbar, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(toolbarHost, lp(-1, 58));
 
-        previewLabel = label("Canvas · mixed component sources", 12, 0xff64748b);
+        previewLabel = label("Canvas · mixed component sources", 12, uiOnSurfaceVariant);
         previewLabel.setPadding(dp(18), 0, dp(12), 0);
         root.addView(previewLabel, lp(-1, 28));
 
@@ -216,7 +270,7 @@ public class VisualEditorActivity extends AppCompatActivity {
         LinearLayout dock = new LinearLayout(this);
         dock.setGravity(Gravity.CENTER);
         dock.setPadding(dp(8), dp(6), dp(8), dp(6));
-        dock.setBackgroundColor(Color.WHITE);
+        dock.setBackgroundColor(frostedAppearance ? Color.TRANSPARENT : uiSurface);
         dock.setElevation(dp(8));
 
         TextView components = dockItem("＋", "Components");
@@ -230,7 +284,16 @@ public class VisualEditorActivity extends AppCompatActivity {
         properties.setOnClickListener(v -> showPropertiesSheet());
         layersButton = layers;
         propertiesButton = properties;
-        root.addView(dock, lp(-1, 68));
+        FrameLayout dockHost = new FrameLayout(this);
+        if (frostedAppearance) {
+            BlurView dockBlur = new BlurView(this);
+            dockBlur.setOverlayColor(0x66f5f8ff);
+            dockBlur.setBackgroundColor(Color.TRANSPARENT);
+            dockBlur.setupWith(blurTarget).setBlurRadius(18f);
+            dockHost.addView(dockBlur, new FrameLayout.LayoutParams(-1, -1));
+        }
+        dockHost.addView(dock, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(dockHost, lp(-1, 68));
 
         renderCanvas();
     }
@@ -238,16 +301,46 @@ public class VisualEditorActivity extends AppCompatActivity {
     private TextView dockItem(String icon, String title) {
         TextView item = label(icon + "\n" + title, 12, 0xff445166);
         item.setGravity(Gravity.CENTER);
-        item.setBackground(shape(0xfff4f6fa, 14, 0));
+        item.setBackground(shape(uiSurfaceVariant, 14, 0));
+        item.setTextColor(uiOnSurfaceVariant);
         return item;
+    }
+
+    private boolean isContainerType(String type) {
+        return "Row".equals(type) || "Column".equals(type) || "Container".equals(type);
     }
 
     private void addNode(String source, String type) {
         if (!ComponentCatalog.isKnownSource(source)) return;
         Node node = new Node(nextId++, source, type);
-        nodes.add(node);
+        Node parent = selected == null ? null
+                : (isContainerType(selected.type) ? selected : selected.parent);
+        if (parent == null) {
+            nodes.add(node);
+        } else {
+            parent.children.add(node);
+            node.parent = parent;
+        }
         selected = node;
         renderCanvas();
+    }
+
+    private void removeNode(Node node) {
+        if (node == null) return;
+        if (node.parent == null) nodes.remove(node);
+        else node.parent.children.remove(node);
+        if (selected == node || isDescendant(node, selected)) {
+            selected = node.parent != null ? node.parent
+                    : (nodes.isEmpty() ? null : nodes.get(nodes.size() - 1));
+        }
+    }
+
+    private boolean isDescendant(Node root, Node candidate) {
+        if (root == null || candidate == null) return false;
+        for (Node child : root.children) {
+            if (child == candidate || isDescendant(child, candidate)) return true;
+        }
+        return false;
     }
 
     private void renderCanvas() {
@@ -262,53 +355,88 @@ public class VisualEditorActivity extends AppCompatActivity {
         }
 
         for (Node node : nodes) {
-            View rendered = ComponentRenderer.render(this, node.source, node.type,
-                    node.text, node.variant, node.treatment, blurTarget);
-            FrameLayout holder = new FrameLayout(this);
-            holder.setPadding(dp(3), dp(3), dp(3), dp(3));
-            holder.setBackground(selected == node
-                    ? shape(0x1a2678d4, 8, 0xff2678d4)
-                    : shape(Color.TRANSPARENT, 8, 0));
-            FrameLayout.LayoutParams childParams =
-                    new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL);
-            setEnabledRecursively(rendered, node.enabled);
-            holder.addView(rendered, childParams);
-            holder.setOnClickListener(v -> {
-                selected = node;
-                renderCanvas();
-            });
-            holder.setOnLongClickListener(v -> {
-                selected = node;
-                showPropertiesSheet();
-                return true;
-            });
-
+            View nodeView = renderNode(node);
             LinearLayout.LayoutParams row = lp(-1, -2);
             row.bottomMargin = dp(8);
             if ("Divider".equals(node.type)) row.height = dp(12);
             if ("Spacer".equals(node.type)) row.height = dp(28);
-            canvas.addView(holder, row);
+            canvas.addView(nodeView, row);
         }
+    }
+
+    private View renderNode(Node node) {
+        View rendered = ComponentRenderer.render(this, node.source, node.type,
+                node.text, node.variant, node.treatment, blurTarget);
+
+        if (isContainerType(node.type) && rendered instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) rendered;
+            for (Node child : node.children) {
+                View childView = renderNode(child);
+                if (group instanceof LinearLayout) {
+                    LinearLayout.LayoutParams childParams;
+                    if ("Row".equals(node.type)) {
+                        childParams = new LinearLayout.LayoutParams(0, -2, 1f);
+                    } else {
+                        childParams = new LinearLayout.LayoutParams(-1, -2);
+                    }
+                    childParams.bottomMargin = "Row".equals(node.type) ? 0 : dp(6);
+                    group.addView(childView, childParams);
+                } else {
+                    FrameLayout.LayoutParams childParams =
+                            new FrameLayout.LayoutParams(-1, -2, Gravity.TOP | Gravity.START);
+                    childParams.leftMargin = dp(6);
+                    childParams.rightMargin = dp(6);
+                    childParams.topMargin = dp(6);
+                    group.addView(childView, childParams);
+                }
+            }
+        }
+
+        FrameLayout holder = new FrameLayout(this);
+        holder.setPadding(dp(3), dp(3), dp(3), dp(3));
+        holder.setContentDescription(node.displayName());
+        holder.setBackground(selected == node
+                ? shape(0x1a2678d4, 8, 0xff2678d4)
+                : shape(Color.TRANSPARENT, 8, 0));
+        setEnabledRecursively(rendered, node.enabled);
+        holder.addView(rendered, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL));
+        View.OnClickListener select = v -> {
+            selected = node;
+            renderCanvas();
+        };
+        View.OnLongClickListener inspect = v -> {
+            selected = node;
+            showPropertiesSheet();
+            return true;
+        };
+        holder.setOnClickListener(select);
+        holder.setOnLongClickListener(inspect);
+        rendered.setOnLongClickListener(inspect);
+        return holder;
     }
 
     private void showComponentsSheet() {
         BottomSheetDialog dialog = new BottomSheetDialog(this);
         LinearLayout panel = column();
-        panel.setBackground(shape(Color.WHITE, 24, 0));
+        panel.setBackground(shape(uiSurface, 24, 0));
         panel.setPadding(dp(18), dp(14), dp(18), dp(12));
 
-        TextView heading = label("Component library", 20, 0xff20242c);
+        TextView heading = label("Component library", 20, uiOnSurface);
         heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         panel.addView(heading, lp(-1, 34));
-        panel.addView(label("Each item keeps its own design source.", 12, 0xff68758a),
-                lp(-1, 24));
+        String addHint = selected != null && isContainerType(selected.type)
+                ? "Adding a component inside " + selected.type + " #" + selected.id
+                : selected != null && selected.parent != null
+                    ? "Adding a sibling inside " + selected.parent.type + " #" + selected.parent.id
+                    : "Each item keeps its own design source.";
+        panel.addView(label(addHint, 12, 0xff68758a), lp(-1, 24));
 
         EditText search = new EditText(this);
         search.setSingleLine(true);
         search.setTextSize(14);
         search.setHint("Search components");
         search.setPadding(dp(12), 0, dp(12), 0);
-        search.setBackground(shape(0xfff2f4f8, 12, 0xffe0e5ed));
+        search.setBackground(shape(uiSurfaceVariant, 12, uiOutline));
         panel.addView(search, lp(-1, 46));
 
         HorizontalScrollView sourceScroll = new HorizontalScrollView(this);
@@ -332,11 +460,11 @@ public class VisualEditorActivity extends AppCompatActivity {
 
         for (String source : ComponentCatalog.BROWSE_FILTERS) {
             TextView chip = label(shortSource(source), 11, source.equals(activeSource[0])
-                    ? Color.WHITE : 0xff39465a);
+                    ? Color.WHITE : uiOnSurface);
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(11), 0, dp(11), 0);
             chip.setBackground(shape(source.equals(activeSource[0])
-                    ? 0xff315f9d : 0xffeef1f6, 18, 0));
+                    ? uiPrimary : uiSurfaceVariant, 18, 0));
             LinearLayout.LayoutParams cp = lp(-2, 32);
             cp.rightMargin = dp(6);
             sourceRow.addView(chip, cp);
@@ -345,8 +473,8 @@ public class VisualEditorActivity extends AppCompatActivity {
                 for (int i = 0; i < sourceRow.getChildCount(); i++) {
                     TextView child = (TextView) sourceRow.getChildAt(i);
                     boolean active = shortSource(source).equals(child.getText().toString());
-                    child.setTextColor(active ? Color.WHITE : 0xff39465a);
-                    child.setBackground(shape(active ? 0xff315f9d : 0xffeef1f6, 18, 0));
+                    child.setTextColor(active ? Color.WHITE : uiOnSurface);
+                    child.setBackground(shape(active ? uiPrimary : uiSurfaceVariant, 18, 0));
                 }
                 refresh[0].run();
             });
@@ -378,7 +506,7 @@ public class VisualEditorActivity extends AppCompatActivity {
         list.removeAllViews();
         List<ComponentCatalog.Entry> entries = ComponentCatalog.getEntries(source, query);
         if (entries.isEmpty()) {
-            TextView empty = label("No matching components", 13, 0xff68758a);
+            TextView empty = label("No matching components", 13, uiOnSurfaceVariant);
             empty.setGravity(Gravity.CENTER);
             list.addView(empty, lp(-1, 84));
             return;
@@ -388,7 +516,7 @@ public class VisualEditorActivity extends AppCompatActivity {
         for (ComponentCatalog.Entry entry : entries) {
             if (!entry.category.equals(lastCategory)) {
                 lastCategory = entry.category;
-                TextView category = label(lastCategory.toUpperCase(), 10, 0xff748096);
+                TextView category = label(lastCategory.toUpperCase(), 10, uiOnSurfaceVariant);
                 category.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
                 category.setPadding(dp(3), dp(10), 0, dp(3));
                 list.addView(category, lp(-1, 28));
@@ -397,13 +525,13 @@ public class VisualEditorActivity extends AppCompatActivity {
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(10), dp(7), dp(10), dp(7));
-            row.setBackground(shape(0xfff7f8fb, 12, 0xffedf0f5));
+            row.setBackground(shape(uiSurfaceVariant, 12, uiOutline));
 
             LinearLayout copy = column();
-            TextView name = label(entry.type, 14, 0xff20242c);
+            TextView name = label(entry.type, 14, uiOnSurface);
             name.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
             copy.addView(name, lp(-1, 24));
-            copy.addView(label(entry.source, 10, 0xff768196), lp(-1, 18));
+            copy.addView(label(entry.source, 10, uiOnSurfaceVariant), lp(-1, 18));
             row.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
 
             if (showElementPreviews && entry.hasPreview) {
@@ -421,7 +549,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                         "Image".equals(entry.type) ? dp(54) : -2, Gravity.CENTER));
                 row.addView(previewWrap, lp(112, 58));
             } else if (entry.hasPreview) {
-                TextView previewMark = label("Preview off", 10, 0xff9aa3b2);
+                TextView previewMark = label("Preview off", 10, uiOnSurfaceVariant);
                 previewMark.setGravity(Gravity.CENTER);
                 row.addView(previewMark, lp(88, 42));
             }
@@ -440,43 +568,54 @@ public class VisualEditorActivity extends AppCompatActivity {
         BottomSheetDialog dialog = new BottomSheetDialog(this);
         LinearLayout panel = column();
         panel.setPadding(dp(18), dp(14), dp(18), dp(14));
-        TextView heading = label("Layers", 20, 0xff20242c);
+        panel.setBackgroundColor(uiSurface);
+        TextView heading = label("Layers", 20, uiOnSurface);
         heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         panel.addView(heading, lp(-1, 40));
 
         if (nodes.isEmpty()) {
-            panel.addView(label("The canvas is empty.", 13, 0xff778397), lp(-1, 56));
+            panel.addView(label("The canvas is empty.", 13, uiOnSurfaceVariant), lp(-1, 56));
         }
         for (int i = nodes.size() - 1; i >= 0; i--) {
-            Node node = nodes.get(i);
-            TextView item = label("#" + node.id + "  " + node.displayName(), 13,
-                    selected == node ? 0xff245f9f : 0xff303846);
-            item.setPadding(dp(12), 0, dp(12), 0);
-            item.setBackground(shape(selected == node ? 0xffe6effc : 0xfff5f6f9, 10, 0));
-            panel.addView(item, lp(-1, 44));
-            item.setOnClickListener(v -> {
-                selected = node;
-                renderCanvas();
-                dialog.dismiss();
-            });
+            addLayerRow(panel, nodes.get(i), 0, dialog);
         }
         dialog.setContentView(panel);
         dialog.show();
         sizeSheet(dialog, 0.68f);
     }
 
+    private void addLayerRow(LinearLayout panel, Node node, int depth, BottomSheetDialog dialog) {
+        StringBuilder indent = new StringBuilder();
+        for (int i = 0; i < Math.min(depth, 4); i++) indent.append("  ");
+        String prefix = depth == 0 ? "" : indent + "↳ ";
+        TextView item = label(prefix + "#" + node.id + "  " + node.displayName(), 13,
+                selected == node ? uiPrimary : uiOnSurface);
+        item.setPadding(dp(12 + depth * 14), 0, dp(12), 0);
+        item.setBackground(shape(selected == node ? uiSurfaceVariant : Color.TRANSPARENT, 10, 0));
+        panel.addView(item, lp(-1, 44));
+        item.setOnClickListener(v -> {
+            selected = node;
+            renderCanvas();
+            dialog.dismiss();
+        });
+        for (int i = node.children.size() - 1; i >= 0; i--) {
+            addLayerRow(panel, node.children.get(i), depth + 1, dialog);
+        }
+    }
+
     private void showPropertiesSheet() {
         BottomSheetDialog dialog = new BottomSheetDialog(this);
         LinearLayout panel = column();
         panel.setPadding(dp(18), dp(14), dp(18), dp(18));
+        panel.setBackgroundColor(uiSurface);
 
-        TextView heading = label("Properties", 20, 0xff20242c);
+        TextView heading = label("Properties", 20, uiOnSurface);
         heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         panel.addView(heading, lp(-1, 36));
 
         if (selected == null) {
             panel.addView(label("Select a component on the canvas or in Layers.", 13,
-                    0xff68758a), lp(-1, 60));
+                    uiOnSurfaceVariant), lp(-1, 60));
             dialog.setContentView(panel);
             dialog.show();
             sizeSheet(dialog, 0.42f);
@@ -485,7 +624,7 @@ public class VisualEditorActivity extends AppCompatActivity {
 
         Node node = selected;
         TextView subheading = label("#" + node.id + "  ·  " + node.source + " / " + node.type,
-                12, 0xff68758a);
+                12, uiOnSurfaceVariant);
         panel.addView(subheading, lp(-1, 28));
 
         android.widget.Switch enabledSwitch = new android.widget.Switch(this);
@@ -494,19 +633,18 @@ public class VisualEditorActivity extends AppCompatActivity {
         panel.addView(enabledSwitch, lp(-1, 48));
 
         if (!"Divider".equals(node.type) && !"Spacer".equals(node.type)
-                && !"Row".equals(node.type) && !"Column".equals(node.type)
-                && !"Container".equals(node.type)) {
-            TextView valueLabel = label("Text / label", 12, 0xff68758a);
+                && !"Row".equals(node.type) && !"Column".equals(node.type)) {
+            TextView valueLabel = label("Text / label", 12, uiOnSurfaceVariant);
             panel.addView(valueLabel, lp(-1, 24));
             EditText value = new EditText(this);
             value.setText(node.text);
             value.setSingleLine(true);
             value.setTextSize(14);
             value.setPadding(dp(12), 0, dp(12), 0);
-            value.setBackground(shape(0xfff3f5f8, 10, 0xffdce2eb));
+            value.setBackground(shape(uiSurfaceVariant, 10, uiOutline));
             panel.addView(value, lp(-1, 46));
 
-            TextView variantLabel = label("Component variant", 12, 0xff68758a);
+            TextView variantLabel = label("Component variant", 12, uiOnSurfaceVariant);
             panel.addView(variantLabel, lp(-1, 28));
             TextView variant = optionButton(node.variant);
             panel.addView(variant, lp(-1, 42));
@@ -520,7 +658,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                         }).show();
             });
 
-            TextView treatmentLabel = label("Treatment · this component only", 12, 0xff68758a);
+            TextView treatmentLabel = label("Treatment · this component only", 12, uiOnSurfaceVariant);
             panel.addView(treatmentLabel, lp(-1, 28));
             TextView treatment = optionButton(node.treatment);
             panel.addView(treatment, lp(-1, 42));
@@ -537,7 +675,7 @@ public class VisualEditorActivity extends AppCompatActivity {
             TextView apply = label("Apply", 14, Color.WHITE);
             apply.setGravity(Gravity.CENTER);
             apply.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            apply.setBackground(shape(0xff315f9d, 12, 0));
+            apply.setBackground(shape(uiPrimary, 12, 0));
             LinearLayout.LayoutParams ap = lp(-1, 46);
             ap.topMargin = dp(12);
             panel.addView(apply, ap);
@@ -556,13 +694,12 @@ public class VisualEditorActivity extends AppCompatActivity {
 
         TextView delete = label("Delete component", 14, 0xffb3261e);
         delete.setGravity(Gravity.CENTER);
-        delete.setBackground(shape(0xfffbe9e7, 12, 0));
+        delete.setBackground(shape(0x22ff0000, 12, 0));
         LinearLayout.LayoutParams deleteParams = lp(-1, 44);
         deleteParams.topMargin = dp(10);
         panel.addView(delete, deleteParams);
         delete.setOnClickListener(v -> {
-            nodes.remove(node);
-            if (selected == node) selected = nodes.isEmpty() ? null : nodes.get(nodes.size() - 1);
+            removeNode(node);
             renderCanvas();
             dialog.dismiss();
         });
@@ -586,7 +723,8 @@ public class VisualEditorActivity extends AppCompatActivity {
     private TextView optionButton(String value) {
         TextView button = label(value + "  ▾", 13, 0xff303846);
         button.setPadding(dp(12), 0, dp(12), 0);
-        button.setBackground(shape(0xfff3f5f8, 10, 0xffdce2eb));
+        button.setBackground(shape(uiSurfaceVariant, 10, uiOutline));
+        button.setTextColor(uiOnSurface);
         return button;
     }
 

@@ -15,11 +15,11 @@ public final class DesignTokens {
     public static final class ColorRoles {
         public final int primary, onPrimary, primaryContainer, onPrimaryContainer;
         public final int secondary, onSecondary, surface, surfaceContainer, surfaceVariant;
-        public final int onSurface, onSurfaceVariant, outline, error;
+        public final int onSurface, onSurfaceVariant, outline, error, success, warning;
         private ColorRoles(int primary, int onPrimary, int primaryContainer,
                 int onPrimaryContainer, int secondary, int onSecondary, int surface,
                 int surfaceContainer, int surfaceVariant, int onSurface,
-                int onSurfaceVariant, int outline, int error) {
+                int onSurfaceVariant, int outline, int error, int success, int warning) {
             this.primary = primary; this.onPrimary = onPrimary;
             this.primaryContainer = primaryContainer; this.onPrimaryContainer = onPrimaryContainer;
             this.secondary = secondary; this.onSecondary = onSecondary;
@@ -32,12 +32,14 @@ public final class DesignTokens {
 
     /** Source-specific spacing tokens. Values are platform-adapted dp. */
     public static final class SpacingScale {
-        public final int[] values;
+        private final int[] values;
         private SpacingScale(int[] values) { this.values = values.clone(); }
         public int get(int index) {
             if (values.length == 0) return 0;
             return values[Math.max(0, Math.min(index, values.length - 1))];
         }
+        public int size() { return values.length; }
+        public int[] toArray() { return values.clone(); }
     }
 
     /** Font stack and type ramp. Android uses its native fallback font. */
@@ -63,12 +65,14 @@ public final class DesignTokens {
     public static final class MotionScale {
         public final int fast, standard, emphasized;
         public final TimeInterpolator standardEasing, entranceEasing, exitEasing;
+        public final float springDampingRatio, springStiffness;
         private MotionScale(int fast, int standard, int emphasized,
                 TimeInterpolator standardEasing, TimeInterpolator entranceEasing,
-                TimeInterpolator exitEasing) {
+                TimeInterpolator exitEasing, float springDampingRatio, float springStiffness) {
             this.fast = fast; this.standard = standard; this.emphasized = emphasized;
             this.standardEasing = standardEasing; this.entranceEasing = entranceEasing;
-            this.exitEasing = exitEasing;
+            this.exitEasing = exitEasing; this.springDampingRatio = springDampingRatio;
+            this.springStiffness = springStiffness;
         }
     }
 
@@ -161,13 +165,14 @@ public final class DesignTokens {
         this.usesGradient = usesGradient;
         this.squareGeometry = squareGeometry;
         this.darkMode = false;
-        this.colors = createColorRoles(accent, onAccent, surface, surfaceAlt,
-                text, secondaryText, outline);
+        this.colors = createColorRoles(source, false, accent, onAccent, surface,
+                surfaceAlt, text, secondaryText, outline);
         this.spacingScale = new SpacingScale(spacingValues(source));
         this.typographyScale = typographyFor(source, bodyTextSize, titleTextSize);
         this.shapeScale = new ShapeScale(radiusSmall, radiusMedium, radiusLarge, 999, cornerStrokeWidth);
         this.motionScale = new MotionScale(durationFast, durationStandard, durationEmphasized,
-                standardMotion, enterMotion, exitMotion);
+                standardMotion, enterMotion, exitMotion,
+                springDampingFor(source), springStiffnessFor(source));
         this.gradientScale = new GradientScale(usesGradient, gradientStart, gradientEnd,
                 "Skeuomorphism".equals(source) ? 90 : 0);
     }
@@ -209,8 +214,8 @@ public final class DesignTokens {
         this.usesGradient = base.usesGradient;
         this.squareGeometry = base.squareGeometry;
         this.darkMode = dark;
-        this.colors = createColorRoles(accent, onAccent, surface, surfaceAlt,
-                text, secondaryText, outline);
+        this.colors = createColorRoles(base.source, dark, accent, onAccent, surface,
+                surfaceAlt, text, secondaryText, outline);
         this.spacingScale = base.spacingScale;
         this.typographyScale = base.typographyScale;
         this.shapeScale = base.shapeScale;
@@ -218,11 +223,147 @@ public final class DesignTokens {
         this.gradientScale = base.gradientScale;
     }
 
-    private static ColorRoles createColorRoles(int primary, int onPrimary, int surface,
-            int surfaceContainer, int onSurface, int onSurfaceVariant, int outline) {
-        return new ColorRoles(primary, onPrimary, surfaceContainer, onSurface,
-                primary, onPrimary, surface, surfaceContainer, surfaceContainer,
-                onSurface, onSurfaceVariant, outline, 0xffba1a1a);
+    private static ColorRoles createColorRoles(String source, boolean dark,
+            int fallbackPrimary, int fallbackOnPrimary, int fallbackSurface,
+            int fallbackSurfaceContainer, int fallbackOnSurface,
+            int fallbackOnSurfaceVariant, int fallbackOutline) {
+        int primary = fallbackPrimary;
+        int onPrimary = fallbackOnPrimary;
+        int primaryContainer = fallbackSurfaceContainer;
+        int onPrimaryContainer = fallbackOnSurface;
+        int secondary = fallbackPrimary;
+        int onSecondary = fallbackOnPrimary;
+        int surface = fallbackSurface;
+        int surfaceContainer = fallbackSurfaceContainer;
+        int surfaceVariant = fallbackSurfaceContainer;
+        int onSurface = fallbackOnSurface;
+        int onSurfaceVariant = fallbackOnSurfaceVariant;
+        int outline = fallbackOutline;
+        int error = 0xffba1a1a;
+        int success = 0xff2e7d32;
+        int warning = 0xffed6c02;
+
+        if ("Material 3".equals(source)) {
+            if (dark) {
+                primary = 0xffd0bcff; onPrimary = 0xff381e72;
+                primaryContainer = 0xff4f378b; onPrimaryContainer = 0xffeaddff;
+                secondary = 0xffccc2dc; onSecondary = 0xff332d41;
+                surface = 0xff141218; surfaceContainer = 0xff211f26;
+                surfaceVariant = 0xff49454f; onSurface = 0xffe6e0e9;
+                onSurfaceVariant = 0xffcac4d0; outline = 0xff938f99;
+                error = 0xfff2b8b5;
+            } else {
+                primary = 0xff6750a4; onPrimary = 0xffffffff;
+                primaryContainer = 0xffeaddff; onPrimaryContainer = 0xff21005d;
+                secondary = 0xff625b71; onSecondary = 0xffffffff;
+                surface = 0xfffffbfe; surfaceContainer = 0xfff3edf7;
+                surfaceVariant = 0xffe7e0ec; onSurface = 0xff1d1b20;
+                onSurfaceVariant = 0xff49454f; outline = 0xff79747e;
+                error = 0xffb3261e;
+            }
+        } else if ("Material 2".equals(source)) {
+            if (dark) {
+                primary = 0xffbb86fc; onPrimary = 0xff000000;
+                primaryContainer = 0xff3700b3; onPrimaryContainer = 0xffeaddff;
+                secondary = 0xff03dac6; onSecondary = 0xff003731;
+                surface = 0xff121212; surfaceContainer = 0xff1e1e1e;
+                surfaceVariant = 0xff2d2d2d; onSurface = 0xffffffff;
+                onSurfaceVariant = 0xffb3b3b3; outline = 0xff555555;
+                error = 0xffcf6679;
+            } else {
+                primary = 0xff6200ee; onPrimary = 0xffffffff;
+                primaryContainer = 0xffede7f6; onPrimaryContainer = 0xff311b92;
+                secondary = 0xff018786; onSecondary = 0xffffffff;
+                surface = 0xffffffff; surfaceContainer = 0xfff1f1f1;
+                surfaceVariant = 0xffeeeeee; onSurface = 0xff212121;
+                onSurfaceVariant = 0xff666666; outline = 0xff757575;
+                error = 0xffb00020;
+            }
+        } else if ("Apple HIG · iOS 18".equals(source)) {
+            if (dark) {
+                primary = 0xff0a84ff; onPrimary = 0xffffffff;
+                primaryContainer = 0xff12365a; onPrimaryContainer = 0xffd5e8ff;
+                secondary = 0xffbf5af2; onSecondary = 0xff2b123d;
+                surface = 0xff000000; surfaceContainer = 0xff1c1c1e;
+                surfaceVariant = 0xff2c2c2e; onSurface = 0xffffffff;
+                onSurfaceVariant = 0xff98989d; outline = 0xff48484a;
+                error = 0xffff453a; success = 0xff30d158; warning = 0xffff9f0a;
+            } else {
+                primary = 0xff007aff; onPrimary = 0xffffffff;
+                primaryContainer = 0xffd6eaff; onPrimaryContainer = 0xff003b73;
+                secondary = 0xff5856d6; onSecondary = 0xffffffff;
+                surface = 0xfff2f2f7; surfaceContainer = 0xffffffff;
+                surfaceVariant = 0xffe5e5ea; onSurface = 0xff1c1c1e;
+                onSurfaceVariant = 0xff636366; outline = 0xffc6c6c8;
+                error = 0xffff3b30; success = 0xff34c759; warning = 0xffff9500;
+            }
+        } else if ("Microsoft Fluent 2".equals(source)) {
+            if (dark) {
+                primary = 0xff479ef5; onPrimary = 0xff001e3b;
+                primaryContainer = 0xff0c3b66; onPrimaryContainer = 0xffcfe4fa;
+                secondary = 0xff8ab4dc; onSecondary = 0xff102b45;
+                surface = 0xff1c1c1c; surfaceContainer = 0xff292929;
+                surfaceVariant = 0xff333333; onSurface = 0xfff5f5f5;
+                onSurfaceVariant = 0xffd1d1d1; outline = 0xff666666;
+            } else {
+                primary = 0xff0f6cbd; onPrimary = 0xffffffff;
+                primaryContainer = 0xffdcecf8; onPrimaryContainer = 0xff0c3b66;
+                secondary = 0xff115ea3; onSecondary = 0xffffffff;
+                surface = 0xfff5f5f5; surfaceContainer = 0xffffffff;
+                surfaceVariant = 0xfff0f0f0; onSurface = 0xff242424;
+                onSurfaceVariant = 0xff616161; outline = 0xffd1d1d1;
+            }
+        } else if ("IBM Carbon".equals(source)) {
+            if (dark) {
+                primary = 0xff78a9ff; onPrimary = 0xff002d9c;
+                primaryContainer = 0xff002d9c; onPrimaryContainer = 0xffd0e2ff;
+                secondary = 0xffa6c8ff; onSecondary = 0xff001d6c;
+                surface = 0xff161616; surfaceContainer = 0xff262626;
+                surfaceVariant = 0xff393939; onSurface = 0xfff4f4f4;
+                onSurfaceVariant = 0xffc6c6c6; outline = 0xff6f6f6f;
+            } else {
+                primary = 0xff0f62fe; onPrimary = 0xffffffff;
+                primaryContainer = 0xffd0e2ff; onPrimaryContainer = 0xff001d6c;
+                secondary = 0xff0043ce; onSecondary = 0xffffffff;
+                surface = 0xfff4f4f4; surfaceContainer = 0xffffffff;
+                surfaceVariant = 0xffe0e0e0; onSurface = 0xff161616;
+                onSurfaceVariant = 0xff525252; outline = 0xff8d8d8d;
+            }
+        } else if ("Ant Design".equals(source)) {
+            if (dark) {
+                primary = 0xff1668dc; onPrimary = 0xffffffff;
+                primaryContainer = 0xff111a2c; onPrimaryContainer = 0xffd2e3ff;
+                secondary = 0xff3c89e8; onSecondary = 0xff001a3a;
+                surface = 0xff141414; surfaceContainer = 0xff1f1f1f;
+                surfaceVariant = 0xff303030; onSurface = 0xfff0f0f0;
+                onSurfaceVariant = 0xffb3b3b3; outline = 0xff424242;
+            } else {
+                primary = 0xff1677ff; onPrimary = 0xffffffff;
+                primaryContainer = 0xffe6f4ff; onPrimaryContainer = 0xff003eb3;
+                secondary = 0xff4096ff; onSecondary = 0xffffffff;
+                surface = 0xffffffff; surfaceContainer = 0xfffafafa;
+                surfaceVariant = 0xfff5f5f5; onSurface = 0xff000000;
+                onSurfaceVariant = 0xff595959; outline = 0xffd9d9d9;
+            }
+        }
+
+        return new ColorRoles(primary, onPrimary, primaryContainer, onPrimaryContainer,
+                secondary, onSecondary, surface, surfaceContainer, surfaceVariant,
+                onSurface, onSurfaceVariant, outline, error, success, warning);
+    }
+
+    private static float springDampingFor(String source) {
+        if ("Apple HIG · iOS 18".equals(source)) return 0.82f;
+        if ("Material 3".equals(source)) return 0.92f;
+        if ("Liquid Glass".equals(source)) return 0.78f;
+        return 1f;
+    }
+
+    private static float springStiffnessFor(String source) {
+        if ("Apple HIG · iOS 18".equals(source)) return 380f;
+        if ("Material 3".equals(source)) return 420f;
+        if ("Liquid Glass".equals(source)) return 340f;
+        return 400f;
     }
 
     private static int[] spacingValues(String source) {

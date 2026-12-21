@@ -41,18 +41,22 @@ public final class ComponentCatalog {
     };
 
     private static final String[] COMMON_COMPONENTS = {
-            "Text", "Button", "Icon Button", "Floating Action Button",
-            "Text Field", "Search Field", "Dropdown",
-            "Switch", "Checkbox", "Radio Button", "Slider",
-            "Tabs", "Card", "List Item", "Chip", "Badge",
-            "Avatar", "Progress", "Divider", "Top App Bar", "Bottom Navigation",
-            "Image"
+            "Text", "Heading", "Icon", "Button", "Icon Button", "Floating Action Button",
+            "Text Field", "Text Area", "Password Field", "Number Input", "Search Field",
+            "Dropdown", "Select", "Combobox",
+            "Switch", "Checkbox", "Radio Button", "Slider", "Stepper",
+            "Segmented Control", "Tabs",
+            "Card", "List Item", "Accordion", "Chip", "Badge", "Avatar",
+            "Progress", "Circular Progress", "Spinner", "Skeleton",
+            "Divider", "Top App Bar", "Bottom App Bar", "Bottom Navigation", "Navigation Rail",
+            "Dialog", "Bottom Sheet", "Alert", "Toast", "Tooltip", "Menu",
+            "Breadcrumb", "Pagination", "Table",
+            "Date Picker", "Time Picker", "Calendar",
+            "Image", "Carousel", "File Upload", "Tree"
     };
 
-    private static final String[] VISUAL_LANGUAGE_COMPONENTS = {
-            "Text", "Button", "Icon Button", "Text Field", "Switch",
-            "Tabs", "Card", "Chip", "Badge", "Top App Bar", "Image"
-    };
+    // Visual languages can wrap the same semantic controls; the treatment is applied per node.
+    private static final String[] VISUAL_LANGUAGE_COMPONENTS = COMMON_COMPONENTS;
 
     private static final String[] LAYOUT_COMPONENTS = {
             "Row", "Column", "Container", "Spacer"
@@ -140,22 +144,46 @@ public final class ComponentCatalog {
             case "Floating Action Button":
                 return "Actions";
             case "Text Field":
+            case "Text Area":
+            case "Password Field":
+            case "Number Input":
             case "Search Field":
             case "Dropdown":
+            case "Select":
+            case "Combobox":
             case "Switch":
             case "Checkbox":
             case "Radio Button":
             case "Slider":
+            case "Stepper":
                 return "Input";
+            case "Segmented Control":
             case "Tabs":
             case "Top App Bar":
+            case "Bottom App Bar":
             case "Bottom Navigation":
+            case "Navigation Rail":
+            case "Breadcrumb":
+            case "Pagination":
                 return "Navigation";
+            case "Circular Progress":
+            case "Spinner":
+            case "Skeleton":
+            case "Dialog":
+            case "Bottom Sheet":
+            case "Alert":
+            case "Toast":
+            case "Tooltip":
+                return "Feedback";
             case "Row":
             case "Column":
             case "Container":
             case "Spacer":
                 return "Layout";
+            case "Table":
+            case "Tree":
+            case "File Upload":
+                return "Data";
             default:
                 return "Content";
         }
@@ -172,26 +200,56 @@ public final class ComponentCatalog {
     public static String defaultText(String type) {
         switch (type) {
             case "Text": return "Your text";
+            case "Heading": return "Section title";
+            case "Icon": return "★";
             case "Button": return "Continue";
             case "Icon Button": return "+";
             case "Floating Action Button": return "+";
             case "Text Field": return "Enter text";
+            case "Text Area": return "Write a message";
+            case "Password Field": return "Password";
+            case "Number Input": return "0";
             case "Search Field": return "Search";
-            case "Dropdown": return "Select an option";
+            case "Dropdown":
+            case "Select":
+            case "Combobox": return "Select an option";
             case "Switch": return "Switch";
             case "Checkbox": return "Checkbox";
             case "Radio Button": return "Option";
             case "Slider": return "Slider";
+            case "Stepper": return "1";
+            case "Segmented Control": return "Day";
             case "Tabs": return "Home";
             case "Card": return "Card title";
             case "List Item": return "List item";
+            case "Accordion": return "More information";
             case "Chip": return "Filter";
             case "Badge": return "New";
             case "Avatar": return "JD";
             case "Progress": return "Progress";
+            case "Circular Progress": return "Loading";
+            case "Spinner": return "Loading";
+            case "Skeleton": return "Loading content";
+            case "Alert": return "Important information";
+            case "Dialog": return "Open dialog";
+            case "Bottom Sheet": return "Open bottom sheet";
+            case "Toast": return "Changes saved";
+            case "Tooltip": return "More information";
+            case "Menu": return "Menu";
+            case "Breadcrumb": return "Home";
+            case "Pagination": return "1";
+            case "Table": return "Table";
+            case "Date Picker": return "Choose date";
+            case "Time Picker": return "Choose time";
+            case "Calendar": return "Open calendar";
+            case "Carousel": return "Featured content";
+            case "File Upload": return "Choose file";
+            case "Tree": return "Root item";
             case "Divider": return "";
             case "Top App Bar": return "Page title";
+            case "Bottom App Bar": return "Actions";
             case "Bottom Navigation": return "Home";
+            case "Navigation Rail": return "Navigation";
             case "Image": return "Image";
             case "Row": return "Row";
             case "Column": return "Column";
@@ -211,10 +269,15 @@ public final class ComponentCatalog {
         } else if ("Text Field".equals(type) || "Search Field".equals(type)
                 || "Dropdown".equals(type)) {
             Collections.addAll(values, "Outlined", "Filled", "Underlined");
-        } else if ("Tabs".equals(type) || "Bottom Navigation".equals(type)) {
+        } else if ("Tabs".equals(type) || "Segmented Control".equals(type)
+                || "Bottom Navigation".equals(type)) {
             Collections.addAll(values, "Pill", "Underline", "Plain");
         } else if ("Chip".equals(type)) {
             Collections.addAll(values, "Assist", "Filter", "Input");
+        } else if ("Alert".equals(type)) {
+            Collections.addAll(values, "Info", "Success", "Warning", "Error");
+        } else if ("Accordion".equals(type)) {
+            Collections.addAll(values, "Collapsed", "Expanded");
         } else if ("List Item".equals(type)) {
             Collections.addAll(values, "One line", "Two lines", "Three lines");
         } else {
