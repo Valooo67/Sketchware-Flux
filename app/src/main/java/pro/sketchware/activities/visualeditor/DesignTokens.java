@@ -26,7 +26,7 @@ public final class DesignTokens {
             this.surface = surface; this.surfaceContainer = surfaceContainer;
             this.surfaceVariant = surfaceVariant; this.onSurface = onSurface;
             this.onSurfaceVariant = onSurfaceVariant; this.outline = outline;
-            this.error = error;
+            this.error = error; this.success = success; this.warning = warning;
         }
     }
 
