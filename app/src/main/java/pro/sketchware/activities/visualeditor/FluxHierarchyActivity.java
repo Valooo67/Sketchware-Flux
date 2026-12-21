@@ -1,12 +1,16 @@
 package pro.sketchware.activities.visualeditor;
 
 import android.content.Intent;
+import android.content.ClipData;
+import android.os.Build;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
@@ -18,6 +22,8 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
+
+import java.util.HashMap;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -71,6 +77,7 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     private TextView selectionSummary;
     private final Set<String> collapsed = new HashSet<>();
     private boolean dirty;
+    private final HashMap<String, Integer> previewIds = new HashMap<>();
 
     private final ActivityResultLauncher<Intent> fileSelector =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -274,6 +281,26 @@ public class FluxHierarchyActivity extends AppCompatActivity {
 
     private void refreshTree() {
         treeContent.removeAllViews();
+        treeContent.setOnDragListener((v, event) -> {
+            switch (event.getAction()) {
+                case android.view.DragEvent.ACTION_DRAG_STARTED:
+                    return true;
+                case android.view.DragEvent.ACTION_DRAG_ENTERED:
+                    treeContent.setBackgroundColor(0xffe2edff);
+                    return true;
+                case android.view.DragEvent.ACTION_DRAG_EXITED:
+                case android.view.DragEvent.ACTION_DRAG_ENDED:
+                    treeContent.setBackgroundColor(Color.TRANSPARENT);
+                    return true;
+                case android.view.DragEvent.ACTION_DROP:
+                    treeContent.setBackgroundColor(Color.TRANSPARENT);
+                    Object payload = event.getLocalState();
+                    if (payload instanceof String) moveBeanToRoot(find((String) payload));
+                    return true;
+                default:
+                    return true;
+            }
+        });
         List<ViewBean> roots = childrenOf(ROOT_ID);
         if (roots.isEmpty()) {
             TextView empty = label("No elements yet\nTap + Add", 12, 0xff667085);
@@ -288,26 +315,109 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         LinearLayout item = row();
         item.setPadding(dp(3 + depth * 11), 0, dp(2), 0);
         item.setBackgroundColor(bean == selected ? 0xffe6f0ff : Color.TRANSPARENT);
-        TextView name = label((isContainer(bean) ? "▾ " : "• ") + displayName(bean), 11,
+
+        TextView name = label(displayName(bean), 11,
                 bean == selected ? 0xff145ca8 : 0xff303b49);
         name.setMaxLines(2);
-        item.addView(name, new LinearLayout.LayoutParams(-1, dp(36)));
+        item.addView(name, new LinearLayout.LayoutParams(0, dp(38), 1));
+
+        TextView expand = label(isContainer(bean)
+                ? (collapsed.contains(bean.id) ? "▸" : "▾") : "·", 15, 0xff667085);
+        expand.setGravity(Gravity.CENTER);
+        item.addView(expand, new LinearLayout.LayoutParams(dp(25), dp(38)));
+        TextView drag = label("⠿", 18, 0xff667085);
+        drag.setGravity(Gravity.CENTER);
+        item.addView(drag, new LinearLayout.LayoutParams(dp(28), dp(38)));
+
         treeContent.addView(item, new LinearLayout.LayoutParams(-1, -2));
         item.setOnClickListener(v -> {
             selected = bean;
             refreshTree();
             refreshInspector();
         });
-        item.setOnLongClickListener(v -> {
+        expand.setOnClickListener(v -> {
             if (isContainer(bean)) {
                 if (!collapsed.add(bean.id)) collapsed.remove(bean.id);
                 refreshTree();
             }
-            return true;
         });
+        drag.setOnLongClickListener(v -> startTreeDrag(item, bean));
+        item.setOnDragListener((v, event) -> {
+            switch (event.getAction()) {
+                case android.view.DragEvent.ACTION_DRAG_STARTED:
+                    return isContainer(bean);
+                case android.view.DragEvent.ACTION_DRAG_ENTERED:
+                    item.setBackgroundColor(0xffd8e9ff);
+                    return true;
+                case android.view.DragEvent.ACTION_DRAG_EXITED:
+                    item.setBackgroundColor(bean == selected ? 0xffe6f0ff : Color.TRANSPARENT);
+                    return true;
+                case android.view.DragEvent.ACTION_DROP:
+                    item.setBackgroundColor(bean == selected ? 0xffe6f0ff : Color.TRANSPARENT);
+                    Object payload = event.getLocalState();
+                    if (payload instanceof String) {
+                        moveBeanToParent(find((String) payload), bean);
+                    }
+                    return true;
+                case android.view.DragEvent.ACTION_DRAG_ENDED:
+                    item.setBackgroundColor(bean == selected ? 0xffe6f0ff : Color.TRANSPARENT);
+                    return true;
+                default:
+                    return true;
+            }
+        });
+
         if (isContainer(bean) && !collapsed.contains(bean.id)) {
             for (ViewBean child : childrenOf(bean.id)) addTreeRows(child, depth + 1);
         }
+    }
+
+    private boolean startTreeDrag(View sourceView, ViewBean bean) {
+        ClipData data = ClipData.newPlainText("flux-view-id", bean.id);
+        View.DragShadowBuilder shadow = new View.DragShadowBuilder(sourceView);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            return sourceView.startDragAndDrop(data, shadow, bean.id, 0);
+        }
+        //noinspection deprecation
+        return sourceView.startDrag(data, shadow, bean.id, 0);
+    }
+
+    private void moveBeanToParent(ViewBean moving, ViewBean parent) {
+        if (moving == null || parent == null || !isContainer(parent)) return;
+        if (moving.id.equals(parent.id) || descendantIds(moving.id).contains(parent.id)) return;
+        String oldParent = moving.parent == null ? ROOT_ID : moving.parent;
+        if (oldParent.equals(parent.id)) {
+            selected = moving;
+            return;
+        }
+        moving.preParent = moving.parent;
+        moving.preParentType = moving.parentType;
+        moving.preIndex = moving.index;
+        moving.parent = parent.id;
+        moving.parentType = parent.type;
+        moving.index = childrenOf(parent.id).size();
+        moving.clearClassInfo();
+        normalizeIndexes(oldParent);
+        selected = moving;
+        saveModel();
+        refreshAll();
+    }
+
+    private void moveBeanToRoot(ViewBean moving) {
+        if (moving == null) return;
+        String oldParent = moving.parent == null ? ROOT_ID : moving.parent;
+        if (ROOT_ID.equals(oldParent)) return;
+        moving.preParent = moving.parent;
+        moving.preParentType = moving.parentType;
+        moving.preIndex = moving.index;
+        moving.parent = ROOT_ID;
+        moving.parentType = rootParentType();
+        moving.index = childrenOf(ROOT_ID).size();
+        moving.clearClassInfo();
+        normalizeIndexes(oldParent);
+        selected = moving;
+        saveModel();
+        refreshAll();
     }
 
     private String displayName(ViewBean bean) {
@@ -474,20 +584,7 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     }
 
     private void moveInto(ViewBean parent) {
-        if (selected == null || parent == null || !isContainer(parent)) return;
-        Set<String> descendants = descendantIds(selected.id);
-        if (descendants.contains(parent.id) || selected.id.equals(parent.id)) return;
-        String oldParent = selected.parent == null ? ROOT_ID : selected.parent;
-        selected.preParent = selected.parent;
-        selected.preParentType = selected.parentType;
-        selected.preIndex = selected.index;
-        selected.parent = parent.id;
-        selected.parentType = parent.type;
-        selected.index = childrenOf(parent.id).size();
-        normalizeIndexes(oldParent);
-        selected.clearClassInfo();
-        saveModel();
-        refreshAll();
+        moveBeanToParent(selected, parent);
     }
 
     private void outdentSelected() {
@@ -603,6 +700,7 @@ public class FluxHierarchyActivity extends AppCompatActivity {
 
     private void renderPreview() {
         previewContent.removeAllViews();
+        previewIds.clear();
         List<ViewBean> roots = childrenOf(ROOT_ID);
         if (roots.isEmpty()) {
             previewContent.addView(label("Your layout is empty. Add a component to start.", 12, 0xff667085));
@@ -724,7 +822,43 @@ public class FluxHierarchyActivity extends AppCompatActivity {
                 for (ViewBean child : children) addPreviewChild(group, child);
             }
         }
+        applyPreviewAttributes(bean, view);
+        view.setOnLongClickListener(v -> {
+            selected = bean;
+            refreshTree();
+            refreshInspector();
+            return true;
+        });
         return view;
+    }
+
+    private void applyPreviewAttributes(ViewBean bean, View view) {
+        view.setAlpha(bean.alpha < 0f || bean.alpha > 1f ? 1f : bean.alpha);
+        view.setEnabled(bean.enabled != 0);
+        view.setClickable(bean.clickable != 0);
+        view.setPadding(dp(bean.layout.paddingLeft), dp(bean.layout.paddingTop),
+                dp(bean.layout.paddingRight), dp(bean.layout.paddingBottom));
+        if (bean.layout.backgroundColor != 0 && bean.layout.backgroundColor != 0xffffff) {
+            view.setBackgroundColor(bean.layout.backgroundColor);
+        }
+        int generatedId = View.generateViewId();
+        view.setId(generatedId);
+        previewIds.put(bean.id, generatedId);
+        if (view instanceof TextView) {
+            TextView textView = (TextView) view;
+            if (bean.text.textType == 1) textView.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            else if (bean.text.textType == 2) textView.setTypeface(Typeface.DEFAULT, Typeface.ITALIC);
+            else if (bean.text.textType == 3) textView.setTypeface(Typeface.DEFAULT, Typeface.BOLD_ITALIC);
+            if (bean.type == ViewBean.VIEW_TYPE_WIDGET_EDITTEXT) {
+                textView.setHint(bean.text.hint);
+            }
+        }
+        view.setOnLongClickListener(v -> {
+            selected = bean;
+            refreshTree();
+            refreshInspector();
+            return true;
+        });
     }
 
     private String textValue(ViewBean bean, String fallback) {
@@ -738,11 +872,14 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         int height = previewDimension(child.layout.height);
         ViewGroup.LayoutParams params;
         if (parent instanceof LinearLayout) {
-            params = new LinearLayout.LayoutParams(width, height);
+            params = new LinearLayout.LayoutParams(width, height, child.layout.weight > 0
+                    ? child.layout.weight : 0f);
         } else if (parent instanceof RelativeLayout) {
-            params = new RelativeLayout.LayoutParams(width, height);
+            RelativeLayout.LayoutParams relative = new RelativeLayout.LayoutParams(width, height);
+            applyRelativeRules(relative, child);
+            params = relative;
         } else {
-            params = new FrameLayout.LayoutParams(width, height);
+            params = new FrameLayout.LayoutParams(width, height, child.layout.layoutGravity);
         }
         if (params instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
@@ -752,11 +889,45 @@ public class FluxHierarchyActivity extends AppCompatActivity {
             margins.bottomMargin = dp(child.layout.marginBottom);
         }
         try {
+            if (parent instanceof LinearLayout && child.layout.layoutGravity != 0) {
+                ((LinearLayout.LayoutParams) params).gravity = child.layout.layoutGravity;
+            }
             parent.addView(rendered, params);
         } catch (RuntimeException ignored) {
             parent.addView(label(displayName(child), 11, 0xff283344),
                     new ViewGroup.LayoutParams(-1, -2));
         }
+    }
+
+    private void applyRelativeRules(RelativeLayout.LayoutParams params, ViewBean child) {
+        if (child.parentAttributes == null) return;
+        addRelativeRule(params, child, "android:layout_below", RelativeLayout.BELOW);
+        addRelativeRule(params, child, "android:layout_above", RelativeLayout.ABOVE);
+        addRelativeRule(params, child, "android:layout_toLeftOf", RelativeLayout.LEFT_OF);
+        addRelativeRule(params, child, "android:layout_toRightOf", RelativeLayout.RIGHT_OF);
+        addRelativeRule(params, child, "android:layout_alignStart", RelativeLayout.ALIGN_START);
+        addRelativeRule(params, child, "android:layout_alignEnd", RelativeLayout.ALIGN_END);
+        if ("true".equals(child.parentAttributes.get("android:layout_alignParentTop"))) {
+            params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+        }
+        if ("true".equals(child.parentAttributes.get("android:layout_alignParentBottom"))) {
+            params.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+        }
+        if ("true".equals(child.parentAttributes.get("android:layout_alignParentStart"))) {
+            params.addRule(RelativeLayout.ALIGN_PARENT_START);
+        }
+        if ("true".equals(child.parentAttributes.get("android:layout_alignParentEnd"))) {
+            params.addRule(RelativeLayout.ALIGN_PARENT_END);
+        }
+    }
+
+    private void addRelativeRule(RelativeLayout.LayoutParams params, ViewBean child,
+                                 String attribute, int rule) {
+        String reference = child.parentAttributes.get(attribute);
+        if (reference == null) return;
+        String id = reference.substring(reference.lastIndexOf('/') + 1).replace("@+", "").replace("@", "");
+        Integer targetId = previewIds.get(id);
+        if (targetId != null) params.addRule(rule, targetId);
     }
 
     private int previewDimension(int dimension) {
