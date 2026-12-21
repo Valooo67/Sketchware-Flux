@@ -69,6 +69,7 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
     private final Map<Integer, Point> positions = new HashMap<>();
     private SharedPreferences graphPrefs;
     private boolean changed;
+    private String pendingSelectedBlockId;
 
     private final ActivityResultLauncher<Intent> nativeEditorLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> reloadGraph());
@@ -85,6 +86,7 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
             projectFile = state.getParcelable("project_file");
             viewId = state.getString("view_id");
             eventName = state.getString("event_name", "onClick");
+            pendingSelectedBlockId = state.getString("selected_block_id");
         }
         if (projectId == null || projectFile == null || viewId == null) {
             finish();
@@ -254,17 +256,29 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
     }
 
     private void reloadGraph() {
+        String selectedId = selected != null ? selected.id : pendingSelectedBlockId;
         ArrayList<BlockBean> stored = jC.a(projectId).a(javaName(), eventKey());
         blocks = new ArrayList<>();
         if (stored != null) {
             for (BlockBean bean : stored) blocks.add(bean.clone());
         }
-        selected = null;
+        selected = selectedId == null ? null : findBlock(parseId(selectedId));
         selectedCard = null;
         title.setText("Logic Graph  ·  " + viewId);
         eventLabel.setText(eventName + "  •  " + blocks.size() + " nodes");
         renderNodes();
-        refreshInspector();
+        if (selected != null) {
+            selectedCard = nodeViews.get(parseId(selected.id));
+            if (selectedCard != null) {
+                selectNode(selected, selectedCard);
+            } else {
+                selected = null;
+                refreshInspector();
+            }
+        } else {
+            refreshInspector();
+        }
+        pendingSelectedBlockId = null;
     }
 
     private String key(int blockId) {
@@ -654,6 +668,7 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         outState.putParcelable("project_file", projectFile);
         outState.putString("view_id", viewId);
         outState.putString("event_name", eventName);
+        outState.putString("selected_block_id", selected == null ? null : selected.id);
         super.onSaveInstanceState(outState);
     }
 

@@ -86,9 +86,12 @@ public class FluxHierarchyActivity extends AppCompatActivity {
                 if (result.getResultCode() == RESULT_OK && result.getData() != null) {
                     ProjectFileBean chosen = result.getData().getParcelableExtra("project_file");
                     if (chosen != null) {
+                        boolean fileChanged = projectFile == null
+                                || !projectFile.getXmlName().equals(chosen.getXmlName());
                         projectFile = chosen;
                         selected = null;
                         collapsed.clear();
+                        dirty |= fileChanged;
                         refreshAll();
                     }
                 }
@@ -96,24 +99,34 @@ public class FluxHierarchyActivity extends AppCompatActivity {
 
     private final ActivityResultLauncher<Intent> propertiesLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-                if (result.getResultCode() == RESULT_OK) refreshAll();
+                if (result.getResultCode() == RESULT_OK) {
+                    if (selected != null) selected = find(selected.id);
+                    dirty = true;
+                    refreshAll();
+                }
             });
 
     @Override
     public void onCreate(@Nullable Bundle state) {
         super.onCreate(state);
+        String selectedId = null;
         if (state == null) {
             projectId = getIntent().getStringExtra("sc_id");
             projectFile = getIntent().getParcelableExtra("project_file");
         } else {
             projectId = state.getString("sc_id");
             projectFile = state.getParcelable("project_file");
+            selectedId = state.getString("selected_id");
+            dirty = state.getBoolean("dirty", false);
+            ArrayList<String> savedCollapsed = state.getStringArrayList("collapsed_ids");
+            if (savedCollapsed != null) collapsed.addAll(savedCollapsed);
         }
         if (projectId == null || projectId.isEmpty() || projectFile == null) {
             finish();
             return;
         }
         buildScreen();
+        selected = find(selectedId);
         refreshAll();
     }
 
@@ -696,6 +709,9 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     public void onSaveInstanceState(Bundle outState) {
         outState.putString("sc_id", projectId);
         outState.putParcelable("project_file", projectFile);
+        outState.putString("selected_id", selected == null ? null : selected.id);
+        outState.putBoolean("dirty", dirty);
+        outState.putStringArrayList("collapsed_ids", new ArrayList<>(collapsed));
         super.onSaveInstanceState(outState);
     }
 
