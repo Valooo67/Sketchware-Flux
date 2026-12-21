@@ -94,6 +94,11 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
             finish();
             return;
         }
+        if (state == null) {
+            String requestedEvent = getIntent().getStringExtra("event_name");
+            eventName = requestedEvent == null || requestedEvent.isEmpty()
+                    ? firstEventForSelectedView() : requestedEvent;
+        }
         graphPrefs = getSharedPreferences("flux_node_graph_positions", MODE_PRIVATE);
         buildScreen();
         ensureEvent();
@@ -206,18 +211,29 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         return viewId + "_" + eventName;
     }
 
+    private String firstEventForSelectedView() {
+        ArrayList<EventBean> events = jC.a(projectId).g(javaName());
+        if (events != null) {
+            for (EventBean bean : events) {
+                if (viewId.equals(bean.targetId)) return bean.eventName;
+            }
+        }
+        return "onClick";
+    }
+
     private void ensureEvent() {
         ArrayList<EventBean> events = jC.a(projectId).g(javaName());
         boolean exists = false;
+        boolean hasAnyEvent = false;
         if (events != null) {
             for (EventBean bean : events) {
-                if (viewId.equals(bean.targetId) && eventName.equals(bean.eventName)) {
-                    exists = true;
-                    break;
+                if (viewId.equals(bean.targetId)) {
+                    hasAnyEvent = true;
+                    if (eventName.equals(bean.eventName)) exists = true;
                 }
             }
         }
-        if (!exists) {
+        if (!exists && !hasAnyEvent) {
             ViewBean target = null;
             for (ViewBean bean : jC.a(projectId).d(projectFile.getXmlName())) {
                 if (viewId.equals(bean.id)) {

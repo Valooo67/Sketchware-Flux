@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.util.Log;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.EditText;
@@ -38,6 +39,7 @@ import com.besome.sketch.beans.ProjectResourceBean;
 import com.besome.sketch.beans.ViewBean;
 import com.besome.sketch.editor.PropertyActivity;
 import com.besome.sketch.editor.manage.ViewSelectorActivity;
+import com.besome.sketch.editor.view.ViewPane;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -52,6 +54,7 @@ import java.util.List;
 import java.util.Set;
 
 import pro.sketchware.managers.inject.InjectRootLayoutManager;
+import pro.sketchware.R;
 
 import mod.bobur.VectorDrawableLoader;
 
@@ -69,17 +72,16 @@ import a.a.a.wq;
 public class FluxHierarchyActivity extends AppCompatActivity {
     private static final String ROOT_ID = "root";
     private static final String[] ADDABLE_TYPES = {
-            "LinearLayout", "RelativeLayout", "FrameLayout", "ScrollView",
-            "HorizontalScrollView", "RadioGroup",
-            "TextView", "Button", "MaterialButton", "EditText", "TextInputEditText",
-            "AutoCompleteTextView", "MultiAutoCompleteTextView", "ImageView",
-            "CircleImageView", "CheckBox", "RadioButton", "Switch", "MaterialSwitch",
-            "SeekBar", "ProgressBar", "RatingBar", "SearchView", "VideoView", "WebView",
-            "ListView", "GridView", "RecyclerView", "Spinner", "ViewPager",
+            "LinearLayout", "ScrollView", "HorizontalScrollView", "RadioGroup", "RelativeLayout",
             "TabLayout", "BottomNavigationView", "CollapsingToolbarLayout", "CardView",
-            "MaterialCardView", "TextInputLayout", "SwipeRefreshLayout",
-            "WaveSideBar", "PatternLockView", "CodeView", "LottieAnimationView",
-            "OTPView", "AdView", "MapView", "SignInButton", "YoutubePlayerView",
+            "TextInputLayout", "SwipeRefreshLayout",
+            "EditText", "AutoCompleteTextView", "MultiAutoCompleteTextView",
+            "Button", "MaterialButton", "ImageView", "CircleImageView",
+            "CheckBox", "RadioButton", "Switch", "SeekBar", "ProgressBar", "RatingBar",
+            "SearchView", "VideoView", "WebView", "ListView", "GridView",
+            "RecyclerView", "Spinner", "ViewPager",
+            "WaveSideBar", "PatternLockView", "CodeView", "LottieAnimation",
+            "OTPView", "AdView", "MapView", "SignInButton", "YoutubePlayer",
             "AnalogClock", "DigitalClock", "TimePicker", "DatePicker", "CalendarView"
     };
 
@@ -730,6 +732,135 @@ public class FluxHierarchyActivity extends AppCompatActivity {
     }
 
     private void renderPreview() {
+        previewContent.removeAllViews();
+        try {
+            renderNativePreview();
+            return;
+        } catch (RuntimeException previewError) {
+            Log.w("FluxHierarchy", "Native ViewPane preview failed; using safe fallback", previewError);
+        }
+        renderFallbackPreview();
+    }
+
+    /**
+     * Uses Sketchware's own ItemView renderer for an accurate project-backed preview:
+     * themes, actual widget classes, resource images, custom widgets and layout rules.
+     */
+    private void renderNativePreview() {
+        ViewPane pane = new ViewPane(this);
+        pane.initialize(projectId, true);
+        pane.setResourceManager(jC.d(projectId));
+        com.besome.sketch.design.DesignActivity.sc_id = projectId;
+        pane.updateRootLayout(projectId, projectFile.getXmlName());
+
+        ArrayList<ViewBean> projectBeans = new ArrayList<>();
+        HashMap<String, ViewBean> byId = new HashMap<>();
+        for (ViewBean original : views()) {
+            ViewBean copy = original.clone();
+            if (copy.parent == null || copy.parent.isEmpty()) copy.parent = ROOT_ID;
+            projectBeans.add(copy);
+            byId.put(copy.id, copy);
+        }
+
+        final int actualRootType =
+                new InjectRootLayoutManager(projectId).toBean(projectFile.getXmlName()).type;
+        for (ViewBean bean : projectBeans) {
+            if (!ROOT_ID.equals(bean.parent) && !byId.containsKey(bean.parent)) {
+                bean.parent = ROOT_ID;
+                bean.parentType = actualRootType;
+            }
+        }
+
+        projectBeans.sort((left, right) -> {
+            int depthCompare = Integer.compare(previewDepth(left, byId), previewDepth(right, byId));
+            if (depthCompare != 0) return depthCompare;
+            String leftParent = left.parent == null ? ROOT_ID : left.parent;
+            String rightParent = right.parent == null ? ROOT_ID : right.parent;
+            int parentCompare = leftParent.compareTo(rightParent);
+            if (parentCompare != 0) return parentCompare;
+            return Integer.compare(left.index, right.index);
+        });
+
+        HashMap<String, Integer> nextIndex = new HashMap<>();
+        HashSet<String> added = new HashSet<>();
+        for (ViewBean bean : projectBeans) {
+            String parent = bean.parent == null ? ROOT_ID : bean.parent;
+            if (!ROOT_ID.equals(parent) && !added.contains(parent)) {
+                bean.parent = ROOT_ID;
+                bean.parentType = actualRootType;
+                parent = ROOT_ID;
+            }
+            bean.index = nextIndex.getOrDefault(parent, 0);
+            nextIndex.put(parent, bean.index + 1);
+            View item = pane.createItemView(bean);
+            pane.addViewAndUpdateIndex(item);
+            added.add(bean.id);
+        }
+
+        boolean dialogLayout = projectFile.fileName.endsWith("_dialog_fragment");
+        boolean bottomDialog = projectFile.fileName.endsWith("_bottomdialog_fragment");
+        if (projectBeans.isEmpty()) {
+            TextView empty = label("This layout is empty. Add components from the hierarchy editor.", 12, 0xff667085);
+            empty.setPadding(dp(10), dp(12), dp(10), dp(12));
+            previewContent.addView(empty, new LinearLayout.LayoutParams(-1, -2));
+        }
+
+        if (dialogLayout || bottomDialog) {
+            FrameLayout stage = new FrameLayout(this);
+            stage.setBackgroundColor(0xffbcc4d0);
+            TextView underlying = label("Underlying Activity", 12, 0xff657184);
+            underlying.setGravity(Gravity.CENTER);
+            stage.addView(underlying, new FrameLayout.LayoutParams(-1, -1));
+            View scrim = new View(this);
+            scrim.setBackgroundColor(0x66000000);
+            stage.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
+
+            MaterialCardView dialogSurface = new MaterialCardView(this);
+            dialogSurface.setRadius(dp(22));
+            dialogSurface.setCardElevation(dp(18));
+            dialogSurface.setCardBackgroundColor(Color.WHITE);
+            LinearLayout content = column();
+            content.setPadding(dp(12), dp(12), dp(12), dp(12));
+            if (bottomDialog) {
+                View handle = new View(this);
+                android.graphics.drawable.GradientDrawable pill =
+                        new android.graphics.drawable.GradientDrawable();
+                pill.setColor(0xffc7cbd3);
+                pill.setCornerRadius(dp(8));
+                handle.setBackground(pill);
+                LinearLayout.LayoutParams handleParams =
+                        new LinearLayout.LayoutParams(dp(34), dp(5));
+                handleParams.gravity = Gravity.CENTER_HORIZONTAL;
+                handleParams.bottomMargin = dp(10);
+                content.addView(handle, handleParams);
+            }
+            content.addView(pane, new LinearLayout.LayoutParams(-1, dp(330)));
+            dialogSurface.addView(content, new FrameLayout.LayoutParams(-1, -2));
+            FrameLayout.LayoutParams dialogParams =
+                    new FrameLayout.LayoutParams(-1, -2,
+                            bottomDialog ? Gravity.BOTTOM : Gravity.CENTER);
+            dialogParams.setMargins(dp(18), dp(18), dp(18), dp(18));
+            stage.addView(dialogSurface, dialogParams);
+            previewContent.addView(stage, new LinearLayout.LayoutParams(-1, dp(410)));
+        } else {
+            previewContent.addView(pane, new LinearLayout.LayoutParams(-1, dp(520)));
+        }
+    }
+
+    private int previewDepth(ViewBean bean, HashMap<String, ViewBean> byId) {
+        int depth = 0;
+        String parent = bean.parent;
+        HashSet<String> visited = new HashSet<>();
+        while (parent != null && !ROOT_ID.equals(parent) && visited.add(parent)) {
+            ViewBean parentBean = byId.get(parent);
+            if (parentBean == null) break;
+            depth++;
+            parent = parentBean.parent;
+        }
+        return depth;
+    }
+
+    private void renderFallbackPreview() {
         previewContent.removeAllViews();
         previewIds.clear();
         previewIds.put(ROOT_ID, View.generateViewId());
