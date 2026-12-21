@@ -53,6 +53,7 @@ public class MainDrawer extends NavigationView {
     public MainDrawer(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
         super(wrap(context, attrs, defStyleAttr, DEF_STYLE_RES), attrs, defStyleAttr);
         context = getContext();
+        final Context blurContext = context;
 
         var layoutDirection = context.getResources().getConfiguration().getLayoutDirection();
         Insetter.builder()
@@ -65,7 +66,7 @@ public class MainDrawer extends NavigationView {
         headerView.findViewById(R.id.status_bar_overlapper).setMinimumHeight(UI.getStatusBarHeight(context));
 
         addHeaderView(headerView);
-        post(() -> setupFluxBlur(context));
+        post(() -> setupFluxBlur(blurContext));
         inflateMenu(R.menu.main_drawer_menu);
         setNavigationItemSelectedListener(item -> {
             initializeSocialLinks(item.getItemId());

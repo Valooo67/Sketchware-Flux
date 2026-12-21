@@ -27,7 +27,6 @@ import eightbitlab.com.blurview.BlurTarget;
 import eightbitlab.com.blurview.BlurView;
 import com.matrix.prismal.PrismalSlider;
 import com.matrix.prismal.PrismalTabBar;
-import kotlin.Unit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -82,6 +81,9 @@ public class VisualEditorActivity extends AppCompatActivity {
         getWindow().setNavigationBarColor(Color.rgb(242,245,251));
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         showElementPreviews = getSharedPreferences("flux_visual_editor", MODE_PRIVATE).getBoolean("show_element_previews", true);
+        technology = readEditorChoice("technology", "Android Views", TECHNOLOGIES);
+        designSystem = readEditorChoice("design_system", "Material 3", DESIGN_SYSTEMS);
+        visualEffect = readEditorChoice("visual_effect", "None", VISUAL_EFFECTS);
         buildScreen();
         addNode("Text");
         addNode("Button");
@@ -120,15 +122,18 @@ public class VisualEditorActivity extends AppCompatActivity {
 
         addChoiceRow(root, "Technology", TECHNOLOGIES, technology, value -> {
             technology = value;
+            saveEditorChoice("technology", value);
             refreshPalette();
         });
         addChoiceRow(root, "Design system", DESIGN_SYSTEMS, designSystem, value -> {
             designSystem = value;
+            saveEditorChoice("design_system", value);
             refreshPalette();
             renderPreview();
         });
         addChoiceRow(root, "Visual effect", VISUAL_EFFECTS, visualEffect, value -> {
             visualEffect = value;
+            saveEditorChoice("visual_effect", value);
             refreshPalette();
             renderPreview();
         });
@@ -155,6 +160,16 @@ public class VisualEditorActivity extends AppCompatActivity {
         selectionTitle=label("Nothing selected",11,0xff526575); side.addView(selectionTitle,lp(-1,30));
         inspector=column(); side.addView(inspector,lp(-1,-2));
         refreshPalette(); refreshTree(); refreshInspector(); renderPreview();
+    }
+
+    private String readEditorChoice(String key, String fallback, String[] supported) {
+        String value = getSharedPreferences("flux_visual_editor", MODE_PRIVATE).getString(key, fallback);
+        for (String option : supported) if (option.equals(value)) return value;
+        return fallback;
+    }
+
+    private void saveEditorChoice(String key, String value) {
+        getSharedPreferences("flux_visual_editor", MODE_PRIVATE).edit().putString(key, value).apply();
     }
 
     private interface ChoiceListener { void onChoice(String value); }
@@ -452,7 +467,16 @@ public class VisualEditorActivity extends AppCompatActivity {
                 tabs.addTab(null, "Home"); tabs.addTab(null, "Design"); tabs.addTab(null, "Code");
                 tabs.setSelectedTab(1, false); sample = tabs;
             } else {
-                sample = new LinearLayout(this);
+                LinearLayout tabs = new LinearLayout(this);
+                tabs.setOrientation(LinearLayout.HORIZONTAL);
+                tabs.setGravity(Gravity.CENTER);
+                tabs.setBackground(shape(0xffe6ebf2, 10, 0xffd5dce6));
+                for (String name : new String[]{"Home", "Design", "Code"}) {
+                    TextView tab = label(name, 10, 0xff334155);
+                    tab.setGravity(Gravity.CENTER);
+                    tabs.addView(tab, new LinearLayout.LayoutParams(0, dp(32), 1));
+                }
+                sample = tabs;
             }
         } else if (component.equals("Checkbox")) {
             CheckBox check = new CheckBox(this); check.setText("Checkbox"); check.setTextSize(11); check.setChecked(true); sample = check;
@@ -548,7 +572,12 @@ public class VisualEditorActivity extends AppCompatActivity {
     }
     private void renderPreview() {
         previewContent.removeAllViews();
-        previewContent.setBackground(isIOS18() ? iosSurface(0xfff2f2f7, 18) : null);
+        if ("Frosted Glass".equals(visualEffect)) {
+            previewContent.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[]{0xfff5f8ff, 0xffdce9fb, 0xfff4e5f4}));
+        } else {
+            previewContent.setBackground(isIOS18() ? iosSurface(0xfff2f2f7, 18) : null);
+        }
         for(Node n:nodes) {
             View element;
             if (isIOS18() && n.type.equals("Button")) {
@@ -612,7 +641,8 @@ public class VisualEditorActivity extends AppCompatActivity {
                     b.setAllCaps(false);
                     element=b;
                 }
-                b.setOnClickListener(v->Toast.makeText(this,"Preview button clicked",Toast.LENGTH_SHORT).show());
+                element.setOnClickListener(v -> Toast.makeText(this,
+                        "Preview button clicked", Toast.LENGTH_SHORT).show());
             } else if(n.type.equals("Text field")) {
                 android.widget.EditText e=new android.widget.EditText(this); e.setHint(n.text); e.setSingleLine(true);
                 element = "Liquid Glass".equals(visualEffect) ? createLiquidGlassSurface(e, 12) : e;
