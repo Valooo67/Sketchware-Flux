@@ -21,6 +21,10 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.card.MaterialCardView;
 import com.matrix.prismal.PrismalSwitch;
+import com.matrix.prismal.PrismalButton;
+import com.matrix.prismal.PrismalFrameLayout;
+import eightbitlab.com.blurview.BlurTarget;
+import eightbitlab.com.blurview.BlurView;
 import com.matrix.prismal.PrismalSlider;
 import com.matrix.prismal.PrismalTabBar;
 import kotlin.Unit;
@@ -47,6 +51,7 @@ public class VisualEditorActivity extends AppCompatActivity {
     };
     private final List<Node> nodes = new ArrayList<>();
     private LinearLayout previewContent;
+    private BlurTarget previewBlurTarget;
     private LinearLayout palette;
     private LinearLayout inspector;
     private LinearLayout tree;
@@ -98,7 +103,12 @@ public class VisualEditorActivity extends AppCompatActivity {
     }
     private LinearLayout.LayoutParams lp(int w, int h) { return new LinearLayout.LayoutParams(w < 0 ? w : dp(w), h < 0 ? h : dp(h)); }
     private void buildScreen() {
-        LinearLayout root = column(); root.setBackgroundColor(Color.rgb(242,245,251)); setContentView(root);
+        LinearLayout root = column();
+        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xffedf3fb, 0xffdce8f8, 0xfff4e8f4}));
+        previewBlurTarget = new BlurTarget(this);
+        previewBlurTarget.addView(root, new android.view.ViewGroup.LayoutParams(-1, -1));
+        setContentView(previewBlurTarget);
         LinearLayout top = new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL); top.setPadding(dp(12),0,dp(12),0);
         TextView back = label("‹",32,0xff273746); top.addView(back,lp(40,52)); back.setOnClickListener(v->finish());
         TextView title = label("Flux Visual Editor",19,0xff17212b); title.setTypeface(null,Typeface.BOLD); top.addView(title,new LinearLayout.LayoutParams(0,dp(52),1));
@@ -193,6 +203,42 @@ public class VisualEditorActivity extends AppCompatActivity {
 
     private GradientDrawable iosSurface(int color, int radius) {
         return shape(color, radius, 0x1f8b96a8);
+    }
+
+    private View createFrostedSurface(View content, int radius) {
+        android.widget.FrameLayout surface = new android.widget.FrameLayout(this);
+        GradientDrawable outline = shape(0x66ffffff, radius, 0x6695a8c4);
+        surface.setBackground(outline);
+        surface.setClipToOutline(true);
+        BlurView blur = new BlurView(this);
+        blur.setOverlayColor(0x55f8fbff);
+        blur.setBackgroundColor(Color.TRANSPARENT);
+        blur.setupWith(previewBlurTarget).setBlurRadius(18f);
+        surface.addView(blur, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        android.widget.FrameLayout.LayoutParams childParams =
+                new android.widget.FrameLayout.LayoutParams(-1, -1);
+        surface.addView(content, childParams);
+        surface.setElevation(dp(2));
+        return surface;
+    }
+
+    private View createLiquidGlassSurface(View content, int radius) {
+        PrismalFrameLayout glass = new PrismalFrameLayout(this);
+        glass.setCornerRadius(dp(radius));
+        glass.setBlurRadius(3f);
+        glass.addView(content, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        return glass;
+    }
+
+    private View createLiquidGlassButton(String text) {
+        PrismalButton glass = new PrismalButton(this);
+        glass.setCornerRadius(dp(14));
+        glass.setBlurRadius(3f);
+        TextView label = label(text, 14, Color.WHITE);
+        label.setGravity(Gravity.CENTER);
+        label.setTypeface(null, Typeface.BOLD);
+        glass.addView(label, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        return glass;
     }
 
     private View createIOSSwitch(boolean checked) {
@@ -340,6 +386,7 @@ public class VisualEditorActivity extends AppCompatActivity {
             TextView t = label("Sample text", 12, 0xff243746);
             t.setPadding(dp(7), dp(5), dp(7), dp(5)); sample = t;
         } else if (component.equals("Button")) {
+            if ("Liquid Glass".equals(visualEffect)) return createLiquidGlassButton("Button");
             com.google.android.material.button.MaterialButton b = new com.google.android.material.button.MaterialButton(this);
             b.setText("Button"); b.setTextSize(10); b.setMinHeight(dp(34)); b.setInsetTop(0); b.setInsetBottom(0); sample = b;
         } else if (component.equals("Text field")) {
@@ -358,13 +405,25 @@ public class VisualEditorActivity extends AppCompatActivity {
             TextView text = label("Card content", 11, 0xff334155); text.setPadding(dp(9), dp(5), dp(9), dp(5));
             card.addView(text); sample = card;
         } else if (component.equals("Switch")) {
-            PrismalSwitch toggle = new PrismalSwitch(this); toggle.setOn(true, false); sample = toggle;
+            if ("Liquid Glass".equals(visualEffect)) {
+                PrismalSwitch toggle = new PrismalSwitch(this); toggle.setOn(true, false); sample = toggle;
+            } else {
+                android.widget.Switch toggle = new android.widget.Switch(this); toggle.setChecked(true); sample = toggle;
+            }
         } else if (component.equals("Slider")) {
-            PrismalSlider slider = new PrismalSlider(this); slider.setMaxValue(100f); slider.setValue(62f); sample = slider;
+            if ("Liquid Glass".equals(visualEffect)) {
+                PrismalSlider slider = new PrismalSlider(this); slider.setMaxValue(100f); slider.setValue(62f); sample = slider;
+            } else {
+                android.widget.SeekBar slider = new android.widget.SeekBar(this); slider.setMax(100); slider.setProgress(62); sample = slider;
+            }
         } else if (component.equals("Tabs")) {
-            PrismalTabBar tabs = new PrismalTabBar(this);
-            tabs.addTab(null, "Home"); tabs.addTab(null, "Design"); tabs.addTab(null, "Code");
-            tabs.setSelectedTab(1, false); sample = tabs;
+            if ("Liquid Glass".equals(visualEffect)) {
+                PrismalTabBar tabs = new PrismalTabBar(this);
+                tabs.addTab(null, "Home"); tabs.addTab(null, "Design"); tabs.addTab(null, "Code");
+                tabs.setSelectedTab(1, false); sample = tabs;
+            } else {
+                sample = new LinearLayout(this);
+            }
         } else if (component.equals("Checkbox")) {
             CheckBox check = new CheckBox(this); check.setText("Checkbox"); check.setTextSize(11); check.setChecked(true); sample = check;
         } else {
@@ -382,6 +441,14 @@ public class VisualEditorActivity extends AppCompatActivity {
                 }
                 return true;
             });
+        }
+        if ("Liquid Glass".equals(visualEffect)
+                && !(sample instanceof PrismalSwitch) && !(sample instanceof PrismalSlider)
+                && !(sample instanceof PrismalTabBar)) {
+            return createLiquidGlassSurface(sample, 12);
+        }
+        if ("Frosted Glass".equals(visualEffect)) {
+            return createFrostedSurface(sample, 12);
         }
         return sample;
     }
@@ -487,10 +554,15 @@ public class VisualEditorActivity extends AppCompatActivity {
             } else if (isIOS18() && n.type.equals("Text")) {
                 element = label(n.text, 16, 0xff1c1c1e);
             } else if(n.type.equals("Button")) {
-                Button b=new Button(this); b.setText(n.text); b.setAllCaps(false); element=b;
+                if ("Liquid Glass".equals(visualEffect)) {
+                    element = createLiquidGlassButton(n.text);
+                } else {
+                    Button b=new Button(this); b.setText(n.text); b.setAllCaps(false); element=b;
+                }
                 b.setOnClickListener(v->Toast.makeText(this,"Preview button clicked",Toast.LENGTH_SHORT).show());
             } else if(n.type.equals("Text field")) {
-                android.widget.EditText e=new android.widget.EditText(this); e.setHint(n.text); e.setSingleLine(true); element=e;
+                android.widget.EditText e=new android.widget.EditText(this); e.setHint(n.text); e.setSingleLine(true);
+                element = "Liquid Glass".equals(visualEffect) ? createLiquidGlassSurface(e, 12) : e;
             } else if(n.type.equals("Switch")) {
                 if ("Liquid Glass".equals(visualEffect)) {
                     PrismalSwitch s = new PrismalSwitch(this); s.setOn(false, false); element=s;
@@ -522,8 +594,22 @@ public class VisualEditorActivity extends AppCompatActivity {
                 TextView t=label(n.text, n.type.equals("Text")?16:13, isIOS18()?0xff1c1c1e:0xff243746);
                 t.setPadding(dp(8),dp(8),dp(8),dp(8)); element=t;
             }
+            if ("Frosted Glass".equals(visualEffect)
+                    && !(element instanceof BlurView) && !(element instanceof PrismalFrameLayout)
+                    && !(element instanceof PrismalButton) && !(element instanceof PrismalSwitch)
+                    && !(element instanceof PrismalSlider) && !(element instanceof PrismalTabBar)) {
+                element = createFrostedSurface(element, 14);
+            } else if ("Liquid Glass".equals(visualEffect)
+                    && !(element instanceof PrismalFrameLayout) && !(element instanceof PrismalButton)
+                    && !(element instanceof PrismalSwitch) && !(element instanceof PrismalSlider)
+                    && !(element instanceof PrismalTabBar) && !isIOS18()) {
+                element = createLiquidGlassSurface(element, 14);
+            }
             element.setOnLongClickListener(v->{selected=n;refreshTree();refreshInspector();return true;});
-            if (!isIOS18()) element.setBackground(selected==n?shape(0xffedf6ff,10,0xff2583c5):null);
+            if (!isIOS18() && !"Frosted Glass".equals(visualEffect)
+                    && !"Liquid Glass".equals(visualEffect)) {
+                element.setBackground(selected==n?shape(0xffedf6ff,10,0xff2583c5):null);
+            }
             LinearLayout.LayoutParams p=lp(-1,-2); p.bottomMargin=dp(8); previewContent.addView(element,p);
         }
         if(nodes.isEmpty()) { TextView empty=label("Add components from the left palette",13,0xff718096); previewContent.addView(empty); }
