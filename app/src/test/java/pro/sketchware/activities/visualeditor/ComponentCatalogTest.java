@@ -63,6 +63,14 @@ public class ComponentCatalogTest {
         assertEquals("Clickable", ComponentCatalog.getVariants("IBM Carbon", "Card").get(1));
     }
 
+    @Test
+    public void chipVariantsFollowTheSelectedDesignSystem() {
+        assertEquals("Choice", ComponentCatalog.getVariants("Apple HIG · iOS 18", "Chip").get(1));
+        assertEquals("Suggestion", ComponentCatalog.getVariants("Microsoft Fluent 2", "Chip").get(2));
+        assertEquals("Tag", ComponentCatalog.getVariants("IBM Carbon", "Chip").get(2));
+        assertEquals("Closable", ComponentCatalog.getVariants("Ant Design", "Chip").get(2));
+    }
+
     private static boolean contains(String[] values, String expected) {
         for (String value : values) if (expected.equals(value)) return true;
         return false;

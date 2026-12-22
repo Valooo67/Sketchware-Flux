@@ -313,11 +313,42 @@ public final class ComponentRenderer {
             return row;
         }
         if ("Chip".equals(type)) {
-            TextView chip = text(c, t, value, 13, t.colors.onSurface);
+            boolean carbonTag = "Tag".equals(variant);
+            boolean removable = "Input".equals(variant) || "Closable".equals(variant);
+            boolean selectable = "Filter".equals(variant) || "Choice".equals(variant)
+                    || "Selection".equals(variant) || "Checkable".equals(variant)
+                    || "Action".equals(variant);
+            float radius = carbonTag ? t.shapeScale.small : t.shapeScale.full;
+            TextView chip = text(c, t, removable ? value + "  ×"
+                    : ("Checkable".equals(variant) ? value + "  ✓" : value),
+                    13, t.colors.onSurface);
             chip.setGravity(Gravity.CENTER);
-            chip.setPadding(dp(c, 14), 0, dp(c, 14), 0);
+            chip.setPadding(dp(c, carbonTag ? 10 : 14), 0, dp(c, carbonTag ? 10 : 14), 0);
             chip.setMinHeight(dp(c, 32));
-            chip.setBackground(ripple(c, rounded(c,t.colors.surfaceVariant, t.shapeScale.large, t.colors.outline, t.shapeScale.stroke), 0x22000000));
+            chip.setFocusable(true);
+            chip.setClickable(true);
+            chip.setTag(false);
+            int neutralFill = "Default".equals(variant) || "Suggestion".equals(variant)
+                    || "Assist".equals(variant) || "Tag".equals(variant)
+                    ? t.colors.surface : t.colors.surfaceVariant;
+            int neutralStroke = "Plain".equals(variant) ? 0 : t.colors.outline;
+            int selectedFill = t.colors.primaryContainer;
+            int selectedText = t.colors.onPrimaryContainer;
+            chip.setBackground(ripple(c, rounded(c, neutralFill, (int) radius,
+                    neutralStroke, t.shapeScale.stroke), 0x22000000));
+            chip.setOnClickListener(v -> {
+                if (removable) {
+                    chip.setVisibility(View.GONE);
+                    return;
+                }
+                if (!selectable) return;
+                boolean selected = !Boolean.TRUE.equals(chip.getTag());
+                chip.setTag(selected);
+                chip.setTextColor(selected ? selectedText : t.colors.onSurface);
+                chip.setBackground(ripple(c, rounded(c,
+                        selected ? selectedFill : neutralFill, (int) radius,
+                        selected ? 0 : neutralStroke, t.shapeScale.stroke), 0x22000000));
+            });
             return chip;
         }
         if ("Badge".equals(type)) {
@@ -922,6 +953,8 @@ public final class ComponentRenderer {
     }
 
     private static void addPressMotion(View view, DesignTokens t) {
+        view.setClickable(true);
+        view.setFocusable(true);
         view.setOnTouchListener((v, event) -> {
             if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
                 v.animate().scaleX(0.97f).scaleY(0.97f).alpha(0.92f)

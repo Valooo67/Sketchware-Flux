@@ -292,7 +292,19 @@ public final class ComponentCatalog {
                 Collections.addAll(values, "Pill", "Underline", "Plain");
             }
         } else if ("Chip".equals(type)) {
-            Collections.addAll(values, "Assist", "Filter", "Input");
+            if ("Apple HIG · iOS 18".equals(source)) {
+                Collections.addAll(values, "Filter", "Choice", "Input");
+            } else if ("Microsoft Fluent 2".equals(source)) {
+                Collections.addAll(values, "Choice", "Filter", "Suggestion");
+            } else if ("IBM Carbon".equals(source)) {
+                Collections.addAll(values, "Filter", "Selection", "Tag");
+            } else if ("Ant Design".equals(source)) {
+                Collections.addAll(values, "Default", "Checkable", "Closable");
+            } else if ("Material 2".equals(source)) {
+                Collections.addAll(values, "Action", "Filter", "Input");
+            } else {
+                Collections.addAll(values, "Assist", "Filter", "Input");
+            }
         } else if ("Alert".equals(type)) {
             Collections.addAll(values, "Info", "Success", "Warning", "Error");
         } else if ("Accordion".equals(type)) {

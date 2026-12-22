@@ -33,6 +33,7 @@ import pro.sketchware.utility.theme.ThemeManager;
 import eightbitlab.com.blurview.BlurTarget;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -359,6 +360,57 @@ public class VisualEditorActivity extends AppCompatActivity {
         renderCanvas();
     }
 
+    private List<Node> siblingsOf(Node node) {
+        return node.parent == null ? nodes : node.parent.children;
+    }
+
+    private void moveNode(Node node, int direction) {
+        List<Node> siblings = siblingsOf(node);
+        int current = siblings.indexOf(node);
+        int target = current + direction;
+        if (current < 0 || target < 0 || target >= siblings.size()) return;
+        Collections.swap(siblings, current, target);
+        selected = node;
+        saveDocument();
+        renderCanvas();
+    }
+
+    private Node copySubtree(Node original, Node parent) {
+        Node copy = new Node(nextId++, original.source, original.type);
+        copy.parent = parent;
+        copy.text = original.text;
+        copy.variant = original.variant;
+        copy.treatment = original.treatment;
+        copy.enabled = original.enabled;
+        copy.fontSizeSp = original.fontSizeSp;
+        copy.textColor = original.textColor;
+        copy.paddingDp = original.paddingDp;
+        copy.minimumHeightDp = original.minimumHeightDp;
+        copy.widthMode = original.widthMode;
+        copy.cornerRadiusDp = original.cornerRadiusDp;
+        copy.fontWeight = original.fontWeight;
+        copy.textAlignment = original.textAlignment;
+        copy.layoutGapDp = original.layoutGapDp;
+        copy.innerPaddingDp = original.innerPaddingDp;
+        copy.layoutAlignment = original.layoutAlignment;
+        for (Node child : original.children) {
+            copy.children.add(copySubtree(child, copy));
+        }
+        return copy;
+    }
+
+    private void duplicateNode(Node node) {
+        if (node == null) return;
+        List<Node> siblings = siblingsOf(node);
+        int index = siblings.indexOf(node);
+        if (index < 0) return;
+        Node copy = copySubtree(node, node.parent);
+        siblings.add(index + 1, copy);
+        selected = copy;
+        saveDocument();
+        renderCanvas();
+    }
+
     private void removeNode(Node node) {
         if (node == null) return;
         if (node.parent == null) nodes.remove(node);
@@ -465,7 +517,7 @@ public class VisualEditorActivity extends AppCompatActivity {
         holder.setPadding(outerPadding, outerPadding, outerPadding, outerPadding);
         holder.setContentDescription(node.displayName());
         int selectionRadius = node.cornerRadiusDp >= 0 ? node.cornerRadiusDp : 8;
-        holder.setBackground(selected == node
+        holder.setBackground(!testMode && selected == node
                 ? shape(0x1a2678d4, selectionRadius, 0xff2678d4)
                 : shape(Color.TRANSPARENT, selectionRadius, 0));
         setEnabledRecursively(rendered, node.enabled);
@@ -700,6 +752,36 @@ public class VisualEditorActivity extends AppCompatActivity {
         TextView subheading = label("#" + node.id + "  ·  " + node.source + " / " + node.type,
                 12, uiOnSurfaceVariant);
         panel.addView(subheading, lp(-1, 28));
+
+        List<Node> siblings = siblingsOf(node);
+        int nodeIndex = siblings.indexOf(node);
+        LinearLayout ordering = new LinearLayout(this);
+        ordering.setGravity(Gravity.CENTER_VERTICAL);
+        TextView moveUp = inspectorAction("↑  Move up");
+        TextView moveDown = inspectorAction("↓  Move down");
+        TextView duplicate = inspectorAction("Duplicate");
+        moveUp.setEnabled(nodeIndex > 0);
+        moveDown.setEnabled(nodeIndex >= 0 && nodeIndex < siblings.size() - 1);
+        moveUp.setAlpha(moveUp.isEnabled() ? 1f : 0.4f);
+        moveDown.setAlpha(moveDown.isEnabled() ? 1f : 0.4f);
+        for (TextView action : new TextView[] {moveUp, moveDown, duplicate}) {
+            LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(0, dp(40), 1f);
+            actionParams.rightMargin = dp(5);
+            ordering.addView(action, actionParams);
+        }
+        panel.addView(ordering, lp(-1, 44));
+        moveUp.setOnClickListener(v -> {
+            moveNode(node, -1);
+            dialog.dismiss();
+        });
+        moveDown.setOnClickListener(v -> {
+            moveNode(node, 1);
+            dialog.dismiss();
+        });
+        duplicate.setOnClickListener(v -> {
+            duplicateNode(node);
+            dialog.dismiss();
+        });
 
         android.widget.Switch enabledSwitch = new android.widget.Switch(this);
         enabledSwitch.setText("Enabled");
@@ -1355,6 +1437,15 @@ public class VisualEditorActivity extends AppCompatActivity {
                 setEnabledRecursively(group.getChildAt(i), enabled);
             }
         }
+    }
+
+    private TextView inspectorAction(String title) {
+        TextView action = label(title, 11, uiOnSurface);
+        action.setGravity(Gravity.CENTER);
+        action.setBackground(shape(uiSurfaceVariant, 10, uiOutline));
+        action.setClickable(true);
+        action.setFocusable(true);
+        return action;
     }
 
     private TextView optionButton(String value) {
