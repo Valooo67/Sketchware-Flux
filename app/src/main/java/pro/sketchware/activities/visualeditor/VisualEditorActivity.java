@@ -776,7 +776,7 @@ public class VisualEditorActivity extends AppCompatActivity {
         Node node = new Node(value.optInt("id", nextId++), source, type);
         node.parent = parent;
         node.text = value.optString("text", ComponentCatalog.defaultText(type));
-        List<String> variants = ComponentCatalog.getVariants(type);
+        List<String> variants = ComponentCatalog.getVariants(source, type);
         String variant = value.optString("variant", node.variant);
         node.variant = variants.contains(variant) ? variant : node.variant;
         String treatment = value.optString("treatment", "None");
