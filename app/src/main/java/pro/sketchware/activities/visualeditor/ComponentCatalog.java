@@ -17,9 +17,7 @@ public final class ComponentCatalog {
     public static final String[] BROWSE_FILTERS = {
             "All", "Material 2", "Material 3", "Apple HIG · iOS 18",
             "Microsoft Fluent 2", "IBM Carbon", "Ant Design",
-            "Liquid Glass", "Frosted Glass", "Neumorphism",
-            "Skeuomorphism", "Flat Design", "Swiss Style",
-            "Brutalism", "Minimalism", "Layout primitives"
+            "Layout primitives"
     };
 
     public static final String[] SOURCES = {
@@ -29,14 +27,6 @@ public final class ComponentCatalog {
             "Microsoft Fluent 2",
             "IBM Carbon",
             "Ant Design",
-            "Liquid Glass",
-            "Frosted Glass",
-            "Neumorphism",
-            "Skeuomorphism",
-            "Flat Design",
-            "Swiss Style",
-            "Brutalism",
-            "Minimalism",
             "Layout primitives"
     };
 
@@ -54,9 +44,6 @@ public final class ComponentCatalog {
             "Date Picker", "Time Picker", "Calendar",
             "Image", "Carousel", "File Upload", "Tree"
     };
-
-    // Visual languages can wrap the same semantic controls; the treatment is applied per node.
-    private static final String[] VISUAL_LANGUAGE_COMPONENTS = COMMON_COMPONENTS;
 
     private static final String[] LAYOUT_COMPONENTS = {
             "Row", "Column", "Container", "Spacer"
@@ -108,8 +95,6 @@ public final class ComponentCatalog {
         String[] types;
         if ("Layout primitives".equals(source)) {
             types = LAYOUT_COMPONENTS;
-        } else if (isVisualLanguage(source)) {
-            types = VISUAL_LANGUAGE_COMPONENTS;
         } else {
             types = COMMON_COMPONENTS;
         }
@@ -124,17 +109,6 @@ public final class ComponentCatalog {
             }
             target.add(new Entry(source, type, category));
         }
-    }
-
-    private static boolean isVisualLanguage(String source) {
-        return "Liquid Glass".equals(source)
-                || "Frosted Glass".equals(source)
-                || "Neumorphism".equals(source)
-                || "Skeuomorphism".equals(source)
-                || "Flat Design".equals(source)
-                || "Swiss Style".equals(source)
-                || "Brutalism".equals(source)
-                || "Minimalism".equals(source);
     }
 
     public static String categoryFor(String type) {
