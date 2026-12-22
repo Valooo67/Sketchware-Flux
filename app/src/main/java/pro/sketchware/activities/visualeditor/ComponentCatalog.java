@@ -257,7 +257,8 @@ public final class ComponentCatalog {
         } else if ("Card".equals(type)) {
             Collections.addAll(values, "Filled", "Elevated", "Outlined");
         } else if ("Text Field".equals(type) || "Search Field".equals(type)
-                || "Dropdown".equals(type)) {
+                || "Dropdown".equals(type) || "Select".equals(type)
+                || "Combobox".equals(type)) {
             Collections.addAll(values, "Outlined", "Filled", "Underlined");
         } else if ("Tabs".equals(type) || "Segmented Control".equals(type)
                 || "Bottom Navigation".equals(type)) {

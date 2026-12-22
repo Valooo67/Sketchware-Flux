@@ -112,7 +112,9 @@ public final class ComponentRenderer {
             addPressMotion(fab, t);
             return fab;
         }
-        if ("Text Field".equals(type) || "Search Field".equals(type) || "Dropdown".equals(type)) {
+        if ("Text Field".equals(type) || "Search Field".equals(type)
+                || "Dropdown".equals(type) || "Select".equals(type)
+                || "Combobox".equals(type)) {
             LinearLayout field = new LinearLayout(c);
             field.setGravity(Gravity.CENTER_VERTICAL);
             field.setOrientation(LinearLayout.HORIZONTAL);
@@ -127,13 +129,22 @@ public final class ComponentRenderer {
                 field.addView(searchIcon, new LinearLayout.LayoutParams(dp(c, 26), -1));
             }
             EditText input = editText(c, value, t);
-            if ("Dropdown".equals(type)) {
+            if ("Dropdown".equals(type) || "Select".equals(type)
+                    || "Combobox".equals(type)) {
                 input.setFocusable(false);
-                input.setClickable(false);
+                input.setClickable(true);
                 field.addView(input, new LinearLayout.LayoutParams(0, -1, 1));
                 TextView arrow = text(c, t, "⌄", 18, t.colors.onSurfaceVariant);
                 arrow.setGravity(Gravity.CENTER);
                 field.addView(arrow, new LinearLayout.LayoutParams(dp(c, 24), -1));
+                View.OnClickListener openOptions = view -> new MaterialAlertDialogBuilder(c)
+                        .setTitle(value == null || value.isEmpty() ? "Select an option" : value)
+                        .setItems(new String[] {"Option 1", "Option 2", "Option 3"},
+                                (dialog, which) -> input.setText("Option " + (which + 1)))
+                        .show();
+                input.setOnClickListener(openOptions);
+                arrow.setOnClickListener(openOptions);
+                field.setOnClickListener(openOptions);
             } else {
                 input.setOnFocusChangeListener((view, focused) -> {
                     int border = focused ? t.colors.primary : t.colors.outline;
