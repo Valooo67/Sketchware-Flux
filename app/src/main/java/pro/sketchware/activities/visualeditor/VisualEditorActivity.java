@@ -1,6 +1,7 @@
 package pro.sketchware.activities.visualeditor;
 
 import android.graphics.Color;
+import android.net.Uri;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
