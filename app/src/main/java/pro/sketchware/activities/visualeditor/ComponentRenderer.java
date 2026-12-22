@@ -903,16 +903,22 @@ public final class ComponentRenderer {
         int fill = t.colors.primary;
         int label = t.colors.onPrimary;
         int stroke = 0;
-        if ("Outlined".equals(variant)) {
+        if ("Outlined".equals(variant) || "Tertiary".equals(variant)
+                || "Dashed".equals(variant) || "Default".equals(variant)) {
             fill = t.colors.surface;
             label = t.colors.primary;
             stroke = t.colors.primary;
-        } else if ("Text".equals(variant)) {
+        } else if ("Text".equals(variant) || "Plain".equals(variant)
+                || "Subtle".equals(variant) || "Transparent".equals(variant)
+                || "Link".equals(variant) || "Ghost".equals(variant)) {
             fill = Color.TRANSPARENT;
             label = t.colors.primary;
-        } else if ("Tonal".equals(variant)) {
+        } else if ("Tonal".equals(variant) || "Tinted".equals(variant)) {
             fill = t.colors.primaryContainer;
             label = t.colors.onPrimaryContainer;
+        } else if ("Gray".equals(variant) || "Secondary".equals(variant)) {
+            fill = t.colors.surfaceVariant;
+            label = t.colors.onSurface;
         } else if ("Danger".equals(variant)) {
             fill = t.colors.error;
             label = Color.WHITE;

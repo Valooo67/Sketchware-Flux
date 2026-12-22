@@ -79,7 +79,7 @@ public class VisualEditorActivity extends AppCompatActivity {
             this.source = source;
             this.type = type;
             this.text = ComponentCatalog.defaultText(type);
-            List<String> variants = ComponentCatalog.getVariants(type);
+            List<String> variants = ComponentCatalog.getVariants(source, type);
             this.variant = variants.isEmpty() ? "Default" : variants.get(0);
             this.treatment = "None";
         }
@@ -540,7 +540,7 @@ public class VisualEditorActivity extends AppCompatActivity {
             if (showElementPreviews && entry.hasPreview) {
                 View sample = ComponentRenderer.render(this, entry.source, entry.type,
                         ComponentCatalog.defaultText(entry.type),
-                        ComponentCatalog.getVariants(entry.type).get(0), "None", blurTarget);
+                        ComponentCatalog.getVariants(entry.source, entry.type).get(0), "None", blurTarget);
                 sample.setClickable(false);
                 sample.setFocusable(false);
                 FrameLayout previewWrap = new FrameLayout(this);
@@ -636,7 +636,8 @@ public class VisualEditorActivity extends AppCompatActivity {
         panel.addView(enabledSwitch, lp(-1, 48));
 
         if (!"Divider".equals(node.type) && !"Spacer".equals(node.type)
-                && !"Row".equals(node.type) && !"Column".equals(node.type)) {
+                && !"Row".equals(node.type) && !"Column".equals(node.type)
+                && !"Container".equals(node.type)) {
             TextView valueLabel = label("Text / label", 12, uiOnSurfaceVariant);
             panel.addView(valueLabel, lp(-1, 24));
             EditText value = new EditText(this);
@@ -652,7 +653,7 @@ public class VisualEditorActivity extends AppCompatActivity {
             TextView variant = optionButton(node.variant);
             panel.addView(variant, lp(-1, 42));
             variant.setOnClickListener(v -> {
-                List<String> variants = ComponentCatalog.getVariants(node.type);
+                List<String> variants = ComponentCatalog.getVariants(node.source, node.type);
                 new MaterialAlertDialogBuilder(this)
                         .setTitle("Variant")
                         .setItems(variants.toArray(new String[0]), (d, which) -> {

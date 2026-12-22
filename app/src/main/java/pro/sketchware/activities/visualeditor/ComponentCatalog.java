@@ -234,10 +234,26 @@ public final class ComponentCatalog {
     }
 
     public static List<String> getVariants(String type) {
+        return getVariants("Material 3", type);
+    }
+
+    public static List<String> getVariants(String source, String type) {
         List<String> values = new ArrayList<>();
         if ("Button".equals(type) || "Icon Button".equals(type)
                 || "Floating Action Button".equals(type)) {
-            Collections.addAll(values, "Filled", "Tonal", "Outlined", "Text", "Danger");
+            if ("Apple HIG · iOS 18".equals(source)) {
+                Collections.addAll(values, "Filled", "Gray", "Tinted", "Plain");
+            } else if ("Microsoft Fluent 2".equals(source)) {
+                Collections.addAll(values, "Primary", "Secondary", "Subtle", "Transparent");
+            } else if ("IBM Carbon".equals(source)) {
+                Collections.addAll(values, "Primary", "Secondary", "Tertiary", "Ghost", "Danger");
+            } else if ("Ant Design".equals(source)) {
+                Collections.addAll(values, "Primary", "Default", "Dashed", "Text", "Link");
+            } else if ("Material 2".equals(source)) {
+                Collections.addAll(values, "Contained", "Outlined", "Text");
+            } else {
+                Collections.addAll(values, "Filled", "Tonal", "Outlined", "Text", "Elevated");
+            }
         } else if ("Card".equals(type)) {
             Collections.addAll(values, "Filled", "Elevated", "Outlined");
         } else if ("Text Field".equals(type) || "Search Field".equals(type)
