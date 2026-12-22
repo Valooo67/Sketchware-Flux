@@ -296,20 +296,46 @@ public final class ComponentRenderer {
             return card;
         }
         if ("List Item".equals(type)) {
+            boolean oneLine = "One line".equals(variant) || "Single line".equals(variant);
+            boolean threeLines = "Three lines".equals(variant)
+                    || "Meta".equals(variant) || "Actions".equals(variant);
+            boolean selectable = "Selectable".equals(variant);
             LinearLayout row = new LinearLayout(c);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(c, 12), dp(c, 8), dp(c, 12), dp(c, 8));
-            row.setMinimumHeight(dp(c, t.minimumTouchTarget));
+            row.setPadding(dp(c, 12), dp(c, "One line".equals(variant) ? 6 : 8),
+                    dp(c, 12), dp(c, "One line".equals(variant) ? 6 : 8));
+            row.setMinimumHeight(dp(c, oneLine ? Math.max(48, t.minimumTouchTarget)
+                    : Math.max(56, t.minimumTouchTarget)));
             TextView leading = text(c, t, "●", 12, t.colors.primary);
             row.addView(leading, new LinearLayout.LayoutParams(dp(c, 28), -2));
             LinearLayout copy = new LinearLayout(c);
             copy.setOrientation(LinearLayout.VERTICAL);
             copy.addView(text(c, t, value, t.bodyTextSize, t.colors.onSurface));
-            copy.addView(text(c, t, "Supporting text", 12, t.colors.onSurfaceVariant));
+            if (!oneLine) {
+                copy.addView(text(c, t, "Supporting text", 12, t.colors.onSurfaceVariant));
+            }
+            if (threeLines) {
+                copy.addView(text(c, t, "Additional metadata", 11, t.colors.onSurfaceVariant));
+            }
             row.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView trailing = text(c, t, "›", 22, t.colors.onSurfaceVariant);
+            TextView trailing = text(c, t, "Actions".equals(variant) ? "⋯" : "›",
+                    "Actions".equals(variant) ? 20 : 22, t.colors.onSurfaceVariant);
             row.addView(trailing);
+            if (selectable) {
+                row.setClickable(true);
+                row.setFocusable(true);
+                row.setTag(false);
+                row.setOnClickListener(v -> {
+                    boolean selected = !Boolean.TRUE.equals(row.getTag());
+                    row.setTag(selected);
+                    row.setBackground(rounded(c,
+                            selected ? t.colors.primaryContainer : Color.TRANSPARENT,
+                            t.shapeScale.medium, selected ? t.colors.primary : 0,
+                            t.shapeScale.stroke));
+                    leading.setTextColor(selected ? t.colors.primary : t.colors.onSurfaceVariant);
+                });
+            }
             return row;
         }
         if ("Chip".equals(type)) {
@@ -362,9 +388,15 @@ public final class ComponentRenderer {
             TextView avatar = text(c, t, value == null ? "JD" : value, 14, t.colors.onPrimary);
             avatar.setGravity(Gravity.CENTER);
             avatar.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            avatar.setMinWidth(dp(c, 40));
-            avatar.setMinHeight(dp(c, 40));
-            avatar.setBackground(rounded(c,t.colors.primary, 40, 0, 0));
+            int size = "Microsoft Fluent 2".equals(t.source) ? 32 : 40;
+            int radius = "IBM Carbon".equals(t.source) ? 4
+                    : "Microsoft Fluent 2".equals(t.source) ? 8 : size / 2;
+            int fill = "IBM Carbon".equals(t.source)
+                    ? t.colors.primary : t.colors.primary;
+            avatar.setMinWidth(dp(c, size));
+            avatar.setMinHeight(dp(c, size));
+            avatar.setBackground(rounded(c, fill, radius, 0, 0));
+            avatar.setContentDescription("Avatar " + value);
             return avatar;
         }
         if ("Progress".equals(type)) {

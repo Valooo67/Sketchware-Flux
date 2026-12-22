@@ -71,6 +71,13 @@ public class ComponentCatalogTest {
         assertEquals("Closable", ComponentCatalog.getVariants("Ant Design", "Chip").get(2));
     }
 
+    @Test
+    public void listItemVariantsFollowTheSelectedDesignSystem() {
+        assertEquals("Single line", ComponentCatalog.getVariants("Microsoft Fluent 2", "List Item").get(0));
+        assertEquals("Selectable", ComponentCatalog.getVariants("IBM Carbon", "List Item").get(2));
+        assertEquals("Meta", ComponentCatalog.getVariants("Ant Design", "List Item").get(1));
+    }
+
     private static boolean contains(String[] values, String expected) {
         for (String value : values) if (expected.equals(value)) return true;
         return false;

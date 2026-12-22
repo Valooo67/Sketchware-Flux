@@ -310,7 +310,15 @@ public final class ComponentCatalog {
         } else if ("Accordion".equals(type)) {
             Collections.addAll(values, "Collapsed", "Expanded");
         } else if ("List Item".equals(type)) {
-            Collections.addAll(values, "One line", "Two lines", "Three lines");
+            if ("Microsoft Fluent 2".equals(source)) {
+                Collections.addAll(values, "Single line", "Two lines", "Three lines");
+            } else if ("IBM Carbon".equals(source)) {
+                Collections.addAll(values, "One line", "Two lines", "Selectable");
+            } else if ("Ant Design".equals(source)) {
+                Collections.addAll(values, "Default", "Meta", "Actions");
+            } else {
+                Collections.addAll(values, "One line", "Two lines", "Three lines");
+            }
         } else {
             values.add("Default");
         }
