@@ -29,6 +29,9 @@ import eightbitlab.com.blurview.BlurTarget;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /**
  * Mobile-first Visual Editor.
@@ -102,13 +105,8 @@ public class VisualEditorActivity extends AppCompatActivity {
                 : 0);
         showElementPreviews = getSharedPreferences(PREFS, MODE_PRIVATE)
                 .getBoolean("show_element_previews", true);
+        restoreDocument();
         buildScreen();
-
-        // A mixed example demonstrates the intended composition model.
-        addNode("Material 3", "Text");
-        addNode("Apple HIG · iOS 18", "Button");
-        addNode("Microsoft Fluent 2", "Switch");
-        addNode("IBM Carbon", "Text Field");
     }
 
     private int themeColor(int attribute, int fallback) {
@@ -204,8 +202,9 @@ public class VisualEditorActivity extends AppCompatActivity {
             testMode = !testMode;
             preview.setText(testMode ? "Edit" : "Preview");
             if (previewLabel != null) {
-                previewLabel.setText(testMode ? "Interactive preview" : "Canvas · mixed component sources");
+                previewLabel.setText(testMode ? "Interactive preview · tap controls" : "Canvas · mixed component sources");
             }
+            renderCanvas();
         });
         FrameLayout toolbarHost = new FrameLayout(this);
         if (frostedAppearance) {
@@ -322,6 +321,7 @@ public class VisualEditorActivity extends AppCompatActivity {
             node.parent = parent;
         }
         selected = node;
+        saveDocument();
         renderCanvas();
     }
 
@@ -333,6 +333,7 @@ public class VisualEditorActivity extends AppCompatActivity {
             selected = node.parent != null ? node.parent
                     : (nodes.isEmpty() ? null : nodes.get(nodes.size() - 1));
         }
+        saveDocument();
     }
 
     private boolean isDescendant(Node root, Node candidate) {
@@ -409,9 +410,11 @@ public class VisualEditorActivity extends AppCompatActivity {
             showPropertiesSheet();
             return true;
         };
-        holder.setOnClickListener(select);
-        holder.setOnLongClickListener(inspect);
-        rendered.setOnLongClickListener(inspect);
+        if (!testMode) {
+            holder.setOnClickListener(select);
+            holder.setOnLongClickListener(inspect);
+            rendered.setOnLongClickListener(inspect);
+        }
         return holder;
     }
 
@@ -655,6 +658,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                         .setItems(variants.toArray(new String[0]), (d, which) -> {
                             node.variant = variants.get(which);
                             variant.setText(node.variant + "  ▾");
+                            saveDocument();
                         }).show();
             });
 
@@ -669,6 +673,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                         .setItems(options, (d, which) -> {
                             node.treatment = options[which];
                             treatment.setText(node.treatment + "  ▾");
+                            saveDocument();
                         }).show();
             });
 
@@ -682,6 +687,7 @@ public class VisualEditorActivity extends AppCompatActivity {
             apply.setOnClickListener(v -> {
                 node.text = value.getText().toString();
                 node.enabled = enabledSwitch.isChecked();
+                saveDocument();
                 renderCanvas();
                 dialog.dismiss();
             });
@@ -689,6 +695,7 @@ public class VisualEditorActivity extends AppCompatActivity {
 
         enabledSwitch.setOnCheckedChangeListener((button, checked) -> {
             node.enabled = checked;
+            saveDocument();
             renderCanvas();
         });
 
@@ -707,6 +714,91 @@ public class VisualEditorActivity extends AppCompatActivity {
         dialog.setContentView(panel);
         dialog.show();
         sizeSheet(dialog, 0.72f);
+    }
+
+
+    private void saveDocument() {
+        JSONArray roots = new JSONArray();
+        try {
+            for (Node node : nodes) roots.put(serializeNode(node));
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                    .putString("document", roots.toString())
+                    .putInt("next_id", nextId)
+                    .apply();
+        } catch (JSONException ignored) {
+            // Keep the last valid document if serialization fails.
+        }
+    }
+
+    private JSONObject serializeNode(Node node) throws JSONException {
+        JSONObject value = new JSONObject();
+        value.put("id", node.id);
+        value.put("source", node.source);
+        value.put("type", node.type);
+        value.put("text", node.text);
+        value.put("variant", node.variant);
+        value.put("treatment", node.treatment);
+        value.put("enabled", node.enabled);
+        JSONArray children = new JSONArray();
+        for (Node child : node.children) children.put(serializeNode(child));
+        value.put("children", children);
+        return value;
+    }
+
+    private void restoreDocument() {
+        String saved = getSharedPreferences(PREFS, MODE_PRIVATE)
+                .getString("document", null);
+        if (saved == null || saved.isEmpty()) return;
+        try {
+            JSONArray roots = new JSONArray(saved);
+            nodes.clear();
+            int largestId = 0;
+            for (int i = 0; i < roots.length(); i++) {
+                Node node = restoreNode(roots.getJSONObject(i), null);
+                if (node != null) {
+                    nodes.add(node);
+                    largestId = Math.max(largestId, findLargestId(node));
+                }
+            }
+            nextId = Math.max(largestId + 1,
+                    getSharedPreferences(PREFS, MODE_PRIVATE).getInt("next_id", 1));
+        } catch (JSONException ignored) {
+            nodes.clear();
+            nextId = 1;
+        }
+    }
+
+    private Node restoreNode(JSONObject value, Node parent) throws JSONException {
+        String source = value.optString("source", "");
+        String type = value.optString("type", "");
+        if (!ComponentCatalog.isKnownSource(source) || type.isEmpty()) return null;
+        Node node = new Node(value.optInt("id", nextId++), source, type);
+        node.parent = parent;
+        node.text = value.optString("text", ComponentCatalog.defaultText(type));
+        List<String> variants = ComponentCatalog.getVariants(type);
+        String variant = value.optString("variant", node.variant);
+        node.variant = variants.contains(variant) ? variant : node.variant;
+        String treatment = value.optString("treatment", "None");
+        boolean validTreatment = false;
+        for (String candidate : ComponentCatalog.getTreatments()) {
+            if (candidate.equals(treatment)) validTreatment = true;
+        }
+        node.treatment = validTreatment ? treatment : "None";
+        node.enabled = value.optBoolean("enabled", true);
+        JSONArray children = value.optJSONArray("children");
+        if (children != null) {
+            for (int i = 0; i < children.length(); i++) {
+                Node child = restoreNode(children.optJSONObject(i), node);
+                if (child != null) node.children.add(child);
+            }
+        }
+        return node;
+    }
+
+    private int findLargestId(Node node) {
+        int largest = node.id;
+        for (Node child : node.children) largest = Math.max(largest, findLargestId(child));
+        return largest;
     }
 
     private void setEnabledRecursively(View view, boolean enabled) {
