@@ -773,7 +773,10 @@ public class VisualEditorActivity extends AppCompatActivity {
         String source = value.optString("source", "");
         String type = value.optString("type", "");
         if (!ComponentCatalog.isKnownSource(source) || type.isEmpty()) return null;
-        Node node = new Node(value.optInt("id", nextId++), source, type);
+        int savedId = value.optInt("id", -1);
+        if (savedId < 1) savedId = nextId++;
+        else nextId = Math.max(nextId, savedId + 1);
+        Node node = new Node(savedId, source, type);
         node.parent = parent;
         node.text = value.optString("text", ComponentCatalog.defaultText(type));
         List<String> variants = ComponentCatalog.getVariants(source, type);

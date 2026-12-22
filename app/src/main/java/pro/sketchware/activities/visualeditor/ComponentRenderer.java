@@ -54,23 +54,11 @@ public final class ComponentRenderer {
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         DesignTokens tokens = DesignTokens.forSource(source, darkMode);
         View component = createBase(context, tokens, type, value, variant);
-        String sourceTreatment = isTreatmentSource(source) ? source : "None";
-        if (!"None".equals(sourceTreatment)) {
-            component = applyTreatment(context, component, sourceTreatment, blurTarget, tokens);
-        }
-        if (treatment != null && !"None".equals(treatment)
-                && !treatment.equals(sourceTreatment)) {
+        if (treatment != null && !"None".equals(treatment)) {
             DesignTokens treatmentTokens = DesignTokens.forSource(treatment, darkMode);
             component = applyTreatment(context, component, treatment, blurTarget, treatmentTokens);
         }
         return component;
-    }
-
-    private static boolean isTreatmentSource(String source) {
-        return "Liquid Glass".equals(source) || "Frosted Glass".equals(source)
-                || "Neumorphism".equals(source) || "Skeuomorphism".equals(source)
-                || "Flat Design".equals(source) || "Swiss Style".equals(source)
-                || "Brutalism".equals(source) || "Minimalism".equals(source);
     }
 
     private static View createBase(Context c, DesignTokens t, String type,
