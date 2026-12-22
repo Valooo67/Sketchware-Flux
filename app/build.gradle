@@ -94,6 +94,8 @@ configurations.configureEach { configuration ->
 }
 
 dependencies {
+    testImplementation "junit:junit:4.13.2"
+
     implementation "com.github.styropyr0:Prismal:v1.0.9"
     implementation "com.github.Dimezis:BlurView:version-4.0.0"
     implementation fileTree(dir: "libs", include: ["*.jar", "*.aar"])

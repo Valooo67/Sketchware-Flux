@@ -38,7 +38,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
 
       - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+        run: gradle testDebugUnitTest assembleDebug --no-daemon
 
       - name: Upload Debug APK
         if: success()
