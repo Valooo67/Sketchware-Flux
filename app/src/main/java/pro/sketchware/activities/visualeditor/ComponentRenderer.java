@@ -40,6 +40,7 @@ import android.widget.ScrollView;
 import android.widget.PopupMenu;
 
 import com.matrix.prismal.PrismalFrameLayout;
+import com.matrix.prismal.PrismalLiquidGlass;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import eightbitlab.com.blurview.BlurTarget;
@@ -939,14 +940,36 @@ public final class ComponentRenderer {
         if (content == null || treatment == null || "None".equals(treatment)) return content;
         if ("Liquid Glass".equals(treatment)) {
             PrismalFrameLayout glass = new PrismalFrameLayout(c);
+            // Prismal uses its OpenGL shader pipeline for real backdrop refraction,
+            // chromatic dispersion, Fresnel rims and specular highlights.
+            PrismalLiquidGlass.applyBase(glass);
             glass.setCornerRadius(dp(c, tokens.shapeScale.large));
-            glass.setBlurRadius(16f);
-            glass.setBackground(rounded(c, 0x70ffffff, tokens.shapeScale.large,
-                    0x99ffffff, Math.max(1, tokens.shapeScale.stroke)));
-            GradientDrawable specular = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[] {0x66ffffff, 0x22ffffff, 0x00ffffff});
-            specular.setCornerRadius(dp(c, tokens.shapeScale.large));
-            glass.setForeground(specular);
+            glass.setBlurRadius(2.6f);
+            glass.setIOR(1.48f);
+            glass.setNormalStrength(1.2f);
+            glass.setDisplacementScale(1.05f);
+            glass.setBrightness(tokens.darkMode ? 1.02f : 1.08f);
+            glass.setHighlightWidth(0.7f);
+            glass.setRimStrength(1.05f);
+            glass.setSpecular(1.35f, 104f);
+            glass.setCausticIntensity(0.2f);
+            glass.setGlassColor(tokens.darkMode ? 0x26354354 : 0x18ffffff);
+            glass.setLightDirection(-0.5f, -0.8f);
+            glass.setBackgroundColor(Color.TRANSPARENT);
+            glass.addOnLayoutChangeListener((view, left, top, right, bottom,
+                    oldLeft, oldTop, oldRight, oldBottom) -> {
+                int width = right - left;
+                int height = bottom - top;
+                int minDimension = Math.min(width, height);
+                if (width <= 0 || height <= 0 || minDimension <= 0) return;
+                // Keep the curved lens profile proportional on compact controls
+                // and cards; Prismal expects these optical distances in pixels.
+                glass.setThickness(Math.max(dp(c, 1.5f), minDimension * 0.20f));
+                glass.setHeightBlurFactor(Math.max(dp(c, 2f), minDimension * 0.26f));
+                glass.setRefractionInset(minDimension * 0.055f);
+                glass.setEdgeRefractionFalloff(3.5f);
+                glass.updateBackground();
+            });
             glass.addView(content, new FrameLayout.LayoutParams(-1, -2));
             return glass;
         }
