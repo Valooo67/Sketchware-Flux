@@ -79,6 +79,8 @@ public class VisualEditorActivity extends AppCompatActivity {
         int minimumHeightDp = -1;
         int widthMode;
         int cornerRadiusDp = -1;
+        int fontWeight;
+        int textAlignment;
         Node parent;
         final List<Node> children = new ArrayList<>();
 
@@ -395,7 +397,8 @@ public class VisualEditorActivity extends AppCompatActivity {
                     group.addView(childView, childParams);
                 } else {
                     FrameLayout.LayoutParams childParams =
-                            new FrameLayout.LayoutParams(-1, -2, Gravity.TOP | Gravity.START);
+                            new FrameLayout.LayoutParams(child.widthMode == 1 ? -2 : -1,
+                                    -2, Gravity.TOP | Gravity.START);
                     childParams.leftMargin = dp(6);
                     childParams.rightMargin = dp(6);
                     childParams.topMargin = dp(6);
@@ -676,6 +679,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                             node.variant = variants.get(which);
                             variant.setText(node.variant + "  ▾");
                             saveDocument();
+                            renderCanvas();
                         }).show();
             });
 
@@ -695,6 +699,33 @@ public class VisualEditorActivity extends AppCompatActivity {
                 fontSize[0].setBackground(shape(uiSurfaceVariant, 10, uiOutline));
                 panel.addView(fontSize[0], lp(-1, 44));
 
+                panel.addView(label("Font weight", 12, uiOnSurfaceVariant), lp(-1, 22));
+                TextView fontWeightPicker = optionButton(fontWeightName(node.fontWeight));
+                panel.addView(fontWeightPicker, lp(-1, 40));
+                fontWeightPicker.setOnClickListener(v -> {
+                    String[] weights = {"Source default", "Regular", "Medium", "Bold"};
+                    new MaterialAlertDialogBuilder(this).setTitle("Font weight")
+                            .setItems(weights, (d, which) -> {
+                                node.fontWeight = which;
+                                fontWeightPicker.setText(weights[which] + "  ▾");
+                                saveDocument();
+                                renderCanvas();
+                            }).show();
+                });
+
+                panel.addView(label("Text alignment", 12, uiOnSurfaceVariant), lp(-1, 22));
+                TextView alignmentPicker = optionButton(textAlignmentName(node.textAlignment));
+                panel.addView(alignmentPicker, lp(-1, 40));
+                alignmentPicker.setOnClickListener(v -> {
+                    String[] alignments = {"Leading", "Center", "Trailing"};
+                    new MaterialAlertDialogBuilder(this).setTitle("Text alignment")
+                            .setItems(alignments, (d, which) -> {
+                                node.textAlignment = which;
+                                alignmentPicker.setText(alignments[which] + "  ▾");
+                                saveDocument();
+                                renderCanvas();
+                            }).show();
+                });
                 panel.addView(label("Text color", 12, uiOnSurfaceVariant), lp(-1, 22));
                 TextView textColorPicker = optionButton(node.textColor == Color.TRANSPARENT
                         ? "Source default" : "Custom color");
@@ -755,13 +786,14 @@ public class VisualEditorActivity extends AppCompatActivity {
             TextView treatment = optionButton(node.treatment); 
             panel.addView(treatment, lp(-1, 42));
             treatment.setOnClickListener(v -> {
-                String[] options = ComponentCatalog.getTreatments();
+                String[] options = ComponentCatalog.getTreatments(node.type);
                 new MaterialAlertDialogBuilder(this)
                         .setTitle("Component treatment")
                         .setItems(options, (d, which) -> {
                             node.treatment = options[which];
                             treatment.setText(node.treatment + "  ▾");
                             saveDocument();
+                            renderCanvas();
                         }).show();
             });
 
@@ -843,6 +875,8 @@ public class VisualEditorActivity extends AppCompatActivity {
         value.put("minimumHeightDp", node.minimumHeightDp);
         value.put("widthMode", node.widthMode);
         value.put("cornerRadiusDp", node.cornerRadiusDp);
+        value.put("fontWeight", node.fontWeight);
+        value.put("textAlignment", node.textAlignment);
         JSONArray children = new JSONArray();
         for (Node child : node.children) children.put(serializeNode(child));
         value.put("children", children);
@@ -873,8 +907,19 @@ public class VisualEditorActivity extends AppCompatActivity {
     }
 
     private Node restoreNode(JSONObject value, Node parent) throws JSONException {
+        if (value == null) return null;
         String source = value.optString("source", "");
         String type = value.optString("type", "");
+        String legacyTreatment = null;
+        if (!ComponentCatalog.isKnownSource(source)) {
+            for (String candidate : ComponentCatalog.getTreatments()) {
+                if (!"None".equals(candidate) && candidate.equals(source)) {
+                    legacyTreatment = candidate;
+                    source = "Material 3";
+                    break;
+                }
+            }
+        }
         if (!ComponentCatalog.isKnownSource(source) || type.isEmpty()) return null;
         int savedId = value.optInt("id", -1);
         if (savedId < 1) savedId = nextId++;
@@ -886,6 +931,7 @@ public class VisualEditorActivity extends AppCompatActivity {
         String variant = value.optString("variant", node.variant);
         node.variant = variants.contains(variant) ? variant : node.variant;
         String treatment = value.optString("treatment", "None");
+        if ("None".equals(treatment) && legacyTreatment != null) treatment = legacyTreatment;
         boolean validTreatment = false;
         for (String candidate : ComponentCatalog.getTreatments()) {
             if (candidate.equals(treatment)) validTreatment = true;
@@ -898,6 +944,8 @@ public class VisualEditorActivity extends AppCompatActivity {
         node.minimumHeightDp = parseIntInRange(value.optString("minimumHeightDp", "-1"), -1, -1, 600);
         node.widthMode = value.optInt("widthMode", 0) == 1 ? 1 : 0;
         node.cornerRadiusDp = parseIntInRange(value.optString("cornerRadiusDp", "-1"), -1, -1, 64);
+        node.fontWeight = parseIntInRange(value.optString("fontWeight", "0"), 0, 0, 3);
+        node.textAlignment = parseIntInRange(value.optString("textAlignment", "0"), 0, 0, 2);
         JSONArray children = value.optJSONArray("children");
         if (children != null) {
             for (int i = 0; i < children.length(); i++) {
@@ -954,7 +1002,8 @@ public class VisualEditorActivity extends AppCompatActivity {
 
     private void applyNodeOverrides(Node node, View view) {
         if (node.fontSizeSp > 0 || node.textColor != Color.TRANSPARENT) {
-            applyTypographyRecursively(view, node.fontSizeSp, node.textColor);
+            applyTypographyRecursively(view, node.fontSizeSp, node.textColor,
+                    node.fontWeight, node.textAlignment);
         }
         if (node.minimumHeightDp > 0) view.setMinimumHeight(dp(node.minimumHeightDp));
         if (node.cornerRadiusDp >= 0) {
@@ -968,18 +1017,37 @@ public class VisualEditorActivity extends AppCompatActivity {
         }
     }
 
-    private void applyTypographyRecursively(View view, float textSizeSp, int textColor) {
+    private void applyTypographyRecursively(View view, float textSizeSp, int textColor,
+            int fontWeight, int textAlignment) {
         if (view instanceof TextView) {
             TextView text = (TextView) view;
             if (textSizeSp > 0) text.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSizeSp);
             if (textColor != Color.TRANSPARENT) text.setTextColor(textColor);
+            if (fontWeight == 1) text.setTypeface(Typeface.create(text.getTypeface(), Typeface.NORMAL));
+            else if (fontWeight == 2) text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            else if (fontWeight == 3) text.setTypeface(Typeface.create(text.getTypeface(), Typeface.BOLD));
+            if (textAlignment >= 0 && textAlignment <= 2 && textAlignment != 0) {
+                int horizontal = textAlignment == 1 ? Gravity.CENTER_HORIZONTAL : Gravity.END;
+                text.setGravity((text.getGravity() & Gravity.VERTICAL_GRAVITY_MASK) | horizontal);
+            }
         }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
-                applyTypographyRecursively(group.getChildAt(i), textSizeSp, textColor);
+                applyTypographyRecursively(group.getChildAt(i), textSizeSp, textColor,
+                        fontWeight, textAlignment);
             }
         }
+    }
+
+    private String fontWeightName(int value) {
+        String[] names = {"Source default", "Regular", "Medium", "Bold"};
+        return names[Math.max(0, Math.min(names.length - 1, value))];
+    }
+
+    private String textAlignmentName(int value) {
+        String[] names = {"Leading", "Center", "Trailing"};
+        return names[Math.max(0, Math.min(names.length - 1, value))];
     }
 
     private void setEnabledRecursively(View view, boolean enabled) {

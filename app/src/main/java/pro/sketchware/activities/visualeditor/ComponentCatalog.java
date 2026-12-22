@@ -255,14 +255,42 @@ public final class ComponentCatalog {
                 Collections.addAll(values, "Filled", "Tonal", "Outlined", "Text", "Elevated");
             }
         } else if ("Card".equals(type)) {
-            Collections.addAll(values, "Filled", "Elevated", "Outlined");
+            if ("Apple HIG · iOS 18".equals(source)) {
+                Collections.addAll(values, "Grouped", "Inset", "Plain");
+            } else if ("Microsoft Fluent 2".equals(source)) {
+                Collections.addAll(values, "Filled", "Elevated", "Outline");
+            } else if ("IBM Carbon".equals(source)) {
+                Collections.addAll(values, "Default", "Clickable", "Filled");
+            } else if ("Ant Design".equals(source)) {
+                Collections.addAll(values, "Default", "Bordered", "Hoverable");
+            } else {
+                Collections.addAll(values, "Filled", "Elevated", "Outlined");
+            }
         } else if ("Text Field".equals(type) || "Search Field".equals(type)
                 || "Dropdown".equals(type) || "Select".equals(type)
                 || "Combobox".equals(type)) {
-            Collections.addAll(values, "Outlined", "Filled", "Underlined");
+            if ("Apple HIG · iOS 18".equals(source)) {
+                Collections.addAll(values, "Rounded", "Filled", "Underlined");
+            } else if ("Microsoft Fluent 2".equals(source)) {
+                Collections.addAll(values, "Outline", "Filled", "Underlined");
+            } else if ("IBM Carbon".equals(source)) {
+                Collections.addAll(values, "Default", "Fluid", "Underlined");
+            } else if ("Ant Design".equals(source)) {
+                Collections.addAll(values, "Outlined", "Filled", "Borderless");
+            } else {
+                Collections.addAll(values, "Outlined", "Filled", "Underlined");
+            }
         } else if ("Tabs".equals(type) || "Segmented Control".equals(type)
                 || "Bottom Navigation".equals(type)) {
-            Collections.addAll(values, "Pill", "Underline", "Plain");
+            if ("Apple HIG · iOS 18".equals(source)) {
+                Collections.addAll(values, "Segmented", "Underline", "Plain");
+            } else if ("IBM Carbon".equals(source)) {
+                Collections.addAll(values, "Contained", "Line", "Plain");
+            } else if ("Ant Design".equals(source)) {
+                Collections.addAll(values, "Card", "Line", "Pill");
+            } else {
+                Collections.addAll(values, "Pill", "Underline", "Plain");
+            }
         } else if ("Chip".equals(type)) {
             Collections.addAll(values, "Assist", "Filter", "Input");
         } else if ("Alert".equals(type)) {
@@ -282,5 +310,14 @@ public final class ComponentCatalog {
                 "None", "Liquid Glass", "Frosted Glass", "Neumorphism",
                 "Skeuomorphism", "Flat Design", "Swiss Style", "Brutalism", "Minimalism"
         };
+    }
+
+    public static String[] getTreatments(String type) {
+        if ("Text".equals(type) || "Heading".equals(type) || "Icon".equals(type)
+                || "Progress".equals(type) || "Circular Progress".equals(type)
+                || "Spinner".equals(type) || "Skeleton".equals(type)) {
+            return new String[] {"None", "Flat Design", "Swiss Style", "Brutalism", "Minimalism"};
+        }
+        return getTreatments();
     }
 }

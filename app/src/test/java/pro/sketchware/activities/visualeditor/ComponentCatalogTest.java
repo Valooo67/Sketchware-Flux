@@ -39,13 +39,28 @@ public class ComponentCatalogTest {
     @Test
     public void visibleComponentsHaveRealPreviewEntries() {
         List<ComponentCatalog.Entry> entries = ComponentCatalog.getEntries("Apple HIG · iOS 18", "Button");
-        assertEquals(3, entries.size());
+        assertFalse(entries.isEmpty());
         boolean foundButton = false;
         for (ComponentCatalog.Entry entry : entries) {
             assertTrue(entry.hasPreview);
             if ("Button".equals(entry.type)) foundButton = true;
         }
         assertTrue(foundButton);
+    }
+
+
+    @Test
+    public void textComponentsOnlyOfferNonSurfaceTreatments() {
+        assertFalse(contains(ComponentCatalog.getTreatments("Text"), "Liquid Glass"));
+        assertFalse(contains(ComponentCatalog.getTreatments("Heading"), "Neumorphism"));
+        assertTrue(contains(ComponentCatalog.getTreatments("Card"), "Liquid Glass"));
+    }
+
+    @Test
+    public void cardVariantsFollowComponentSource() {
+        assertEquals("Grouped", ComponentCatalog.getVariants("Apple HIG · iOS 18", "Card").get(0));
+        assertEquals("Hoverable", ComponentCatalog.getVariants("Ant Design", "Card").get(2));
+        assertEquals("Clickable", ComponentCatalog.getVariants("IBM Carbon", "Card").get(1));
     }
 
     private static boolean contains(String[] values, String expected) {

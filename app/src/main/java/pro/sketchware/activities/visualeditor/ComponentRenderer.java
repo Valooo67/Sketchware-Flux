@@ -141,8 +141,8 @@ public final class ComponentRenderer {
                 });
                 field.addView(input, new LinearLayout.LayoutParams(0, -1, 1));
             }
-            if ("Underlined".equals(variant)) {
-                field.setBackground(rounded(c, t.colors.surface, 0, t.colors.outline, 1));
+            if (underline) {
+                field.setBackground(rounded(c, fill, 0, t.colors.outline, 1));
             }
             return field;
         }
@@ -213,9 +213,15 @@ public final class ComponentRenderer {
             field.setPadding(dp(c, t.spacingScale.get(3)), dp(c, multiLine ? 8 : 0),
                     dp(c, t.spacingScale.get(2)), dp(c, multiLine ? 8 : 0));
             field.setMinimumHeight(dp(c, multiLine ? 96 : t.controlHeight + 4));
-            int fill = "Filled".equals(variant) ? t.colors.surfaceVariant : t.colors.surface;
-            int stroke = "Underlined".equals(variant) ? 0 : t.colors.outline;
-            field.setBackground(rounded(c, fill, t.shapeScale.medium, stroke, t.shapeScale.stroke));
+            boolean filled = "Filled".equals(variant) || "Fluid".equals(variant);
+            boolean underline = "Underlined".equals(variant) || "Underline".equals(variant)
+                    || "Borderless".equals(variant);
+            int fill = filled ? t.colors.surfaceVariant
+                    : ("Plain".equals(variant) ? Color.TRANSPARENT : t.colors.surface);
+            int stroke = underline ? 0 : t.colors.outline;
+            int radius = "Rounded".equals(variant) ? Math.max(16, t.shapeScale.large)
+                    : t.shapeScale.medium;
+            field.setBackground(rounded(c, fill, radius, stroke, t.shapeScale.stroke));
             if ("Search Field".equals(type)) {
                 TextView searchIcon = text(c, t, "⌕", 20, t.colors.onSurfaceVariant);
                 searchIcon.setGravity(Gravity.CENTER);
@@ -295,19 +301,26 @@ public final class ComponentRenderer {
             return stepper;
         }
         if ("Tabs".equals(type) || "Segmented Control".equals(type)) {
-            return createTabs(c, t, "Segmented Control".equals(type) ? "Pill" : variant);
+            return createTabs(c, t, variant);
         }
         if ("Card".equals(type)) {
             LinearLayout card = new LinearLayout(c);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(dp(c, t.spacingScale.get(4)), dp(c, t.spacingScale.get(3)),
                     dp(c, t.spacingScale.get(4)), dp(c, t.spacingScale.get(3)));
-            int stroke = "Outlined".equals(variant) ? t.colors.outline : 0;
-            int fill = "Filled".equals(variant) ? t.colors.surfaceVariant : t.colors.surface;
+            boolean outlined = "Outlined".equals(variant) || "Outline".equals(variant)
+                    || "Bordered".equals(variant);
+            boolean filled = "Filled".equals(variant) || "Grouped".equals(variant)
+                    || "Inset".equals(variant);
+            int stroke = outlined ? t.colors.outline : 0;
+            int fill = filled ? t.colors.surfaceVariant
+                    : ("Plain".equals(variant) ? Color.TRANSPARENT : t.colors.surface);
             card.setBackground(rounded(c, fill, t.shapeScale.large, stroke, t.shapeScale.stroke));
-            if ("Elevated".equals(variant) || "Default".equals(variant)) {
+            if ("Elevated".equals(variant) || "Default".equals(variant)
+                    || "Hoverable".equals(variant)) {
                 card.setElevation(dp(c, t.elevation));
             }
+            if ("Clickable".equals(variant)) addPressMotion(card, t);
             TextView heading = text(c, t, value, t.bodyTextSize, t.colors.onSurface);
             heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
             card.addView(heading, new LinearLayout.LayoutParams(-1, dp(c, 26)));
@@ -860,7 +873,8 @@ public final class ComponentRenderer {
         LinearLayout tabs = new LinearLayout(c);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         tabs.setGravity(Gravity.CENTER);
-        if ("Pill".equals(variant)) {
+        if ("Pill".equals(variant) || "Segmented".equals(variant)
+                || "Card".equals(variant) || "Contained".equals(variant)) {
             tabs.setPadding(3, 3, 3, 3);
             tabs.setBackground(rounded(c,t.colors.surfaceVariant, t.shapeScale.medium, 0, 0));
         } else if ("Underline".equals(variant)) {
@@ -872,7 +886,8 @@ public final class ComponentRenderer {
             TextView tab = text(c, t, names[i], 12, i == 0 ? t.colors.primary : t.colors.onSurfaceVariant);
             tab.setGravity(Gravity.CENTER);
             tab.setPadding(dp(c, 6), 0, dp(c, 6), 0);
-            if (i == 0 && "Pill".equals(variant)) {
+            if (i == 0 && ("Pill".equals(variant) || "Segmented".equals(variant)
+                    || "Card".equals(variant) || "Contained".equals(variant))) {
                 tab.setBackground(rounded(c,t.colors.surface, t.shapeScale.small, 0, 0));
                 tab.setTextColor(t.colors.onSurface);
             }
@@ -882,11 +897,12 @@ public final class ComponentRenderer {
                     TextView child = (TextView) tabs.getChildAt(j);
                     boolean active = j == selected;
                     child.setTextColor(active ? t.colors.primary : t.colors.onSurfaceVariant);
-                    if ("Pill".equals(variant)) {
+                    if ("Pill".equals(variant) || "Segmented".equals(variant)
+                            || "Card".equals(variant) || "Contained".equals(variant)) {
                         child.setBackground(active ? rounded(c, t.colors.surface,
                                 t.shapeScale.small, 0, 0) : null);
                         if (active) child.setTextColor(t.colors.onSurface);
-                    } else if ("Underline".equals(variant)) {
+                    } else if ("Underline".equals(variant) || "Line".equals(variant)) {
                         child.setBackground(active ? rounded(c, t.colors.primary, 0, 0, 0) : null);
                     }
                     child.animate().scaleX(active ? 1f : 0.98f)
