@@ -680,27 +680,26 @@ public class VisualEditorActivity extends AppCompatActivity {
             });
 
             boolean typography = supportsTypography(node.type);
-            EditText fontSize = null;
-            TextView textColor = null;
+            final EditText[] fontSize = {null};
             if (typography) {
                 TextView typographyHeader = label("Typography", 13, uiOnSurface);
                 typographyHeader.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
                 panel.addView(typographyHeader, lp(-1, 30));
                 panel.addView(label("Font size · sp (0 = source default)", 12, uiOnSurfaceVariant), lp(-1, 22));
-                fontSize = new EditText(this);
-                fontSize.setSingleLine(true);
-                fontSize.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                fontSize[0] = new EditText(this);
+                fontSize[0].setSingleLine(true);
+                fontSize[0].setInputType(android.text.InputType.TYPE_CLASS_NUMBER
                         | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-                fontSize.setText(node.fontSizeSp > 0 ? String.valueOf(node.fontSizeSp) : "0");
-                fontSize.setPadding(dp(12), 0, dp(12), 0);
-                fontSize.setBackground(shape(uiSurfaceVariant, 10, uiOutline));
-                panel.addView(fontSize, lp(-1, 44));
+                fontSize[0].setText(node.fontSizeSp > 0 ? String.valueOf(node.fontSizeSp) : "0");
+                fontSize[0].setPadding(dp(12), 0, dp(12), 0);
+                fontSize[0].setBackground(shape(uiSurfaceVariant, 10, uiOutline));
+                panel.addView(fontSize[0], lp(-1, 44));
 
                 panel.addView(label("Text color", 12, uiOnSurfaceVariant), lp(-1, 22));
-                textColor = optionButton(node.textColor == Color.TRANSPARENT
+                TextView textColorPicker = optionButton(node.textColor == Color.TRANSPARENT
                         ? "Source default" : "Custom color");
-                panel.addView(textColor, lp(-1, 40));
-                textColor.setOnClickListener(v -> {
+                panel.addView(textColorPicker, lp(-1, 40));
+                textColorPicker.setOnClickListener(v -> {
                     DesignTokens tokens = DesignTokens.forSource(node.source,
                             (getResources().getConfiguration().uiMode
                             & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
@@ -713,7 +712,9 @@ public class VisualEditorActivity extends AppCompatActivity {
                     new MaterialAlertDialogBuilder(this).setTitle("Text color")
                             .setItems(names, (d, which) -> {
                                 node.textColor = colors[which];
-                                textColor.setText(names[which] + "  ▾");
+                                textColorPicker.setText(names[which] + "  ▾");
+                                saveDocument();
+                                renderCanvas();
                             }).show();
                 });
             }
@@ -732,6 +733,8 @@ public class VisualEditorActivity extends AppCompatActivity {
                         .setItems(choices, (d, which) -> {
                             node.widthMode = which;
                             widthMode.setText(choices[which] + "  ▾");
+                            saveDocument();
+                            renderCanvas();
                         }).show();
             });
 
@@ -772,8 +775,8 @@ public class VisualEditorActivity extends AppCompatActivity {
             apply.setOnClickListener(v -> {
                 node.text = value.getText().toString();
                 node.enabled = enabledSwitch.isChecked();
-                if (fontSize != null) {
-                    node.fontSizeSp = parseFloatInRange(fontSize.getText().toString(), 0f, 0f, 48f);
+                if (fontSize[0] != null) {
+                    node.fontSizeSp = parseFloatInRange(fontSize[0].getText().toString(), 0f, 0f, 48f);
                 }
                 node.minimumHeightDp = parseIntInRange(minimumHeight.getText().toString(), -1, -1, 600);
                 node.paddingDp = parseIntInRange(outerPadding.getText().toString(), -1, -1, 64);
