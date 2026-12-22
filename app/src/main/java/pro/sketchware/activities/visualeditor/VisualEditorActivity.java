@@ -97,6 +97,9 @@ public class VisualEditorActivity extends AppCompatActivity {
         int cornerRadiusDp = -1;
         int fontWeight;
         int textAlignment;
+        int layoutGapDp = -1;
+        int innerPaddingDp = -1;
+        int layoutAlignment;
         Node parent;
         final List<Node> children = new ArrayList<>();
 
@@ -390,8 +393,10 @@ public class VisualEditorActivity extends AppCompatActivity {
             View nodeView = renderNode(node);
             LinearLayout.LayoutParams row = lp(-1, -2);
             row.bottomMargin = dp(8);
-            if ("Divider".equals(node.type)) row.height = dp(12);
-            if ("Spacer".equals(node.type)) row.height = dp(28);
+            if ("Divider".equals(node.type) || "Spacer".equals(node.type)) {
+                row.height = dp(node.minimumHeightDp > 0 ? node.minimumHeightDp
+                        : ("Divider".equals(node.type) ? 1 : 28));
+            }
             row.width = node.widthMode == 1 ? -2 : -1;
             row.gravity = Gravity.START;
             canvas.addView(nodeView, row);
@@ -404,8 +409,28 @@ public class VisualEditorActivity extends AppCompatActivity {
 
         if (isContainerType(node.type) && rendered instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) rendered;
-            for (Node child : node.children) {
+            int gap = node.layoutGapDp >= 0 ? dp(node.layoutGapDp)
+                    : ("Row".equals(node.type) ? 0 : dp(6));
+            if (group instanceof LinearLayout) {
+                LinearLayout layout = (LinearLayout) group;
+                if ("Row".equals(node.type)) {
+                    int vertical = node.layoutAlignment == 1 ? Gravity.CENTER_VERTICAL
+                            : node.layoutAlignment == 2 ? Gravity.BOTTOM : Gravity.TOP;
+                    layout.setGravity(vertical);
+                } else {
+                    int horizontal = node.layoutAlignment == 1 ? Gravity.CENTER_HORIZONTAL
+                            : node.layoutAlignment == 2 ? Gravity.END : Gravity.START;
+                    layout.setGravity(Gravity.TOP | horizontal);
+                }
+                if (node.innerPaddingDp >= 0) {
+                    int inset = dp(node.innerPaddingDp);
+                    layout.setPadding(inset, inset, inset, inset);
+                }
+            }
+            for (int i = 0; i < node.children.size(); i++) {
+                Node child = node.children.get(i);
                 View childView = renderNode(child);
+                boolean last = i == node.children.size() - 1;
                 if (group instanceof LinearLayout) {
                     LinearLayout.LayoutParams childParams;
                     if ("Row".equals(node.type) && child.widthMode == 0) {
@@ -414,15 +439,21 @@ public class VisualEditorActivity extends AppCompatActivity {
                         childParams = new LinearLayout.LayoutParams(
                                 child.widthMode == 1 ? -2 : -1, -2);
                     }
-                    childParams.bottomMargin = "Row".equals(node.type) ? 0 : dp(6);
+                    if (!last) {
+                        if ("Row".equals(node.type)) childParams.rightMargin = gap;
+                        else childParams.bottomMargin = gap;
+                    }
                     group.addView(childView, childParams);
                 } else {
+                    int childGravity = node.layoutAlignment == 1 ? Gravity.TOP | Gravity.CENTER_HORIZONTAL
+                            : node.layoutAlignment == 2 ? Gravity.TOP | Gravity.END
+                            : Gravity.TOP | Gravity.START;
                     FrameLayout.LayoutParams childParams =
                             new FrameLayout.LayoutParams(child.widthMode == 1 ? -2 : -1,
-                                    -2, Gravity.TOP | Gravity.START);
-                    childParams.leftMargin = dp(6);
-                    childParams.rightMargin = dp(6);
-                    childParams.topMargin = dp(6);
+                                    -2, childGravity);
+                    childParams.leftMargin = gap;
+                    childParams.rightMargin = gap;
+                    childParams.topMargin = gap;
                     group.addView(childView, childParams);
                 }
             }
@@ -839,6 +870,122 @@ public class VisualEditorActivity extends AppCompatActivity {
                 renderCanvas();
                 dialog.dismiss();
             });
+        } else if (isContainerType(node.type)) {
+            TextView widthLabel = label("Container width", 12, uiOnSurfaceVariant);
+            panel.addView(widthLabel, lp(-1, 22));
+            TextView widthMode = optionButton(node.widthMode == 1 ? "Wrap content" : "Fill container");
+            panel.addView(widthMode, lp(-1, 40));
+            widthMode.setOnClickListener(v -> {
+                String[] choices = {"Fill container", "Wrap content"};
+                new MaterialAlertDialogBuilder(this).setTitle("Container width")
+                        .setItems(choices, (d, which) -> {
+                            node.widthMode = which;
+                            widthMode.setText(choices[which] + "  ▾");
+                            saveDocument();
+                            renderCanvas();
+                        }).show();
+            });
+
+            EditText minHeight = numericField(node.minimumHeightDp, "Minimum height · dp (-1 = default)");
+            panel.addView(label("Minimum height · dp", 12, uiOnSurfaceVariant), lp(-1, 22));
+            panel.addView(minHeight, lp(-1, 44));
+            EditText gap = numericField(node.layoutGapDp, "Gap · dp (-1 = automatic)");
+            panel.addView(label("Child gap · dp (-1 = automatic)", 12, uiOnSurfaceVariant), lp(-1, 22));
+            panel.addView(gap, lp(-1, 44));
+            EditText innerPadding = numericField(node.innerPaddingDp, "Inner padding · dp (-1 = source default)");
+            panel.addView(label("Inner padding · dp (-1 = source default)", 12, uiOnSurfaceVariant), lp(-1, 22));
+            panel.addView(innerPadding, lp(-1, 44));
+
+            String[] alignments = "Row".equals(node.type)
+                    ? new String[] {"Top", "Center", "Bottom"}
+                    : new String[] {"Leading", "Center", "Trailing"};
+            TextView alignment = optionButton(alignments[Math.max(0,
+                    Math.min(alignments.length - 1, node.layoutAlignment))]);
+            panel.addView(label("Children alignment", 12, uiOnSurfaceVariant), lp(-1, 22));
+            panel.addView(alignment, lp(-1, 40));
+            alignment.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
+                    .setTitle("Children alignment")
+                    .setItems(alignments, (d, which) -> {
+                        node.layoutAlignment = which;
+                        alignment.setText(alignments[which] + "  ▾");
+                        saveDocument();
+                        renderCanvas();
+                    }).show());
+
+            TextView apply = label("Apply", 14, Color.WHITE);
+            apply.setGravity(Gravity.CENTER);
+            apply.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            apply.setBackground(shape(uiPrimary, 12, 0));
+            LinearLayout.LayoutParams ap = lp(-1, 46);
+            ap.topMargin = dp(12);
+            panel.addView(apply, ap);
+            apply.setOnClickListener(v -> {
+                node.minimumHeightDp = parseIntInRange(minHeight.getText().toString(), -1, -1, 1200);
+                node.layoutGapDp = parseIntInRange(gap.getText().toString(), -1, -1, 128);
+                node.innerPaddingDp = parseIntInRange(innerPadding.getText().toString(), -1, -1, 128);
+                saveDocument();
+                renderCanvas();
+                dialog.dismiss();
+            });
+        } else if ("Divider".equals(node.type) || "Spacer".equals(node.type)) {
+            TextView widthLabel = label("Width", 12, uiOnSurfaceVariant);
+            panel.addView(widthLabel, lp(-1, 22));
+            TextView widthMode = optionButton(node.widthMode == 1 ? "Wrap content" : "Fill container");
+            panel.addView(widthMode, lp(-1, 40));
+            widthMode.setOnClickListener(v -> {
+                String[] choices = {"Fill container", "Wrap content"};
+                new MaterialAlertDialogBuilder(this).setTitle("Width")
+                        .setItems(choices, (d, which) -> {
+                            node.widthMode = which;
+                            widthMode.setText(choices[which] + "  ▾");
+                            saveDocument();
+                            renderCanvas();
+                        }).show();
+            });
+            EditText height = numericField(node.minimumHeightDp,
+                    "Height · dp (-1 = default)");
+            panel.addView(label("Height · dp (-1 = default)", 12, uiOnSurfaceVariant), lp(-1, 22));
+            panel.addView(height, lp(-1, 44));
+            EditText outerSpacing = numericField(node.paddingDp,
+                    "Outer spacing · dp (-1 = default)");
+            panel.addView(label("Outer spacing · dp", 12, uiOnSurfaceVariant), lp(-1, 22));
+            panel.addView(outerSpacing, lp(-1, 44));
+            if ("Divider".equals(node.type)) {
+                TextView colorPicker = optionButton(node.textColor == Color.TRANSPARENT
+                        ? "Source default" : "Custom color");
+                panel.addView(label("Divider color", 12, uiOnSurfaceVariant), lp(-1, 22));
+                panel.addView(colorPicker, lp(-1, 40));
+                colorPicker.setOnClickListener(v -> {
+                    DesignTokens tokens = DesignTokens.forSource(node.source,
+                            (getResources().getConfiguration().uiMode
+                            & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                            == android.content.res.Configuration.UI_MODE_NIGHT_YES);
+                    String[] names = {"Source default", "Primary", "Outline", "Secondary"};
+                    int[] colors = {Color.TRANSPARENT, tokens.colors.primary,
+                            tokens.colors.outline, tokens.colors.secondary};
+                    new MaterialAlertDialogBuilder(this).setTitle("Divider color")
+                            .setItems(names, (d, which) -> {
+                                node.textColor = colors[which];
+                                colorPicker.setText(names[which] + "  ▾");
+                                saveDocument();
+                                renderCanvas();
+                            }).show();
+                });
+            }
+            TextView apply = label("Apply", 14, Color.WHITE);
+            apply.setGravity(Gravity.CENTER);
+            apply.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            apply.setBackground(shape(uiPrimary, 12, 0));
+            LinearLayout.LayoutParams ap = lp(-1, 46);
+            ap.topMargin = dp(12);
+            panel.addView(apply, ap);
+            apply.setOnClickListener(v -> {
+                node.minimumHeightDp = parseIntInRange(height.getText().toString(), -1, -1, 1200);
+                node.paddingDp = parseIntInRange(outerSpacing.getText().toString(), -1, -1, 128);
+                saveDocument();
+                renderCanvas();
+                dialog.dismiss();
+            });
         }
 
         enabledSwitch.setOnCheckedChangeListener((button, checked) -> {
@@ -985,6 +1132,9 @@ public class VisualEditorActivity extends AppCompatActivity {
         value.put("cornerRadiusDp", node.cornerRadiusDp);
         value.put("fontWeight", node.fontWeight);
         value.put("textAlignment", node.textAlignment);
+        value.put("layoutGapDp", node.layoutGapDp);
+        value.put("innerPaddingDp", node.innerPaddingDp);
+        value.put("layoutAlignment", node.layoutAlignment);
         JSONArray children = new JSONArray();
         for (Node child : node.children) children.put(serializeNode(child));
         value.put("children", children);
@@ -1085,8 +1235,11 @@ public class VisualEditorActivity extends AppCompatActivity {
         node.cornerRadiusDp = parseIntInRange(value.optString("cornerRadiusDp", "-1"), -1, -1, 64);
         node.fontWeight = parseIntInRange(value.optString("fontWeight", "0"), 0, 0, 3);
         node.textAlignment = parseIntInRange(value.optString("textAlignment", "0"), 0, 0, 2);
+        node.layoutGapDp = parseIntInRange(value.optString("layoutGapDp", "-1"), -1, -1, 128);
+        node.innerPaddingDp = parseIntInRange(value.optString("innerPaddingDp", "-1"), -1, -1, 128);
+        node.layoutAlignment = parseIntInRange(value.optString("layoutAlignment", "0"), 0, 0, 2);
         JSONArray children = value.optJSONArray("children");
-        if (children != null) {
+        if (children != null && isContainerType(type)) {
             for (int i = 0; i < children.length(); i++) {
                 Node child = restoreNode(children.optJSONObject(i), node);
                 if (child != null) node.children.add(child);
@@ -1146,6 +1299,9 @@ public class VisualEditorActivity extends AppCompatActivity {
                     node.fontWeight, node.textAlignment);
         }
         if (node.minimumHeightDp > 0) view.setMinimumHeight(dp(node.minimumHeightDp));
+        if ("Divider".equals(node.type) && node.textColor != Color.TRANSPARENT) {
+            view.setBackgroundColor(node.textColor);
+        }
         if (node.cornerRadiusDp >= 0) {
             final int radius = dp(node.cornerRadiusDp);
             view.setOutlineProvider(new ViewOutlineProvider() {
