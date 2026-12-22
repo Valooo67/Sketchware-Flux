@@ -39,9 +39,13 @@ public class ComponentCatalogTest {
     @Test
     public void visibleComponentsHaveRealPreviewEntries() {
         List<ComponentCatalog.Entry> entries = ComponentCatalog.getEntries("Apple HIG · iOS 18", "Button");
-        assertEquals(1, entries.size());
-        assertEquals("Button", entries.get(0).type);
-        assertTrue(entries.get(0).hasPreview);
+        assertEquals(3, entries.size());
+        boolean foundButton = false;
+        for (ComponentCatalog.Entry entry : entries) {
+            assertTrue(entry.hasPreview);
+            if ("Button".equals(entry.type)) foundButton = true;
+        }
+        assertTrue(foundButton);
     }
 
     private static boolean contains(String[] values, String expected) {

@@ -9,6 +9,8 @@ import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.graphics.Outline;
 import android.view.Window;
 import android.util.TypedValue;
 import android.widget.EditText;
@@ -71,6 +73,12 @@ public class VisualEditorActivity extends AppCompatActivity {
         String variant;
         String treatment;
         boolean enabled = true;
+        float fontSizeSp;
+        int textColor = Color.TRANSPARENT;
+        int paddingDp = -1;
+        int minimumHeightDp = -1;
+        int widthMode;
+        int cornerRadiusDp = -1;
         Node parent;
         final List<Node> children = new ArrayList<>();
 
@@ -361,6 +369,8 @@ public class VisualEditorActivity extends AppCompatActivity {
             row.bottomMargin = dp(8);
             if ("Divider".equals(node.type)) row.height = dp(12);
             if ("Spacer".equals(node.type)) row.height = dp(28);
+            row.width = node.widthMode == 1 ? -2 : -1;
+            row.gravity = Gravity.START;
             canvas.addView(nodeView, row);
         }
     }
@@ -375,10 +385,11 @@ public class VisualEditorActivity extends AppCompatActivity {
                 View childView = renderNode(child);
                 if (group instanceof LinearLayout) {
                     LinearLayout.LayoutParams childParams;
-                    if ("Row".equals(node.type)) {
+                    if ("Row".equals(node.type) && child.widthMode == 0) {
                         childParams = new LinearLayout.LayoutParams(0, -2, 1f);
                     } else {
-                        childParams = new LinearLayout.LayoutParams(-1, -2);
+                        childParams = new LinearLayout.LayoutParams(
+                                child.widthMode == 1 ? -2 : -1, -2);
                     }
                     childParams.bottomMargin = "Row".equals(node.type) ? 0 : dp(6);
                     group.addView(childView, childParams);
@@ -393,14 +404,19 @@ public class VisualEditorActivity extends AppCompatActivity {
             }
         }
 
+        applyNodeOverrides(node, rendered);
         FrameLayout holder = new FrameLayout(this);
-        holder.setPadding(dp(3), dp(3), dp(3), dp(3));
+        int outerPadding = node.paddingDp >= 0 ? dp(node.paddingDp) : dp(3);
+        holder.setPadding(outerPadding, outerPadding, outerPadding, outerPadding);
         holder.setContentDescription(node.displayName());
+        int selectionRadius = node.cornerRadiusDp >= 0 ? node.cornerRadiusDp : 8;
         holder.setBackground(selected == node
-                ? shape(0x1a2678d4, 8, 0xff2678d4)
-                : shape(Color.TRANSPARENT, 8, 0));
+                ? shape(0x1a2678d4, selectionRadius, 0xff2678d4)
+                : shape(Color.TRANSPARENT, selectionRadius, 0));
         setEnabledRecursively(rendered, node.enabled);
-        holder.addView(rendered, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL));
+        FrameLayout.LayoutParams contentParams = new FrameLayout.LayoutParams(
+                node.widthMode == 1 ? -2 : -1, -2, Gravity.CENTER_VERTICAL);
+        holder.addView(rendered, contentParams);
         View.OnClickListener select = v -> {
             selected = node;
             renderCanvas();
@@ -663,9 +679,77 @@ public class VisualEditorActivity extends AppCompatActivity {
                         }).show();
             });
 
-            TextView treatmentLabel = label("Treatment · this component only", 12, uiOnSurfaceVariant);
+            boolean typography = supportsTypography(node.type);
+            EditText fontSize = null;
+            TextView textColor = null;
+            if (typography) {
+                TextView typographyHeader = label("Typography", 13, uiOnSurface);
+                typographyHeader.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                panel.addView(typographyHeader, lp(-1, 30));
+                panel.addView(label("Font size · sp (0 = source default)", 12, uiOnSurfaceVariant), lp(-1, 22));
+                fontSize = new EditText(this);
+                fontSize.setSingleLine(true);
+                fontSize.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                        | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                fontSize.setText(node.fontSizeSp > 0 ? String.valueOf(node.fontSizeSp) : "0");
+                fontSize.setPadding(dp(12), 0, dp(12), 0);
+                fontSize.setBackground(shape(uiSurfaceVariant, 10, uiOutline));
+                panel.addView(fontSize, lp(-1, 44));
+
+                panel.addView(label("Text color", 12, uiOnSurfaceVariant), lp(-1, 22));
+                textColor = optionButton(node.textColor == Color.TRANSPARENT
+                        ? "Source default" : "Custom color");
+                panel.addView(textColor, lp(-1, 40));
+                textColor.setOnClickListener(v -> {
+                    DesignTokens tokens = DesignTokens.forSource(node.source,
+                            (getResources().getConfiguration().uiMode
+                            & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                            == android.content.res.Configuration.UI_MODE_NIGHT_YES);
+                    String[] names = {"Source default", "Primary", "Secondary",
+                            "On surface", "Error", "Success"};
+                    int[] colors = {Color.TRANSPARENT, tokens.colors.primary,
+                            tokens.colors.secondary, tokens.colors.onSurface,
+                            tokens.colors.error, tokens.colors.success};
+                    new MaterialAlertDialogBuilder(this).setTitle("Text color")
+                            .setItems(names, (d, which) -> {
+                                node.textColor = colors[which];
+                                textColor.setText(names[which] + "  ▾");
+                            }).show();
+                });
+            }
+
+            TextView layoutHeader = label("Layout & shape", 13, uiOnSurface);
+            layoutHeader.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            panel.addView(layoutHeader, lp(-1, 30));
+
+            TextView widthLabel = label("Width", 12, uiOnSurfaceVariant);
+            panel.addView(widthLabel, lp(-1, 22));
+            TextView widthMode = optionButton(node.widthMode == 1 ? "Wrap content" : "Fill container");
+            panel.addView(widthMode, lp(-1, 40));
+            widthMode.setOnClickListener(v -> {
+                String[] choices = {"Fill container", "Wrap content"};
+                new MaterialAlertDialogBuilder(this).setTitle("Component width")
+                        .setItems(choices, (d, which) -> {
+                            node.widthMode = which;
+                            widthMode.setText(choices[which] + "  ▾");
+                        }).show();
+            });
+
+            EditText minimumHeight = numericField(node.minimumHeightDp, "Minimum height · dp (-1 = auto)");
+            panel.addView(label("Minimum height · dp (-1 = automatic)", 12, uiOnSurfaceVariant), lp(-1, 22));
+            panel.addView(minimumHeight, lp(-1, 44));
+
+            EditText outerPadding = numericField(node.paddingDp, "Outer spacing · dp (-1 = default)");
+            panel.addView(label("Outer spacing · dp (-1 = default)", 12, uiOnSurfaceVariant), lp(-1, 22));
+            panel.addView(outerPadding, lp(-1, 44));
+
+            EditText cornerRadius = numericField(node.cornerRadiusDp, "Corner radius · dp (-1 = source)");
+            panel.addView(label("Clip radius · dp (-1 = source)", 12, uiOnSurfaceVariant), lp(-1, 22));
+            panel.addView(cornerRadius, lp(-1, 44));
+
+            TextView treatmentLabel = label("Visual treatment · this component only", 12, uiOnSurfaceVariant);
             panel.addView(treatmentLabel, lp(-1, 28));
-            TextView treatment = optionButton(node.treatment);
+            TextView treatment = optionButton(node.treatment); 
             panel.addView(treatment, lp(-1, 42));
             treatment.setOnClickListener(v -> {
                 String[] options = ComponentCatalog.getTreatments();
@@ -687,6 +771,13 @@ public class VisualEditorActivity extends AppCompatActivity {
             panel.addView(apply, ap);
             apply.setOnClickListener(v -> {
                 node.text = value.getText().toString();
+                node.enabled = enabledSwitch.isChecked();
+                if (fontSize != null) {
+                    node.fontSizeSp = parseFloatInRange(fontSize.getText().toString(), 0f, 0f, 48f);
+                }
+                node.minimumHeightDp = parseIntInRange(minimumHeight.getText().toString(), -1, -1, 600);
+                node.paddingDp = parseIntInRange(outerPadding.getText().toString(), -1, -1, 64);
+                node.cornerRadiusDp = parseIntInRange(cornerRadius.getText().toString(), -1, -1, 64);
                 node.enabled = enabledSwitch.isChecked();
                 saveDocument();
                 renderCanvas();
@@ -712,9 +803,12 @@ public class VisualEditorActivity extends AppCompatActivity {
             dialog.dismiss();
         });
 
-        dialog.setContentView(panel);
+        ScrollView inspectorScroll = new ScrollView(this);
+        inspectorScroll.setFillViewport(false);
+        inspectorScroll.addView(panel);
+        dialog.setContentView(inspectorScroll);
         dialog.show();
-        sizeSheet(dialog, 0.72f);
+        sizeSheet(dialog, 0.82f);
     }
 
 
@@ -740,6 +834,12 @@ public class VisualEditorActivity extends AppCompatActivity {
         value.put("variant", node.variant);
         value.put("treatment", node.treatment);
         value.put("enabled", node.enabled);
+        value.put("fontSizeSp", node.fontSizeSp);
+        value.put("textColor", node.textColor);
+        value.put("paddingDp", node.paddingDp);
+        value.put("minimumHeightDp", node.minimumHeightDp);
+        value.put("widthMode", node.widthMode);
+        value.put("cornerRadiusDp", node.cornerRadiusDp);
         JSONArray children = new JSONArray();
         for (Node child : node.children) children.put(serializeNode(child));
         value.put("children", children);
@@ -789,6 +889,12 @@ public class VisualEditorActivity extends AppCompatActivity {
         }
         node.treatment = validTreatment ? treatment : "None";
         node.enabled = value.optBoolean("enabled", true);
+        node.fontSizeSp = parseFloatInRange(value.optString("fontSizeSp", "0"), 0f, 0f, 48f);
+        node.textColor = value.optInt("textColor", Color.TRANSPARENT);
+        node.paddingDp = parseIntInRange(value.optString("paddingDp", "-1"), -1, -1, 64);
+        node.minimumHeightDp = parseIntInRange(value.optString("minimumHeightDp", "-1"), -1, -1, 600);
+        node.widthMode = value.optInt("widthMode", 0) == 1 ? 1 : 0;
+        node.cornerRadiusDp = parseIntInRange(value.optString("cornerRadiusDp", "-1"), -1, -1, 64);
         JSONArray children = value.optJSONArray("children");
         if (children != null) {
             for (int i = 0; i < children.length(); i++) {
@@ -803,6 +909,74 @@ public class VisualEditorActivity extends AppCompatActivity {
         int largest = node.id;
         for (Node child : node.children) largest = Math.max(largest, findLargestId(child));
         return largest;
+    }
+
+
+    private boolean supportsTypography(String type) {
+        return !isContainerType(type) && !"Spacer".equals(type)
+                && !"Divider".equals(type) && !"Image".equals(type)
+                && !"Progress".equals(type) && !"Circular Progress".equals(type)
+                && !"Spinner".equals(type) && !"Skeleton".equals(type);
+    }
+
+    private EditText numericField(int value, String hint) {
+        EditText field = new EditText(this);
+        field.setSingleLine(true);
+        field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
+        field.setHint(hint);
+        field.setText(value >= 0 ? String.valueOf(value) : "-1");
+        field.setPadding(dp(12), 0, dp(12), 0);
+        field.setBackground(shape(uiSurfaceVariant, 10, uiOutline));
+        return field;
+    }
+
+    private int parseIntInRange(String value, int fallback, int min, int max) {
+        try {
+            return Math.max(min, Math.min(max, Integer.parseInt(value.trim())));
+        } catch (Exception ignored) {
+            return fallback;
+        }
+    }
+
+    private float parseFloatInRange(String value, float fallback, float min, float max) {
+        try {
+            float parsed = Float.parseFloat(value.trim());
+            if (Float.isNaN(parsed) || Float.isInfinite(parsed)) return fallback;
+            return Math.max(min, Math.min(max, parsed));
+        } catch (Exception ignored) {
+            return fallback;
+        }
+    }
+
+    private void applyNodeOverrides(Node node, View view) {
+        if (node.fontSizeSp > 0 || node.textColor != Color.TRANSPARENT) {
+            applyTypographyRecursively(view, node.fontSizeSp, node.textColor);
+        }
+        if (node.minimumHeightDp > 0) view.setMinimumHeight(dp(node.minimumHeightDp));
+        if (node.cornerRadiusDp >= 0) {
+            final int radius = dp(node.cornerRadiusDp);
+            view.setOutlineProvider(new ViewOutlineProvider() {
+                @Override public void getOutline(View target, Outline outline) {
+                    outline.setRoundRect(0, 0, target.getWidth(), target.getHeight(), radius);
+                }
+            });
+            view.setClipToOutline(true);
+        }
+    }
+
+    private void applyTypographyRecursively(View view, float textSizeSp, int textColor) {
+        if (view instanceof TextView) {
+            TextView text = (TextView) view;
+            if (textSizeSp > 0) text.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSizeSp);
+            if (textColor != Color.TRANSPARENT) text.setTextColor(textColor);
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyTypographyRecursively(group.getChildAt(i), textSizeSp, textColor);
+            }
+        }
     }
 
     private void setEnabledRecursively(View view, boolean enabled) {
