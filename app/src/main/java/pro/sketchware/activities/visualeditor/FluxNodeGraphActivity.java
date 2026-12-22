@@ -42,6 +42,7 @@ import java.util.Set;
 
 import a.a.a.Gx;
 import a.a.a.jC;
+import pro.sketchware.utility.theme.ThemeManager;
 
 /**
  * Graph view over Sketchware's actual BlockBean event model.
@@ -78,6 +79,7 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
 
     @Override
     public void onCreate(@Nullable Bundle state) {
+        ThemeManager.applyAppearance(this);
         super.onCreate(state);
         if (state == null) {
             projectId = getIntent().getStringExtra("sc_id");

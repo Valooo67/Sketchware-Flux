@@ -21,6 +21,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -31,6 +33,11 @@ import eightbitlab.com.blurview.BlurTarget;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -43,6 +50,7 @@ import org.json.JSONObject;
  */
 public class VisualEditorActivity extends AppCompatActivity {
     private static final String PREFS = "flux_visual_editor";
+    private static final String DOCUMENT_FORMAT = "flux.visual.document";
 
     private final List<Node> nodes = new ArrayList<>();
     private int nextId = 1;
@@ -64,6 +72,13 @@ public class VisualEditorActivity extends AppCompatActivity {
     private TextView layersButton;
     private TextView propertiesButton;
     private Node selected;
+
+    private final ActivityResultLauncher<String> exportLauncher =
+            registerForActivityResult(new ActivityResultContracts.CreateDocument("application/json"),
+                    this::writeExportedDocument);
+    private final ActivityResultLauncher<String[]> importLauncher =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(),
+                    this::readImportedDocument);
 
     private static final class Node {
         final int id;
@@ -202,6 +217,11 @@ public class VisualEditorActivity extends AppCompatActivity {
         settings.setGravity(Gravity.CENTER);
         toolbar.addView(settings, lp(44, 48));
         settings.setOnClickListener(v -> showEditorSettings());
+
+        TextView document = label("⇅", 21, uiOnSurface);
+        document.setGravity(Gravity.CENTER);
+        toolbar.addView(document, lp(42, 48));
+        document.setOnClickListener(v -> showDocumentActions());
 
         TextView preview = label(testMode ? "Edit" : "Preview", 13, uiPrimary);
         preview.setGravity(Gravity.CENTER);
@@ -847,16 +867,103 @@ public class VisualEditorActivity extends AppCompatActivity {
     }
 
 
-    private void saveDocument() {
+    private JSONObject buildDocumentJson() throws JSONException {
+        JSONObject document = new JSONObject();
         JSONArray roots = new JSONArray();
+        for (Node node : nodes) roots.put(serializeNode(node));
+        document.put("format", DOCUMENT_FORMAT);
+        document.put("version", 1);
+        document.put("nextId", nextId);
+        document.put("nodes", roots);
+        return document;
+    }
+
+    private void saveDocument() {
         try {
-            for (Node node : nodes) roots.put(serializeNode(node));
+            JSONObject document = buildDocumentJson();
             getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                    .putString("document", roots.toString())
+                    .putString("document", document.toString())
                     .putInt("next_id", nextId)
                     .apply();
         } catch (JSONException ignored) {
             // Keep the last valid document if serialization fails.
+        }
+    }
+
+
+    private void showDocumentActions() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Visual document")
+                .setItems(new String[] {"Export .fluxui", "Import .fluxui"}, (dialog, which) -> {
+                    if (which == 0) exportLauncher.launch("Flux-UI.fluxui");
+                    else importLauncher.launch(new String[] {
+                            "application/json", "application/octet-stream", "text/plain"
+                    });
+                })
+                .show();
+    }
+
+    private void writeExportedDocument(Uri uri) {
+        if (uri == null) return;
+        try (OutputStream output = getContentResolver().openOutputStream(uri, "wt")) {
+            if (output == null) throw new IOException("Unable to open the selected destination");
+            output.write(buildDocumentJson().toString(2).getBytes(StandardCharsets.UTF_8));
+            output.flush();
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Export complete")
+                    .setMessage("The visual document was exported successfully.")
+                    .setPositiveButton("OK", null)
+                    .show();
+        } catch (Exception error) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Export failed")
+                    .setMessage(error.getMessage() == null ? "The file could not be written." : error.getMessage())
+                    .setPositiveButton("OK", null)
+                    .show();
+        }
+    }
+
+    private void readImportedDocument(Uri uri) {
+        if (uri == null) return;
+        try {
+            String serialized = readDocumentText(uri);
+            JSONArray roots = extractDocumentNodes(serialized);
+            int requestedNextId = 1;
+            if (serialized.trim().startsWith("{")) {
+                requestedNextId = new JSONObject(serialized).optInt("nextId", 1);
+            }
+            restoreNodes(roots, requestedNextId);
+            saveDocument();
+            renderCanvas();
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Import complete")
+                    .setMessage("The visual document was loaded successfully.")
+                    .setPositiveButton("OK", null)
+                    .show();
+        } catch (Exception error) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Import failed")
+                    .setMessage(error.getMessage() == null ? "The selected file is not a valid Flux document." : error.getMessage())
+                    .setPositiveButton("OK", null)
+                    .show();
+        }
+    }
+
+    private String readDocumentText(Uri uri) throws IOException {
+        try (InputStream input = getContentResolver().openInputStream(uri);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            if (input == null) throw new IOException("Unable to open the selected file");
+            byte[] buffer = new byte[8192];
+            int total = 0;
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                total += count;
+                if (total > 5 * 1024 * 1024) {
+                    throw new IOException("The document is larger than 5 MB.");
+                }
+                output.write(buffer, 0, count);
+            }
+            return new String(output.toByteArray(), StandardCharsets.UTF_8);
         }
     }
 
@@ -883,25 +990,56 @@ public class VisualEditorActivity extends AppCompatActivity {
         return value;
     }
 
+    private JSONArray extractDocumentNodes(String serialized) throws JSONException {
+        String trimmed = serialized == null ? "" : serialized.trim();
+        if (trimmed.startsWith("[")) return new JSONArray(trimmed);
+        JSONObject document = new JSONObject(trimmed);
+        if (!DOCUMENT_FORMAT.equals(document.optString("format"))) {
+            throw new JSONException("Unsupported Flux document format");
+        }
+        int version = document.optInt("version", 1);
+        if (version > 1) throw new JSONException("This document was created by a newer editor");
+        return document.getJSONArray("nodes");
+    }
+
+    private void restoreNodes(JSONArray roots, int requestedNextId) throws JSONException {
+        List<Node> restored = new ArrayList<>();
+        int previousNextId = nextId;
+        nextId = 1;
+        int largestId = 0;
+        try {
+            for (int i = 0; i < roots.length(); i++) {
+                Node node = restoreNode(roots.optJSONObject(i), null);
+                if (node != null) {
+                    restored.add(node);
+                    largestId = Math.max(largestId, findLargestId(node));
+                }
+            }
+        } catch (JSONException error) {
+            nextId = previousNextId;
+            throw error;
+        }
+        nodes.clear();
+        nodes.addAll(restored);
+        nextId = Math.max(largestId + 1, Math.max(1, requestedNextId));
+        selected = nodes.isEmpty() ? null : nodes.get(nodes.size() - 1);
+    }
+
     private void restoreDocument() {
         String saved = getSharedPreferences(PREFS, MODE_PRIVATE)
                 .getString("document", null);
         if (saved == null || saved.isEmpty()) return;
         try {
-            JSONArray roots = new JSONArray(saved);
-            nodes.clear();
-            int largestId = 0;
-            for (int i = 0; i < roots.length(); i++) {
-                Node node = restoreNode(roots.getJSONObject(i), null);
-                if (node != null) {
-                    nodes.add(node);
-                    largestId = Math.max(largestId, findLargestId(node));
-                }
+            JSONArray roots = extractDocumentNodes(saved);
+            int requestedNextId = getSharedPreferences(PREFS, MODE_PRIVATE)
+                    .getInt("next_id", 1);
+            if (saved.trim().startsWith("{")) {
+                requestedNextId = new JSONObject(saved).optInt("nextId", requestedNextId);
             }
-            nextId = Math.max(largestId + 1,
-                    getSharedPreferences(PREFS, MODE_PRIVATE).getInt("next_id", 1));
+            restoreNodes(roots, requestedNextId);
         } catch (JSONException ignored) {
             nodes.clear();
+            selected = null;
             nextId = 1;
         }
     }
@@ -1001,7 +1139,8 @@ public class VisualEditorActivity extends AppCompatActivity {
     }
 
     private void applyNodeOverrides(Node node, View view) {
-        if (node.fontSizeSp > 0 || node.textColor != Color.TRANSPARENT) {
+        if (node.fontSizeSp > 0 || node.textColor != Color.TRANSPARENT
+                || node.fontWeight != 0 || node.textAlignment != 0) {
             applyTypographyRecursively(view, node.fontSizeSp, node.textColor,
                     node.fontWeight, node.textAlignment);
         }

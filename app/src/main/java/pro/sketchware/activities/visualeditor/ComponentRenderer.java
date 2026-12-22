@@ -8,6 +8,9 @@ import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import java.util.Calendar;
 import android.graphics.Color;
+import android.graphics.DashPathEffect;
+import android.graphics.ColorFilter;
+import android.graphics.PixelFormat;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
@@ -15,6 +18,7 @@ import android.graphics.LinearGradient;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.content.res.Configuration;
@@ -86,7 +90,7 @@ public final class ComponentRenderer {
             button.setGravity(Gravity.CENTER);
             button.setMinWidth(dp(c, t.minimumTouchTarget));
             button.setMinHeight(dp(c, t.minimumTouchTarget));
-            button.setBackground(ripple(c, rounded(c,t.colors.surfaceVariant, t.shapeScale.large, t.colors.outline, t.shapeScale.stroke), 0x22000000));
+            styleButtonBackground(c, button, t, variant);
             addPressMotion(button, t);
             return button;
         }
@@ -95,56 +99,10 @@ public final class ComponentRenderer {
             fab.setGravity(Gravity.CENTER);
             fab.setMinWidth(dp(c, 56));
             fab.setMinHeight(dp(c, 56));
-            fab.setBackground(ripple(c, rounded(c,t.colors.primary, 28, 0, 0), 0x33ffffff));
+            styleButtonBackground(c, fab, t, variant, 28);
             fab.setElevation(dp(c, Math.max(2f, t.elevation)));
             addPressMotion(fab, t);
             return fab;
-        }
-        if ("Text Field".equals(type) || "Search Field".equals(type)
-                || "Dropdown".equals(type) || "Select".equals(type)
-                || "Combobox".equals(type)) {
-            LinearLayout field = new LinearLayout(c);
-            field.setGravity(Gravity.CENTER_VERTICAL);
-            field.setOrientation(LinearLayout.HORIZONTAL);
-            field.setPadding(dp(c, t.spacingScale.get(3)), 0, dp(c, t.spacingScale.get(2)), 0);
-            field.setMinimumHeight(dp(c, t.controlHeight + 4));
-            int fill = "Filled".equals(variant) ? t.colors.surfaceVariant : t.colors.surface;
-            int stroke = "Underlined".equals(variant) ? 0 : t.colors.outline;
-            field.setBackground(rounded(c,fill, t.shapeScale.medium, stroke, t.shapeScale.stroke));
-            if ("Search Field".equals(type)) {
-                TextView searchIcon = text(c, t, "⌕", 20, t.colors.onSurfaceVariant);
-                searchIcon.setGravity(Gravity.CENTER);
-                field.addView(searchIcon, new LinearLayout.LayoutParams(dp(c, 26), -1));
-            }
-            EditText input = editText(c, value, t);
-            if ("Dropdown".equals(type) || "Select".equals(type)
-                    || "Combobox".equals(type)) {
-                input.setFocusable(false);
-                input.setClickable(true);
-                field.addView(input, new LinearLayout.LayoutParams(0, -1, 1));
-                TextView arrow = text(c, t, "⌄", 18, t.colors.onSurfaceVariant);
-                arrow.setGravity(Gravity.CENTER);
-                field.addView(arrow, new LinearLayout.LayoutParams(dp(c, 24), -1));
-                View.OnClickListener openOptions = view -> new MaterialAlertDialogBuilder(c)
-                        .setTitle(value == null || value.isEmpty() ? "Select an option" : value)
-                        .setItems(new String[] {"Option 1", "Option 2", "Option 3"},
-                                (dialog, which) -> input.setText("Option " + (which + 1)))
-                        .show();
-                input.setOnClickListener(openOptions);
-                arrow.setOnClickListener(openOptions);
-                field.setOnClickListener(openOptions);
-            } else {
-                input.setOnFocusChangeListener((view, focused) -> {
-                    int border = focused ? t.colors.primary : t.colors.outline;
-                    field.setBackground(rounded(c, fill, t.shapeScale.medium, border,
-                            focused ? Math.max(2, t.shapeScale.stroke + 1) : t.shapeScale.stroke));
-                });
-                field.addView(input, new LinearLayout.LayoutParams(0, -1, 1));
-            }
-            if (underline) {
-                field.setBackground(rounded(c, fill, 0, t.colors.outline, 1));
-            }
-            return field;
         }
         if ("Switch".equals(type)) {
             return createSwitch(c, t, false);
@@ -214,11 +172,11 @@ public final class ComponentRenderer {
                     dp(c, t.spacingScale.get(2)), dp(c, multiLine ? 8 : 0));
             field.setMinimumHeight(dp(c, multiLine ? 96 : t.controlHeight + 4));
             boolean filled = "Filled".equals(variant) || "Fluid".equals(variant);
-            boolean underline = "Underlined".equals(variant) || "Underline".equals(variant)
-                    || "Borderless".equals(variant);
+            boolean underline = "Underlined".equals(variant) || "Underline".equals(variant);
+            boolean borderless = "Borderless".equals(variant);
             int fill = filled ? t.colors.surfaceVariant
                     : ("Plain".equals(variant) ? Color.TRANSPARENT : t.colors.surface);
-            int stroke = underline ? 0 : t.colors.outline;
+            int stroke = underline || borderless ? 0 : t.colors.outline;
             int radius = "Rounded".equals(variant) ? Math.max(16, t.shapeScale.large)
                     : t.shapeScale.medium;
             field.setBackground(rounded(c, fill, radius, stroke, t.shapeScale.stroke));
@@ -245,9 +203,15 @@ public final class ComponentRenderer {
                 input.setClickable(false);
             } else {
                 input.setOnFocusChangeListener((view, focused) -> {
-                    int border = focused ? t.colors.primary : t.colors.outline;
-                    field.setBackground(rounded(c, fill, t.shapeScale.medium, border,
-                            focused ? Math.max(2, t.shapeScale.stroke + 1) : t.shapeScale.stroke));
+                    int border = focused ? t.colors.primary
+                            : (borderless ? Color.TRANSPARENT : t.colors.outline);
+                    if (underline || borderless) {
+                        field.setBackground(new BottomBorderDrawable(fill, border,
+                                dp(c, focused ? 2 : 1)));
+                    } else {
+                        field.setBackground(rounded(c, fill, radius, border,
+                                focused ? Math.max(2, t.shapeScale.stroke + 1) : t.shapeScale.stroke));
+                    }
                 });
             }
             field.addView(input, new LinearLayout.LayoutParams(0,
@@ -267,8 +231,10 @@ public final class ComponentRenderer {
                     menu.show();
                 });
             }
-            if ("Underlined".equals(variant)) {
-                field.setBackground(rounded(c, t.colors.surface, 0, t.colors.outline, 1));
+            if (underline) {
+                field.setBackground(new BottomBorderDrawable(fill, t.colors.outline, dp(c, 1)));
+            } else if (borderless) {
+                field.setBackground(new BottomBorderDrawable(fill, Color.TRANSPARENT, 0));
             }
             return field;
         }
@@ -877,7 +843,7 @@ public final class ComponentRenderer {
                 || "Card".equals(variant) || "Contained".equals(variant)) {
             tabs.setPadding(3, 3, 3, 3);
             tabs.setBackground(rounded(c,t.colors.surfaceVariant, t.shapeScale.medium, 0, 0));
-        } else if ("Underline".equals(variant)) {
+        } else if ("Underline".equals(variant) || "Line".equals(variant)) {
             tabs.setBackgroundColor(t.colors.surface);
         }
         String[] names = {"Overview", "Details", "Activity"};
@@ -914,7 +880,13 @@ public final class ComponentRenderer {
         return tabs;
     }
 
-    private static void styleButtonBackground(Context c, TextView button, DesignTokens t, String variant) {
+    private static void styleButtonBackground(Context c, TextView button,
+            DesignTokens t, String variant) {
+        styleButtonBackground(c, button, t, variant, t.shapeScale.large);
+    }
+
+    private static void styleButtonBackground(Context c, TextView button,
+            DesignTokens t, String variant, int radius) {
         int fill = t.colors.primary;
         int label = t.colors.onPrimary;
         int stroke = 0;
@@ -939,7 +911,12 @@ public final class ComponentRenderer {
             label = Color.WHITE;
         }
         button.setTextColor(label);
-        button.setBackground(ripple(c, rounded(c,fill, t.shapeScale.large, stroke, t.shapeScale.stroke), 0x22000000));
+        Drawable background = "Dashed".equals(variant)
+                ? new DashedBorderDrawable(fill, stroke == 0 ? t.colors.primary : stroke,
+                        dp(c, radius), dp(c, Math.max(1, t.shapeScale.stroke)),
+                        dp(c, 6), dp(c, 4))
+                : rounded(c, fill, radius, stroke, t.shapeScale.stroke);
+        button.setBackground(ripple(c, background, 0x22000000));
         button.setElevation(dp(c, t.elevation));
     }
 
@@ -1101,6 +1078,99 @@ public final class ComponentRenderer {
         }
     }
 
+
+    private static final class BottomBorderDrawable extends Drawable {
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int fillColor;
+        private final int lineColor;
+        private final float lineWidth;
+
+        BottomBorderDrawable(int fillColor, int lineColor, float lineWidth) {
+            this.fillColor = fillColor;
+            this.lineColor = lineColor;
+            this.lineWidth = lineWidth;
+            fillPaint.setStyle(Paint.Style.FILL);
+            linePaint.setStyle(Paint.Style.STROKE);
+            linePaint.setStrokeWidth(Math.max(0, lineWidth));
+        }
+
+        @Override public void draw(Canvas canvas) {
+            android.graphics.Rect bounds = getBounds();
+            fillPaint.setColor(fillColor);
+            canvas.drawRect(bounds, fillPaint);
+            if (lineWidth > 0 && Color.alpha(lineColor) > 0) {
+                linePaint.setColor(lineColor);
+                float y = bounds.bottom - lineWidth / 2f;
+                canvas.drawLine(bounds.left, y, bounds.right, y, linePaint);
+            }
+        }
+
+        @Override public void setAlpha(int alpha) {
+            fillPaint.setAlpha(alpha);
+            linePaint.setAlpha(alpha);
+            invalidateSelf();
+        }
+
+        @Override public void setColorFilter(ColorFilter filter) {
+            fillPaint.setColorFilter(filter);
+            linePaint.setColorFilter(filter);
+            invalidateSelf();
+        }
+
+        @Override public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    private static final class DashedBorderDrawable extends Drawable {
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int fillColor;
+        private final int borderColor;
+        private final float radius;
+        private final float strokeWidth;
+
+        DashedBorderDrawable(int fillColor, int borderColor, float radius,
+                float strokeWidth, float dashWidth, float dashGap) {
+            this.fillColor = fillColor;
+            this.borderColor = borderColor;
+            this.radius = radius;
+            this.strokeWidth = strokeWidth;
+            fillPaint.setStyle(Paint.Style.FILL);
+            borderPaint.setStyle(Paint.Style.STROKE);
+            borderPaint.setStrokeWidth(Math.max(1, strokeWidth));
+            borderPaint.setPathEffect(new DashPathEffect(
+                    new float[] {Math.max(1, dashWidth), Math.max(1, dashGap)}, 0));
+        }
+
+        @Override public void draw(Canvas canvas) {
+            android.graphics.Rect bounds = getBounds();
+            android.graphics.RectF rect = new android.graphics.RectF(bounds);
+            rect.inset(strokeWidth / 2f, strokeWidth / 2f);
+            fillPaint.setColor(fillColor);
+            canvas.drawRoundRect(rect, radius, radius, fillPaint);
+            borderPaint.setColor(borderColor);
+            canvas.drawRoundRect(rect, radius, radius, borderPaint);
+        }
+
+        @Override public void setAlpha(int alpha) {
+            fillPaint.setAlpha(alpha);
+            borderPaint.setAlpha(alpha);
+            invalidateSelf();
+        }
+
+        @Override public void setColorFilter(ColorFilter filter) {
+            fillPaint.setColorFilter(filter);
+            borderPaint.setColorFilter(filter);
+            invalidateSelf();
+        }
+
+        @Override public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
     private static GradientDrawable rounded(Context c, int fill, int radius, int stroke, int strokeWidth) {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(fill);
@@ -1109,7 +1179,7 @@ public final class ComponentRenderer {
         return drawable;
     }
 
-    private static RippleDrawable ripple(Context c, GradientDrawable background, int rippleColor) {
+    private static RippleDrawable ripple(Context c, Drawable background, int rippleColor) {
         return new RippleDrawable(ColorStateList.valueOf(rippleColor), background, null);
     }
 

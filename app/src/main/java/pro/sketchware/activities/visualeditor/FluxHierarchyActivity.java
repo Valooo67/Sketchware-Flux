@@ -55,6 +55,7 @@ import java.util.Set;
 
 import pro.sketchware.managers.inject.InjectRootLayoutManager;
 import pro.sketchware.R;
+import pro.sketchware.utility.theme.ThemeManager;
 
 import mod.bobur.VectorDrawableLoader;
 
@@ -124,6 +125,7 @@ public class FluxHierarchyActivity extends AppCompatActivity {
 
     @Override
     public void onCreate(@Nullable Bundle state) {
+        ThemeManager.applyAppearance(this);
         super.onCreate(state);
         String selectedId = null;
         if (state == null) {

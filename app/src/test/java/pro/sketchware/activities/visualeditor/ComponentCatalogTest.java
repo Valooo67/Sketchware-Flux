@@ -38,7 +38,7 @@ public class ComponentCatalogTest {
 
     @Test
     public void visibleComponentsHaveRealPreviewEntries() {
-        List<ComponentCatalog.Entry> entries = ComponentCatalog.getEntries("Apple HIG · iOS 18", "Button");
+        List<ComponentCatalog.Entry> entries = ComponentCatalog.getEntries("Apple HIG · iOS 18", "");
         assertFalse(entries.isEmpty());
         boolean foundButton = false;
         for (ComponentCatalog.Entry entry : entries) {
