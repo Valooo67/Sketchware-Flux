@@ -55,10 +55,20 @@ public final class ComponentRenderer {
 
     public static View render(Context context, String source, String type, String value,
             String variant, String treatment, BlurTarget blurTarget) {
+        boolean checked = "Checkbox".equals(type) || "Radio Button".equals(type);
+        int progressValue = "Slider".equals(type) ? 58 : 62;
+        return render(context, source, type, value, variant, treatment, blurTarget,
+                checked, progressValue);
+    }
+
+    public static View render(Context context, String source, String type, String value,
+            String variant, String treatment, BlurTarget blurTarget,
+            boolean checked, int progressValue) {
         boolean darkMode = (context.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         DesignTokens tokens = DesignTokens.forSource(source, darkMode);
-        View component = createBase(context, tokens, type, value, variant);
+        View component = createBase(context, tokens, type, value, variant, checked,
+                Math.max(0, Math.min(100, progressValue)));
         if (treatment != null && !"None".equals(treatment)) {
             DesignTokens treatmentTokens = DesignTokens.forSource(treatment, darkMode);
             component = applyTreatment(context, component, treatment, blurTarget, treatmentTokens);
@@ -67,7 +77,7 @@ public final class ComponentRenderer {
     }
 
     private static View createBase(Context c, DesignTokens t, String type,
-            String value, String variant) {
+            String value, String variant, boolean checked, int progressValue) {
         if ("Text".equals(type)) {
             TextView text = text(c, t, value, t.bodyTextSize, t.colors.onSurface);
             text.setPadding(dp(c, t.spacingScale.get(2)), dp(c, t.spacingScale.get(1)),
@@ -106,14 +116,14 @@ public final class ComponentRenderer {
             return fab;
         }
         if ("Switch".equals(type)) {
-            return createSwitch(c, t, false);
+            return createSwitch(c, t, checked);
         }
         if ("Checkbox".equals(type)) {
             CheckBox check = new CheckBox(c);
             check.setText(value);
             check.setTextSize(t.bodyTextSize);
             check.setTextColor(t.colors.onSurface);
-            check.setChecked(true);
+            check.setChecked(checked);
             check.setButtonTintList(ColorStateList.valueOf(t.colors.primary));
             check.setMinHeight(dp(c, t.minimumTouchTarget));
             return check;
@@ -123,7 +133,7 @@ public final class ComponentRenderer {
             radio.setText(value);
             radio.setTextSize(t.bodyTextSize);
             radio.setTextColor(t.colors.onSurface);
-            radio.setChecked(true);
+            radio.setChecked(checked);
             radio.setButtonTintList(ColorStateList.valueOf(t.colors.primary));
             radio.setMinHeight(dp(c, t.minimumTouchTarget));
             return radio;
@@ -135,7 +145,7 @@ public final class ComponentRenderer {
             wrap.addView(title, new LinearLayout.LayoutParams(-1, dp(c, 24)));
             SeekBar slider = new SeekBar(c);
             slider.setMax(100);
-            slider.setProgress(58);
+            slider.setProgress(progressValue);
             slider.setProgressTintList(ColorStateList.valueOf(t.colors.primary));
             slider.setThumbTintList(ColorStateList.valueOf(t.colors.primary));
             slider.setMinHeight(dp(c, t.minimumTouchTarget));
@@ -403,7 +413,7 @@ public final class ComponentRenderer {
             ProgressBar progress = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
             progress.setIndeterminate(false);
             progress.setMax(100);
-            progress.setProgress(62);
+            progress.setProgress(progressValue);
             progress.setProgressTintList(ColorStateList.valueOf(t.colors.primary));
             progress.setProgressBackgroundTintList(ColorStateList.valueOf(t.colors.surfaceVariant));
             progress.setMinimumHeight(dp(c, 4));

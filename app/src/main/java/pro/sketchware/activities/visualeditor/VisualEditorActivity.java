@@ -90,6 +90,8 @@ public class VisualEditorActivity extends AppCompatActivity {
         String variant;
         String treatment;
         boolean enabled = true;
+        boolean initialChecked;
+        int progressValue;
         float fontSizeSp;
         int textColor = Color.TRANSPARENT;
         int paddingDp = -1;
@@ -112,6 +114,8 @@ public class VisualEditorActivity extends AppCompatActivity {
             List<String> variants = ComponentCatalog.getVariants(source, type);
             this.variant = variants.isEmpty() ? "Default" : variants.get(0);
             this.treatment = "None";
+            this.initialChecked = "Checkbox".equals(type) || "Radio Button".equals(type);
+            this.progressValue = "Slider".equals(type) ? 58 : 62;
         }
 
         String displayName() {
@@ -382,6 +386,8 @@ public class VisualEditorActivity extends AppCompatActivity {
         copy.variant = original.variant;
         copy.treatment = original.treatment;
         copy.enabled = original.enabled;
+        copy.initialChecked = original.initialChecked;
+        copy.progressValue = original.progressValue;
         copy.fontSizeSp = original.fontSizeSp;
         copy.textColor = original.textColor;
         copy.paddingDp = original.paddingDp;
@@ -457,7 +463,8 @@ public class VisualEditorActivity extends AppCompatActivity {
 
     private View renderNode(Node node) {
         View rendered = ComponentRenderer.render(this, node.source, node.type,
-                node.text, node.variant, node.treatment, blurTarget);
+                node.text, node.variant, node.treatment, blurTarget,
+                node.initialChecked, node.progressValue);
 
         if (isContainerType(node.type) && rendered instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) rendered;
@@ -788,6 +795,9 @@ public class VisualEditorActivity extends AppCompatActivity {
         enabledSwitch.setChecked(node.enabled);
         panel.addView(enabledSwitch, lp(-1, 48));
 
+        final android.widget.Switch[] initialState = {null};
+        final EditText[] progressValue = {null};
+
         if (!"Divider".equals(node.type) && !"Spacer".equals(node.type)
                 && !"Row".equals(node.type) && !"Column".equals(node.type)
                 && !"Container".equals(node.type)) {
@@ -800,6 +810,20 @@ public class VisualEditorActivity extends AppCompatActivity {
             value.setPadding(dp(12), 0, dp(12), 0);
             value.setBackground(shape(uiSurfaceVariant, 10, uiOutline));
             panel.addView(value, lp(-1, 46));
+
+            if ("Switch".equals(node.type) || "Checkbox".equals(node.type)
+                    || "Radio Button".equals(node.type)) {
+                initialState[0] = new android.widget.Switch(this);
+                initialState[0].setText("Initially on / selected");
+                initialState[0].setChecked(node.initialChecked);
+                panel.addView(initialState[0], lp(-1, 48));
+            }
+
+            if ("Slider".equals(node.type) || "Progress".equals(node.type)) {
+                panel.addView(label("Initial value · 0–100", 12, uiOnSurfaceVariant), lp(-1, 22));
+                progressValue[0] = numericField(node.progressValue, "Value");
+                panel.addView(progressValue[0], lp(-1, 44));
+            }
 
             TextView variantLabel = label("Component variant", 12, uiOnSurfaceVariant);
             panel.addView(variantLabel, lp(-1, 28));
@@ -941,6 +965,13 @@ public class VisualEditorActivity extends AppCompatActivity {
             apply.setOnClickListener(v -> {
                 node.text = value.getText().toString();
                 node.enabled = enabledSwitch.isChecked();
+                if (initialState[0] != null) {
+                    node.initialChecked = initialState[0].isChecked();
+                }
+                if (progressValue[0] != null) {
+                    node.progressValue = parseIntInRange(
+                            progressValue[0].getText().toString(), node.progressValue, 0, 100);
+                }
                 if (fontSize[0] != null) {
                     node.fontSizeSp = parseFloatInRange(fontSize[0].getText().toString(), 0f, 0f, 48f);
                 }
@@ -1206,6 +1237,8 @@ public class VisualEditorActivity extends AppCompatActivity {
         value.put("variant", node.variant);
         value.put("treatment", node.treatment);
         value.put("enabled", node.enabled);
+        value.put("initialChecked", node.initialChecked);
+        value.put("progressValue", node.progressValue);
         value.put("fontSizeSp", node.fontSizeSp);
         value.put("textColor", node.textColor);
         value.put("paddingDp", node.paddingDp);
@@ -1309,6 +1342,9 @@ public class VisualEditorActivity extends AppCompatActivity {
         }
         node.treatment = validTreatment ? treatment : "None";
         node.enabled = value.optBoolean("enabled", true);
+        node.initialChecked = value.optBoolean("initialChecked", node.initialChecked);
+        node.progressValue = parseIntInRange(value.optString("progressValue",
+                String.valueOf(node.progressValue)), node.progressValue, 0, 100);
         node.fontSizeSp = parseFloatInRange(value.optString("fontSizeSp", "0"), 0f, 0f, 48f);
         node.textColor = value.optInt("textColor", Color.TRANSPARENT);
         node.paddingDp = parseIntInRange(value.optString("paddingDp", "-1"), -1, -1, 64);
