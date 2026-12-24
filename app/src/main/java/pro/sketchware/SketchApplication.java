@@ -1,6 +1,8 @@
 package pro.sketchware;
 
 import android.app.Application;
+import android.app.Activity;
+import android.os.Bundle;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -17,6 +19,7 @@ import pro.sketchware.utility.FileUtil;
 import pro.sketchware.utility.LanguageManager;
 import pro.sketchware.utility.SketchwareUtil;
 import pro.sketchware.utility.theme.ThemeManager;
+import pro.sketchware.utility.theme.FrostedGlassStyler;
 
 public class SketchApplication extends Application {
     private static final String SHRINKER_PREFS = "shrinker_failure";
@@ -84,6 +87,40 @@ public class SketchApplication extends Application {
             }
         });
         super.onCreate();
+
+        // Apply the shared Frosted Glass surface pass to every activity,
+        // including legacy screens that do not extend BaseAppCompatActivity.
+        registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityCreated(Activity activity, Bundle state) {
+            }
+
+            @Override
+            public void onActivityStarted(Activity activity) {
+            }
+
+            @Override
+            public void onActivityResumed(Activity activity) {
+                FrostedGlassStyler.install(activity);
+            }
+
+            @Override
+            public void onActivityPaused(Activity activity) {
+            }
+
+            @Override
+            public void onActivityStopped(Activity activity) {
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(Activity activity, Bundle state) {
+            }
+
+            @Override
+            public void onActivityDestroyed(Activity activity) {
+            }
+        });
+
         ThemeManager.applyTheme(this, ThemeManager.getCurrentTheme(this));
         LanguageManager.applyLanguage(this);
         AnalyticsHelper.logDeviceAbi(this);
