@@ -93,6 +93,7 @@ public class SketchApplication extends Application {
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override
             public void onActivityCreated(Activity activity, Bundle state) {
+                FrostedGlassStyler.install(activity);
             }
 
             @Override
