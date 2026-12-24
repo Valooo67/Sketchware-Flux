@@ -1078,7 +1078,6 @@ public final class ComponentRenderer {
             // Apply Prismal's calibrated OpenGL lens, then tune the optical
             // profile for Flux controls. This is shader refraction, not a blur-only tint.
             PrismalLiquidGlass.applyBase(glass);
-            glass.setSharedHierarchicalCapture(true);
             glass.setCornerRadius(dp(c, tokens.shapeScale.large));
             glass.setBlurRadius(2.2f);
             glass.setIOR(1.65f);
