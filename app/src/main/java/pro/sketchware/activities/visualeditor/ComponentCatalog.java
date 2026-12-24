@@ -56,6 +56,10 @@ public final class ComponentCatalog {
             "arrow_left", "arrow_right"
     };
 
+    private static final String[] FONT_FAMILIES = {
+            "Source default", "Sans Serif", "Serif", "Monospace", "Condensed", "Gilroy"
+    };
+
     public static final class Entry {
         public final String source;
         public final String type;
@@ -180,6 +184,18 @@ public final class ComponentCatalog {
 
     public static String[] getIconNames() {
         return ICON_NAMES.clone();
+    }
+
+    public static String[] getFontFamilies() {
+        return FONT_FAMILIES.clone();
+    }
+
+    public static boolean isKnownFontFamily(String family) {
+        if (family == null || family.isEmpty()) return true;
+        for (String candidate : FONT_FAMILIES) {
+            if (candidate.equals(family)) return true;
+        }
+        return false;
     }
 
     public static String defaultText(String type) {

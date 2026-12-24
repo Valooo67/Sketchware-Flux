@@ -29,6 +29,7 @@ import androidx.annotation.Nullable;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.res.ResourcesCompat;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -122,6 +123,10 @@ public class VisualEditorActivity extends AppCompatActivity {
         boolean initialChecked;
         int progressValue;
         float fontSizeSp;
+        String fontFamily = "";
+        float letterSpacingEm = -999f;
+        float lineHeightSp = -1f;
+        boolean italic;
         int textColor = Color.TRANSPARENT;
         int paddingDp = -1;
         int minimumHeightDp = -1;
@@ -437,6 +442,10 @@ public class VisualEditorActivity extends AppCompatActivity {
         copy.initialChecked = original.initialChecked;
         copy.progressValue = original.progressValue;
         copy.fontSizeSp = original.fontSizeSp;
+        copy.fontFamily = original.fontFamily;
+        copy.letterSpacingEm = original.letterSpacingEm;
+        copy.lineHeightSp = original.lineHeightSp;
+        copy.italic = original.italic;
         copy.textColor = original.textColor;
         copy.paddingDp = original.paddingDp;
         copy.minimumHeightDp = original.minimumHeightDp;
@@ -902,6 +911,29 @@ public class VisualEditorActivity extends AppCompatActivity {
                             saveDocument();
                             renderCanvas();
                         }).show());
+
+                panel.addView(label("Icon tint", 12, uiOnSurfaceVariant), lp(-1, 24));
+                TextView iconTintPicker = optionButton(node.textColor == Color.TRANSPARENT
+                        ? "Source default" : "Custom color");
+                panel.addView(iconTintPicker, lp(-1, 40));
+                iconTintPicker.setOnClickListener(v -> {
+                    DesignTokens tokens = DesignTokens.forSource(node.source,
+                            (getResources().getConfiguration().uiMode
+                            & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                            == android.content.res.Configuration.UI_MODE_NIGHT_YES);
+                    String[] names = {"Source default", "Primary", "Secondary",
+                            "On surface", "Error", "Success"};
+                    int[] colors = {Color.TRANSPARENT, tokens.colors.primary,
+                            tokens.colors.secondary, tokens.colors.onSurface,
+                            tokens.colors.error, tokens.colors.success};
+                    new MaterialAlertDialogBuilder(this).setTitle("Icon tint")
+                            .setItems(names, (d, which) -> {
+                                node.textColor = colors[which];
+                                iconTintPicker.setText(names[which] + "  ▾");
+                                saveDocument();
+                                renderCanvas();
+                            }).show();
+                });
             }
 
             if ("Switch".equals(node.type) || "Checkbox".equals(node.type)
@@ -936,6 +968,9 @@ public class VisualEditorActivity extends AppCompatActivity {
 
             boolean typography = supportsTypography(node.type);
             final EditText[] fontSize = {null};
+            final EditText[] letterSpacing = {null};
+            final EditText[] lineHeight = {null};
+            final android.widget.Switch[] italic = {null};
             if (typography) {
                 TextView typographyHeader = label("Typography", 13, uiOnSurface);
                 typographyHeader.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -950,6 +985,19 @@ public class VisualEditorActivity extends AppCompatActivity {
                 fontSize[0].setBackground(shape(uiSurfaceVariant, 10, uiOutline));
                 panel.addView(fontSize[0], lp(-1, 44));
 
+                panel.addView(label("Font family", 12, uiOnSurfaceVariant), lp(-1, 22));
+                String[] fontFamilies = ComponentCatalog.getFontFamilies();
+                TextView fontFamilyPicker = optionButton(fontFamilyName(node.fontFamily));
+                panel.addView(fontFamilyPicker, lp(-1, 40));
+                fontFamilyPicker.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
+                        .setTitle("Font family")
+                        .setItems(fontFamilies, (d, which) -> {
+                            node.fontFamily = which == 0 ? "" : fontFamilies[which];
+                            fontFamilyPicker.setText(fontFamilyName(node.fontFamily) + "  ▾");
+                            saveDocument();
+                            renderCanvas();
+                        }).show());
+
                 panel.addView(label("Font weight", 12, uiOnSurfaceVariant), lp(-1, 22));
                 TextView fontWeightPicker = optionButton(fontWeightName(node.fontWeight));
                 panel.addView(fontWeightPicker, lp(-1, 40));
@@ -963,6 +1011,21 @@ public class VisualEditorActivity extends AppCompatActivity {
                                 renderCanvas();
                             }).show();
                 });
+
+                panel.addView(label("Letter spacing · em (blank = source default)", 12,
+                        uiOnSurfaceVariant), lp(-1, 22));
+                letterSpacing[0] = decimalField(node.letterSpacingEm, -999f, "e.g. 0.02 or -0.02");
+                panel.addView(letterSpacing[0], lp(-1, 42));
+
+                panel.addView(label("Line height · sp (blank = source default)", 12,
+                        uiOnSurfaceVariant), lp(-1, 22));
+                lineHeight[0] = decimalField(node.lineHeightSp, -1f, "e.g. 24");
+                panel.addView(lineHeight[0], lp(-1, 42));
+
+                italic[0] = new android.widget.Switch(this);
+                italic[0].setText("Italic");
+                italic[0].setChecked(node.italic);
+                panel.addView(italic[0], lp(-1, 44));
 
                 panel.addView(label("Text alignment", 12, uiOnSurfaceVariant), lp(-1, 22));
                 TextView alignmentPicker = optionButton(textAlignmentName(node.textAlignment));
@@ -1112,6 +1175,15 @@ public class VisualEditorActivity extends AppCompatActivity {
                     if (fontSize[0] != null) {
                         node.fontSizeSp = parseFloatInRange(fontSize[0].getText().toString(), 0f, 0f, 48f);
                     }
+                    if (letterSpacing[0] != null) {
+                        node.letterSpacingEm = parseFloatInRange(
+                                letterSpacing[0].getText().toString(), -999f, -0.5f, 1.5f);
+                    }
+                    if (lineHeight[0] != null) {
+                        node.lineHeightSp = parseFloatInRange(
+                                lineHeight[0].getText().toString(), -1f, 1f, 96f);
+                    }
+                    if (italic[0] != null) node.italic = italic[0].isChecked();
                     node.minimumHeightDp = parseIntInRange(minimumHeight.getText().toString(), -1, -1, 600);
                     node.paddingDp = parseIntInRange(outerPadding.getText().toString(), -1, -1, 64);
                     node.cornerRadiusDp = parseIntInRange(cornerRadius.getText().toString(), -1, -1, 64);
@@ -1143,6 +1215,15 @@ public class VisualEditorActivity extends AppCompatActivity {
                     if (fontSize[0] != null) {
                         node.fontSizeSp = parseFloatInRange(fontSize[0].getText().toString(), 0f, 0f, 48f);
                     }
+                    if (letterSpacing[0] != null) {
+                        node.letterSpacingEm = parseFloatInRange(
+                                letterSpacing[0].getText().toString(), -999f, -0.5f, 1.5f);
+                    }
+                    if (lineHeight[0] != null) {
+                        node.lineHeightSp = parseFloatInRange(
+                                lineHeight[0].getText().toString(), -1f, 1f, 96f);
+                    }
+                    if (italic[0] != null) node.italic = italic[0].isChecked();
                     node.minimumHeightDp = parseIntInRange(minimumHeight.getText().toString(), -1, -1, 600);
                     node.paddingDp = parseIntInRange(outerPadding.getText().toString(), -1, -1, 64);
                     node.cornerRadiusDp = parseIntInRange(cornerRadius.getText().toString(), -1, -1, 64);
@@ -1471,6 +1552,10 @@ public class VisualEditorActivity extends AppCompatActivity {
         value.put("initialChecked", node.initialChecked);
         value.put("progressValue", node.progressValue);
         value.put("fontSizeSp", node.fontSizeSp);
+        value.put("fontFamily", node.fontFamily);
+        value.put("letterSpacingEm", node.letterSpacingEm);
+        value.put("lineHeightSp", node.lineHeightSp);
+        value.put("italic", node.italic);
         value.put("textColor", node.textColor);
         value.put("paddingDp", node.paddingDp);
         value.put("minimumHeightDp", node.minimumHeightDp);
@@ -1584,6 +1669,13 @@ public class VisualEditorActivity extends AppCompatActivity {
         node.progressValue = parseIntInRange(value.optString("progressValue",
                 String.valueOf(node.progressValue)), node.progressValue, 0, 100);
         node.fontSizeSp = parseFloatInRange(value.optString("fontSizeSp", "0"), 0f, 0f, 48f);
+        String savedFontFamily = value.optString("fontFamily", "");
+        node.fontFamily = isKnownFontFamily(savedFontFamily) ? savedFontFamily : "";
+        node.letterSpacingEm = parseFloatInRange(
+                value.optString("letterSpacingEm", "-999"), -999f, -999f, 1.5f);
+        node.lineHeightSp = parseFloatInRange(
+                value.optString("lineHeightSp", "-1"), -1f, -1f, 96f);
+        node.italic = value.optBoolean("italic", false);
         node.textColor = value.optInt("textColor", Color.TRANSPARENT);
         node.paddingDp = parseIntInRange(value.optString("paddingDp", "-1"), -1, -1, 64);
         node.minimumHeightDp = parseIntInRange(value.optString("minimumHeightDp", "-1"), -1, -1, 600);
@@ -1630,6 +1722,27 @@ public class VisualEditorActivity extends AppCompatActivity {
         return !isContainerType(type) && !"Spacer".equals(type)
                 && !"Divider".equals(type) && !"Text".equals(type)
                 && !"Heading".equals(type) && !"Icon".equals(type);
+    }
+
+    private String fontFamilyName(String family) {
+        return family == null || family.isEmpty() ? "Source default" : family;
+    }
+
+    private boolean isKnownFontFamily(String family) {
+        return ComponentCatalog.isKnownFontFamily(family);
+    }
+
+    private EditText decimalField(float value, float sourceDefault, String hint) {
+        EditText field = new EditText(this);
+        field.setSingleLine(true);
+        field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+                | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
+        field.setHint(hint);
+        field.setText(Float.compare(value, sourceDefault) == 0 ? "" : String.valueOf(value));
+        field.setPadding(dp(12), 0, dp(12), 0);
+        field.setBackground(shape(uiSurfaceVariant, 10, uiOutline));
+        return field;
     }
 
     private EditText colorField(String value, String hint) {
@@ -1687,13 +1800,19 @@ public class VisualEditorActivity extends AppCompatActivity {
 
     private void applyNodeOverrides(Node node, View view) {
         if (node.fontSizeSp > 0 || node.textColor != Color.TRANSPARENT
-                || node.fontWeight != 0 || node.textAlignment != 0) {
+                || node.fontWeight != 0 || node.textAlignment != 0
+                || !node.fontFamily.isEmpty() || node.letterSpacingEm > -999f
+                || node.lineHeightSp > 0 || node.italic) {
             applyTypographyRecursively(view, node.fontSizeSp, node.textColor,
-                    node.fontWeight, node.textAlignment);
+                    node.fontWeight, node.textAlignment, node.fontFamily,
+                    node.letterSpacingEm, node.lineHeightSp, node.italic);
         }
         if (node.minimumHeightDp > 0) view.setMinimumHeight(dp(node.minimumHeightDp));
         if ("Divider".equals(node.type) && node.textColor != Color.TRANSPARENT) {
             view.setBackgroundColor(node.textColor);
+        }
+        if ("Icon".equals(node.type) && node.textColor != Color.TRANSPARENT) {
+            applyIconTintRecursively(view, node.textColor);
         }
 
         boolean customSurface = !node.backgroundColorHex.isEmpty()
@@ -1751,15 +1870,65 @@ public class VisualEditorActivity extends AppCompatActivity {
         return Color.TRANSPARENT;
     }
 
+    private void applyIconTintRecursively(View view, int color) {
+        if (view instanceof android.widget.ImageView) {
+            ((android.widget.ImageView) view).setColorFilter(color);
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyIconTintRecursively(group.getChildAt(i), color);
+            }
+        }
+    }
+
+    private Typeface resolveFontFamily(String family) {
+        switch (family) {
+            case "Sans Serif": return Typeface.create("sans-serif", Typeface.NORMAL);
+            case "Serif": return Typeface.create("serif", Typeface.NORMAL);
+            case "Monospace": return Typeface.create("monospace", Typeface.NORMAL);
+            case "Condensed": return Typeface.create("sans-serif-condensed", Typeface.NORMAL);
+            case "Gilroy":
+                Typeface gilroy = ResourcesCompat.getFont(this, pro.sketchware.R.font.gilroy);
+                return gilroy == null ? Typeface.DEFAULT : gilroy;
+            default: return Typeface.DEFAULT;
+        }
+    }
+
     private void applyTypographyRecursively(View view, float textSizeSp, int textColor,
-            int fontWeight, int textAlignment) {
+            int fontWeight, int textAlignment, String fontFamily,
+            float letterSpacingEm, float lineHeightSp, boolean italic) {
         if (view instanceof TextView) {
             TextView text = (TextView) view;
             if (textSizeSp > 0) text.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSizeSp);
             if (textColor != Color.TRANSPARENT) text.setTextColor(textColor);
-            if (fontWeight == 1) text.setTypeface(Typeface.create(text.getTypeface(), Typeface.NORMAL));
-            else if (fontWeight == 2) text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            else if (fontWeight == 3) text.setTypeface(Typeface.create(text.getTypeface(), Typeface.BOLD));
+
+            Typeface current = text.getTypeface();
+            if (!fontFamily.isEmpty()) {
+                Typeface family = resolveFontFamily(fontFamily);
+                int style = fontWeight == 1 ? Typeface.NORMAL
+                        : (fontWeight == 2 || fontWeight == 3 ? Typeface.BOLD : family.getStyle());
+                if (italic) style |= Typeface.ITALIC;
+                text.setTypeface(Typeface.create(family, style));
+            } else if (fontWeight != 0 || italic) {
+                int style = current == null ? Typeface.NORMAL : current.getStyle();
+                if (fontWeight == 1) style = Typeface.NORMAL;
+                else if (fontWeight == 3) style = (style & Typeface.ITALIC) | Typeface.BOLD;
+                if (italic) style |= Typeface.ITALIC;
+                if (fontWeight == 2) {
+                    text.setTypeface(Typeface.create("sans-serif-medium",
+                            italic ? Typeface.ITALIC : Typeface.NORMAL));
+                } else {
+                    text.setTypeface(Typeface.create(current, style));
+                }
+            }
+
+            if (letterSpacingEm > -999f) text.setLetterSpacing(letterSpacingEm);
+            if (lineHeightSp > 0) {
+                float scaledDensity = getResources().getDisplayMetrics().scaledDensity;
+                float currentSp = text.getTextSize() / scaledDensity;
+                text.setLineSpacing((lineHeightSp - currentSp) * scaledDensity, 1f);
+            }
             if (textAlignment >= 0 && textAlignment <= 2 && textAlignment != 0) {
                 int horizontal = textAlignment == 1 ? Gravity.CENTER_HORIZONTAL : Gravity.END;
                 text.setGravity((text.getGravity() & Gravity.VERTICAL_GRAVITY_MASK) | horizontal);
@@ -1769,7 +1938,8 @@ public class VisualEditorActivity extends AppCompatActivity {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
                 applyTypographyRecursively(group.getChildAt(i), textSizeSp, textColor,
-                        fontWeight, textAlignment);
+                        fontWeight, textAlignment, fontFamily, letterSpacingEm,
+                        lineHeightSp, italic);
             }
         }
     }

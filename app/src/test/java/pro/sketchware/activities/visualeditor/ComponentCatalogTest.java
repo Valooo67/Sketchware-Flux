@@ -79,6 +79,20 @@ public class ComponentCatalogTest {
     }
 
     @Test
+    public void fontFamilyCatalogContainsSourceAndAvailableOverrides() {
+        String[] families = ComponentCatalog.getFontFamilies();
+        for (String expected : new String[] {
+                "Source default", "Sans Serif", "Serif", "Monospace", "Condensed", "Gilroy"
+        }) {
+            assertTrue("Missing font family: " + expected, contains(families, expected));
+            assertTrue(ComponentCatalog.isKnownFontFamily(expected));
+        }
+        families[0] = "changed";
+        assertTrue(contains(ComponentCatalog.getFontFamilies(), "Source default"));
+        assertFalse(ComponentCatalog.isKnownFontFamily("Unknown family"));
+    }
+
+    @Test
     public void iconCatalogContainsCommonActionsAndIsDefensivelyCopied() {
         String[] icons = ComponentCatalog.getIconNames();
         for (String expected : new String[] {
