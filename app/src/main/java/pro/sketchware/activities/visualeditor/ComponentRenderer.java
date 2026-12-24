@@ -2,6 +2,7 @@ package pro.sketchware.activities.visualeditor;
 
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.content.ActivityNotFoundException;
 import android.content.res.ColorStateList;
 import android.app.DatePickerDialog;
@@ -64,11 +65,18 @@ public final class ComponentRenderer {
     public static View render(Context context, String source, String type, String value,
             String variant, String treatment, BlurTarget blurTarget,
             boolean checked, int progressValue) {
+        return render(context, source, type, value, variant, treatment, blurTarget,
+                checked, progressValue, null);
+    }
+
+    public static View render(Context context, String source, String type, String value,
+            String variant, String treatment, BlurTarget blurTarget,
+            boolean checked, int progressValue, String imageUri) {
         boolean darkMode = (context.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         DesignTokens tokens = DesignTokens.forSource(source, darkMode);
         View component = createBase(context, tokens, type, value, variant, checked,
-                Math.max(0, Math.min(100, progressValue)));
+                Math.max(0, Math.min(100, progressValue)), imageUri);
         if (treatment != null && !"None".equals(treatment)) {
             DesignTokens treatmentTokens = DesignTokens.forSource(treatment, darkMode);
             component = applyTreatment(context, component, treatment, blurTarget, treatmentTokens);
@@ -77,7 +85,7 @@ public final class ComponentRenderer {
     }
 
     private static View createBase(Context c, DesignTokens t, String type,
-            String value, String variant, boolean checked, int progressValue) {
+            String value, String variant, boolean checked, int progressValue, String imageUri) {
         if ("Text".equals(type)) {
             TextView text = text(c, t, value, t.bodyTextSize, t.colors.onSurface);
             text.setPadding(dp(c, t.spacingScale.get(2)), dp(c, t.spacingScale.get(1)),
@@ -791,13 +799,29 @@ public final class ComponentRenderer {
         }
         if ("Image".equals(type)) {
             FrameLayout imageFrame = new FrameLayout(c);
+            imageFrame.setMinimumWidth(dp(c, 128));
             imageFrame.setMinimumHeight(dp(c, 104));
             imageFrame.setBackground(rounded(c, t.colors.surfaceVariant,
                     t.shapeScale.medium, t.colors.outline, t.shapeScale.stroke));
+            imageFrame.setClipToOutline(true);
+
             ImageView image = new ImageView(c);
-            image.setImageResource(android.R.drawable.ic_menu_gallery);
-            image.setScaleType(ImageView.ScaleType.CENTER);
-            image.setColorFilter(t.colors.onSurfaceVariant);
+            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            image.setContentDescription(value == null || value.isEmpty() ? "Image" : value);
+            boolean loaded = false;
+            if (imageUri != null && !imageUri.isEmpty()) {
+                try {
+                    image.setImageURI(Uri.parse(imageUri));
+                    loaded = image.getDrawable() != null;
+                } catch (RuntimeException ignored) {
+                    loaded = false;
+                }
+            }
+            if (!loaded) {
+                image.setImageResource(android.R.drawable.ic_menu_gallery);
+                image.setScaleType(ImageView.ScaleType.CENTER);
+                image.setColorFilter(t.colors.onSurfaceVariant);
+            }
             imageFrame.addView(image, new FrameLayout.LayoutParams(-1, -1));
             return imageFrame;
         }

@@ -78,6 +78,24 @@ public class ComponentCatalogTest {
         assertEquals("Meta", ComponentCatalog.getVariants("Ant Design", "List Item").get(1));
     }
 
+    @Test
+    public void imageComponentsAreAvailableAsVisibleAssetPreviews() {
+        for (String source : new String[] {
+                "Material 2", "Material 3", "Apple HIG · iOS 18",
+                "Microsoft Fluent 2", "IBM Carbon", "Ant Design"
+        }) {
+            boolean foundImage = false;
+            for (ComponentCatalog.Entry entry : ComponentCatalog.getEntries(source, "Image")) {
+                if ("Image".equals(entry.type)) {
+                    assertTrue(entry.hasPreview);
+                    assertEquals(source, entry.source);
+                    foundImage = true;
+                }
+            }
+            assertTrue(source + " should expose an Image component", foundImage);
+        }
+    }
+
     private static boolean contains(String[] values, String expected) {
         for (String value : values) if (expected.equals(value)) return true;
         return false;

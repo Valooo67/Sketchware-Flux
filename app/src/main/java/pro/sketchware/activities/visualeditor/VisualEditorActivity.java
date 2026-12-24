@@ -74,6 +74,7 @@ public class VisualEditorActivity extends AppCompatActivity {
     private TextView layersButton;
     private TextView propertiesButton;
     private Node selected;
+    private Node pendingImageNode;
 
     private final ActivityResultLauncher<String> exportLauncher =
             registerForActivityResult(new ActivityResultContracts.CreateDocument("application/json"),
@@ -82,11 +83,28 @@ public class VisualEditorActivity extends AppCompatActivity {
             registerForActivityResult(new ActivityResultContracts.OpenDocument(),
                     this::readImportedDocument);
 
+    private final ActivityResultLauncher<String[]> imagePickerLauncher =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+                Node target = pendingImageNode;
+                pendingImageNode = null;
+                if (uri == null || target == null) return;
+                try {
+                    getContentResolver().takePersistableUriPermission(uri,
+                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (SecurityException ignored) {
+                    // The current activity may still read the temporary picker grant.
+                }
+                target.imageUri = uri.toString();
+                saveDocument();
+                renderCanvas();
+            });
+
     private static final class Node {
         final int id;
         final String source;
         final String type;
         String text;
+        String imageUri = "";
         String variant;
         String treatment;
         boolean enabled = true;
@@ -383,6 +401,7 @@ public class VisualEditorActivity extends AppCompatActivity {
         Node copy = new Node(nextId++, original.source, original.type);
         copy.parent = parent;
         copy.text = original.text;
+        copy.imageUri = original.imageUri;
         copy.variant = original.variant;
         copy.treatment = original.treatment;
         copy.enabled = original.enabled;
@@ -464,7 +483,7 @@ public class VisualEditorActivity extends AppCompatActivity {
     private View renderNode(Node node) {
         View rendered = ComponentRenderer.render(this, node.source, node.type,
                 node.text, node.variant, node.treatment, blurTarget,
-                node.initialChecked, node.progressValue);
+                node.initialChecked, node.progressValue, node.imageUri);
 
         if (isContainerType(node.type) && rendered instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) rendered;
@@ -810,6 +829,30 @@ public class VisualEditorActivity extends AppCompatActivity {
             value.setPadding(dp(12), 0, dp(12), 0);
             value.setBackground(shape(uiSurfaceVariant, 10, uiOutline));
             panel.addView(value, lp(-1, 46));
+
+            if ("Image".equals(node.type)) {
+                TextView imageStatus = label(node.imageUri.isEmpty()
+                        ? "No image selected" : "Image selected · tap to replace",
+                        12, uiOnSurfaceVariant);
+                panel.addView(imageStatus, lp(-1, 30));
+                TextView chooseImage = inspectorAction("Choose image…");
+                panel.addView(chooseImage, lp(-1, 42));
+                chooseImage.setOnClickListener(v -> {
+                    pendingImageNode = node;
+                    dialog.dismiss();
+                    imagePickerLauncher.launch(new String[] {"image/*"});
+                });
+                if (!node.imageUri.isEmpty()) {
+                    TextView clearImage = inspectorAction("Remove image");
+                    panel.addView(clearImage, lp(-1, 38));
+                    clearImage.setOnClickListener(v -> {
+                        node.imageUri = "";
+                        saveDocument();
+                        renderCanvas();
+                        dialog.dismiss();
+                    });
+                }
+            }
 
             if ("Switch".equals(node.type) || "Checkbox".equals(node.type)
                     || "Radio Button".equals(node.type)) {
@@ -1234,6 +1277,7 @@ public class VisualEditorActivity extends AppCompatActivity {
         value.put("source", node.source);
         value.put("type", node.type);
         value.put("text", node.text);
+        value.put("imageUri", node.imageUri);
         value.put("variant", node.variant);
         value.put("treatment", node.treatment);
         value.put("enabled", node.enabled);
@@ -1331,6 +1375,8 @@ public class VisualEditorActivity extends AppCompatActivity {
         Node node = new Node(savedId, source, type);
         node.parent = parent;
         node.text = value.optString("text", ComponentCatalog.defaultText(type));
+        String savedImageUri = value.optString("imageUri", "");
+        node.imageUri = savedImageUri.startsWith("content://") ? savedImageUri : "";
         List<String> variants = ComponentCatalog.getVariants(source, type);
         String variant = value.optString("variant", node.variant);
         node.variant = variants.contains(variant) ? variant : node.variant;
