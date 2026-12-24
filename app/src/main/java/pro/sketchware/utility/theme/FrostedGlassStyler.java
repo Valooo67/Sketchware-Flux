@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.ViewParent;
 import android.widget.CompoundButton;
 import android.widget.ImageButton;
 import android.widget.TextView;
@@ -18,12 +19,15 @@ import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 
 import androidx.appcompat.widget.SwitchCompat;
+import androidx.appcompat.widget.ActionMenuView;
 
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.navigation.NavigationBarView;
 import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.slider.Slider;
@@ -152,8 +156,13 @@ public final class FrostedGlassStyler {
     }
 
     private boolean isBlurControl(View view) {
-        if (view instanceof EditText && view.getParent() instanceof TextInputLayout) return false;
+        if (view instanceof EditText && hasAncestor(view, TextInputLayout.class)) return false;
         if (view instanceof RadioButton && view.getParent() instanceof RadioGroup) return false;
+        if (view instanceof MaterialButton
+                && view.getParent() instanceof MaterialButtonToggleGroup) return false;
+        if (view instanceof Chip && view.getParent() instanceof ChipGroup) return false;
+        if (view instanceof TextView && view.getParent() instanceof ActionMenuView) return false;
+
         return view instanceof MaterialButton
                 || view instanceof TextInputLayout
                 || view instanceof Chip
@@ -163,6 +172,15 @@ public final class FrostedGlassStyler {
                 || view instanceof EditText
                 || view instanceof ImageButton
                 || (view instanceof TextView && view.isClickable());
+    }
+
+    private boolean hasAncestor(View view, Class<? extends View> ancestorType) {
+        ViewParent parent = view.getParent();
+        while (parent instanceof View) {
+            if (ancestorType.isInstance(parent)) return true;
+            parent = ((View) parent).getParent();
+        }
+        return false;
     }
 
     /**
