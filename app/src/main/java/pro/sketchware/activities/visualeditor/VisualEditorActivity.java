@@ -353,6 +353,7 @@ public class VisualEditorActivity extends AppCompatActivity {
         device.addView(appTitle, lp(-1, 48));
 
         canvas = column();
+        canvas.setTag("flux_component_preview_canvas");
         canvas.setPadding(dp(5), dp(8), dp(5), dp(12));
         device.addView(canvas, lp(-1, -2));
 
@@ -870,7 +871,7 @@ public class VisualEditorActivity extends AppCompatActivity {
         android.widget.Switch enabledSwitch = new android.widget.Switch(this);
         enabledSwitch.setText("Enabled");
         enabledSwitch.setChecked(node.enabled);
-        panel.addView(enabledSwitch, lp(-1, 48));
+        if (supportsEnabledState(node.type)) panel.addView(enabledSwitch, lp(-1, 48));
 
         final android.widget.Switch[] initialState = {null};
         final EditText[] progressValue = {null};
@@ -878,15 +879,16 @@ public class VisualEditorActivity extends AppCompatActivity {
         if (!"Divider".equals(node.type) && !"Spacer".equals(node.type)
                 && !"Row".equals(node.type) && !"Column".equals(node.type)
                 && !"Container".equals(node.type)) {
-            TextView valueLabel = label("Text / label", 12, uiOnSurfaceVariant);
-            panel.addView(valueLabel, lp(-1, 24));
             EditText value = new EditText(this);
             value.setText(node.text);
             value.setSingleLine(true);
             value.setTextSize(14);
             value.setPadding(dp(12), 0, dp(12), 0);
             value.setBackground(shape(uiSurfaceVariant, 10, uiOutline));
-            panel.addView(value, lp(-1, 46));
+            if (supportsTextContent(node.type) && !"Icon".equals(node.type)) {
+                panel.addView(label(valueFieldLabel(node.type), 12, uiOnSurfaceVariant), lp(-1, 24));
+                panel.addView(value, lp(-1, 46));
+            }
 
             if ("Image".equals(node.type)) {
                 TextView imageStatus = label(node.imageUri.isEmpty()
@@ -965,21 +967,21 @@ public class VisualEditorActivity extends AppCompatActivity {
                 panel.addView(progressValue[0], lp(-1, 44));
             }
 
-            TextView variantLabel = label("Component variant", 12, uiOnSurfaceVariant);
-            panel.addView(variantLabel, lp(-1, 28));
+            List<String> availableVariants = ComponentCatalog.getVariants(node.source, node.type);
             TextView variant = optionButton(node.variant);
-            panel.addView(variant, lp(-1, 42));
-            variant.setOnClickListener(v -> {
-                List<String> variants = ComponentCatalog.getVariants(node.source, node.type);
-                new MaterialAlertDialogBuilder(this)
+            if (availableVariants.size() > 1
+                    || (!availableVariants.isEmpty() && !"Default".equals(availableVariants.get(0)))) {
+                panel.addView(label("Component variant", 12, uiOnSurfaceVariant), lp(-1, 28));
+                panel.addView(variant, lp(-1, 42));
+                variant.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
                         .setTitle("Variant")
-                        .setItems(variants.toArray(new String[0]), (d, which) -> {
-                            node.variant = variants.get(which);
+                        .setItems(availableVariants.toArray(new String[0]), (d, which) -> {
+                            node.variant = availableVariants.get(which);
                             variant.setText(node.variant + "  ▾");
                             saveDocument();
                             renderCanvas();
-                        }).show();
-            });
+                        }).show());
+            }
 
             boolean typography = supportsTypography(node.type);
             final EditText[] fontSize = {null};
@@ -1099,32 +1101,37 @@ public class VisualEditorActivity extends AppCompatActivity {
             });
 
             EditText minimumHeight = numericField(node.minimumHeightDp, "Minimum height · dp (-1 = auto)");
-            panel.addView(label("Minimum height · dp (-1 = automatic)", 12, uiOnSurfaceVariant), lp(-1, 22));
-            panel.addView(minimumHeight, lp(-1, 44));
+            if (supportsMinimumHeight(node.type)) {
+                panel.addView(label("Minimum height · dp (-1 = automatic)", 12, uiOnSurfaceVariant), lp(-1, 22));
+                panel.addView(minimumHeight, lp(-1, 44));
+            }
 
             EditText outerPadding = numericField(node.paddingDp, "Outer spacing · dp (-1 = default)");
-            panel.addView(label("Outer spacing · dp (-1 = default)", 12, uiOnSurfaceVariant), lp(-1, 22));
-            panel.addView(outerPadding, lp(-1, 44));
+            if (supportsOuterSpacing(node.type)) {
+                panel.addView(label("Outer spacing · dp (-1 = default)", 12, uiOnSurfaceVariant), lp(-1, 22));
+                panel.addView(outerPadding, lp(-1, 44));
+            }
 
             EditText cornerRadius = numericField(node.cornerRadiusDp, "Corner radius · dp (-1 = source)");
-            panel.addView(label("Clip radius · dp (-1 = source)", 12, uiOnSurfaceVariant), lp(-1, 22));
-            panel.addView(cornerRadius, lp(-1, 44));
+            if (supportsCornerRadius(node.type)) {
+                panel.addView(label("Clip radius · dp (-1 = source)", 12, uiOnSurfaceVariant), lp(-1, 22));
+                panel.addView(cornerRadius, lp(-1, 44));
+            }
 
-            TextView treatmentLabel = label("Visual treatment · this component only", 12, uiOnSurfaceVariant);
-            panel.addView(treatmentLabel, lp(-1, 28));
-            TextView treatment = optionButton(node.treatment); 
-            panel.addView(treatment, lp(-1, 42));
-            treatment.setOnClickListener(v -> {
-                String[] options = ComponentCatalog.getTreatments(node.type);
-                new MaterialAlertDialogBuilder(this)
+            String[] treatmentOptions = ComponentCatalog.getTreatments(node.type);
+            TextView treatment = optionButton(node.treatment);
+            if (treatmentOptions.length > 1) {
+                panel.addView(label("Visual treatment · this component only", 12, uiOnSurfaceVariant), lp(-1, 28));
+                panel.addView(treatment, lp(-1, 42));
+                treatment.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
                         .setTitle("Component treatment")
-                        .setItems(options, (d, which) -> {
-                            node.treatment = options[which];
+                        .setItems(treatmentOptions, (d, which) -> {
+                            node.treatment = treatmentOptions[which];
                             treatment.setText(node.treatment + "  ▾");
                             saveDocument();
                             renderCanvas();
-                        }).show();
-            });
+                        }).show());
+            }
 
             if (supportsSurfaceAppearance(node.type)) {
                 TextView surfaceHeader = label("Surface appearance", 13, uiOnSurface);
@@ -1180,8 +1187,8 @@ public class VisualEditorActivity extends AppCompatActivity {
                         borderColor.setError("Enter a valid color");
                         return;
                     }
-                    node.text = value.getText().toString();
-                    node.enabled = enabledSwitch.isChecked();
+                    if (supportsTextContent(node.type)) node.text = value.getText().toString();
+                    if (supportsEnabledState(node.type)) node.enabled = enabledSwitch.isChecked();
                     if (initialState[0] != null) node.initialChecked = initialState[0].isChecked();
                     if (progressValue[0] != null) {
                         node.progressValue = parseIntInRange(
@@ -1199,9 +1206,15 @@ public class VisualEditorActivity extends AppCompatActivity {
                                 lineHeight[0].getText().toString(), -1f, 1f, 96f);
                     }
                     if (italic[0] != null) node.italic = italic[0].isChecked();
-                    node.minimumHeightDp = parseIntInRange(minimumHeight.getText().toString(), -1, -1, 600);
-                    node.paddingDp = parseIntInRange(outerPadding.getText().toString(), -1, -1, 64);
-                    node.cornerRadiusDp = parseIntInRange(cornerRadius.getText().toString(), -1, -1, 64);
+                    if (supportsMinimumHeight(node.type)) {
+                        node.minimumHeightDp = parseIntInRange(minimumHeight.getText().toString(), -1, -1, 600);
+                    }
+                    if (supportsOuterSpacing(node.type)) {
+                        node.paddingDp = parseIntInRange(outerPadding.getText().toString(), -1, -1, 64);
+                    }
+                    if (supportsCornerRadius(node.type)) {
+                        node.cornerRadiusDp = parseIntInRange(cornerRadius.getText().toString(), -1, -1, 64);
+                    }
                     node.backgroundColorHex = safeBackground;
                     node.gradientEndColorHex = safeGradient;
                     node.borderColorHex = safeBorder;
@@ -1220,8 +1233,8 @@ public class VisualEditorActivity extends AppCompatActivity {
                 ap.topMargin = dp(12);
                 panel.addView(apply, ap);
                 apply.setOnClickListener(v -> {
-                    node.text = value.getText().toString();
-                    node.enabled = enabledSwitch.isChecked();
+                    if (supportsTextContent(node.type)) node.text = value.getText().toString();
+                    if (supportsEnabledState(node.type)) node.enabled = enabledSwitch.isChecked();
                     if (initialState[0] != null) node.initialChecked = initialState[0].isChecked();
                     if (progressValue[0] != null) {
                         node.progressValue = parseIntInRange(
@@ -1239,9 +1252,15 @@ public class VisualEditorActivity extends AppCompatActivity {
                                 lineHeight[0].getText().toString(), -1f, 1f, 96f);
                     }
                     if (italic[0] != null) node.italic = italic[0].isChecked();
-                    node.minimumHeightDp = parseIntInRange(minimumHeight.getText().toString(), -1, -1, 600);
-                    node.paddingDp = parseIntInRange(outerPadding.getText().toString(), -1, -1, 64);
-                    node.cornerRadiusDp = parseIntInRange(cornerRadius.getText().toString(), -1, -1, 64);
+                    if (supportsMinimumHeight(node.type)) {
+                        node.minimumHeightDp = parseIntInRange(minimumHeight.getText().toString(), -1, -1, 600);
+                    }
+                    if (supportsOuterSpacing(node.type)) {
+                        node.paddingDp = parseIntInRange(outerPadding.getText().toString(), -1, -1, 64);
+                    }
+                    if (supportsCornerRadius(node.type)) {
+                        node.cornerRadiusDp = parseIntInRange(cornerRadius.getText().toString(), -1, -1, 64);
+                    }
                     saveDocument();
                     renderCanvas();
                     dialog.dismiss();
@@ -1365,11 +1384,13 @@ public class VisualEditorActivity extends AppCompatActivity {
             });
         }
 
-        enabledSwitch.setOnCheckedChangeListener((button, checked) -> {
-            node.enabled = checked;
-            saveDocument();
-            renderCanvas();
-        });
+        if (supportsEnabledState(node.type)) {
+            enabledSwitch.setOnCheckedChangeListener((button, checked) -> {
+                node.enabled = checked;
+                saveDocument();
+                renderCanvas();
+            });
+        }
 
         TextView delete = label("Delete component", 14, 0xffb3261e);
         delete.setGravity(Gravity.CENTER);
@@ -1948,17 +1969,118 @@ public class VisualEditorActivity extends AppCompatActivity {
     }
 
 
+    private boolean supportsTextContent(String type) {
+        return !"Row".equals(type) && !"Column".equals(type)
+                && !"Container".equals(type) && !"Spacer".equals(type)
+                && !"Divider".equals(type) && !"Icon".equals(type);
+    }
+
+    private String valueFieldLabel(String type) {
+        if ("Text".equals(type)) return "Text content";
+        if ("Heading".equals(type)) return "Heading text";
+        if ("Image".equals(type)) return "Alternative text";
+        if ("Button".equals(type) || "Icon Button".equals(type)
+                || "Floating Action Button".equals(type)) return "Button label";
+        if ("Text Field".equals(type) || "Text Area".equals(type)
+                || "Password Field".equals(type) || "Number Input".equals(type)
+                || "Search Field".equals(type)) return "Placeholder / hint";
+        if ("Card".equals(type)) return "Card title";
+        if ("List Item".equals(type)) return "Primary text";
+        if ("Chip".equals(type) || "Badge".equals(type)) return "Label";
+        if ("Alert".equals(type) || "Dialog".equals(type)
+                || "Bottom Sheet".equals(type)) return "Message";
+        if ("Top App Bar".equals(type) || "Bottom App Bar".equals(type)) return "Title";
+        return "Component text";
+    }
+
+    private boolean supportsEnabledState(String type) {
+        return "Button".equals(type) || "Icon Button".equals(type)
+                || "Floating Action Button".equals(type)
+                || "Text Field".equals(type) || "Text Area".equals(type)
+                || "Password Field".equals(type) || "Number Input".equals(type)
+                || "Search Field".equals(type) || "Dropdown".equals(type)
+                || "Select".equals(type) || "Combobox".equals(type)
+                || "Switch".equals(type) || "Checkbox".equals(type)
+                || "Radio Button".equals(type) || "Slider".equals(type)
+                || "Stepper".equals(type) || "Segmented Control".equals(type)
+                || "Tabs".equals(type) || "Chip".equals(type)
+                || "List Item".equals(type) || "Accordion".equals(type)
+                || "Dialog".equals(type) || "Bottom Sheet".equals(type)
+                || "Menu".equals(type) || "Pagination".equals(type)
+                || "Date Picker".equals(type) || "Time Picker".equals(type)
+                || "Calendar".equals(type) || "Carousel".equals(type)
+                || "File Upload".equals(type) || "Tree".equals(type);
+    }
+
     private boolean supportsTypography(String type) {
-        return !isContainerType(type) && !"Spacer".equals(type)
-                && !"Divider".equals(type) && !"Icon".equals(type) && !"Image".equals(type)
-                && !"Progress".equals(type) && !"Circular Progress".equals(type)
-                && !"Spinner".equals(type) && !"Skeleton".equals(type);
+        return "Text".equals(type) || "Heading".equals(type)
+                || "Button".equals(type) || "Icon Button".equals(type)
+                || "Floating Action Button".equals(type)
+                || "Text Field".equals(type) || "Text Area".equals(type)
+                || "Password Field".equals(type) || "Number Input".equals(type)
+                || "Search Field".equals(type) || "Dropdown".equals(type)
+                || "Select".equals(type) || "Combobox".equals(type)
+                || "Switch".equals(type) || "Checkbox".equals(type)
+                || "Radio Button".equals(type) || "Stepper".equals(type)
+                || "Segmented Control".equals(type) || "Tabs".equals(type)
+                || "Card".equals(type) || "List Item".equals(type)
+                || "Accordion".equals(type) || "Chip".equals(type)
+                || "Badge".equals(type) || "Avatar".equals(type)
+                || "Alert".equals(type) || "Dialog".equals(type)
+                || "Bottom Sheet".equals(type) || "Toast".equals(type)
+                || "Tooltip".equals(type) || "Menu".equals(type)
+                || "Breadcrumb".equals(type) || "Pagination".equals(type)
+                || "Table".equals(type) || "Date Picker".equals(type)
+                || "Time Picker".equals(type) || "Calendar".equals(type)
+                || "Carousel".equals(type) || "File Upload".equals(type)
+                || "Tree".equals(type) || "Top App Bar".equals(type)
+                || "Bottom App Bar".equals(type) || "Bottom Navigation".equals(type)
+                || "Navigation Rail".equals(type);
+    }
+
+    private boolean supportsMinimumHeight(String type) {
+        return supportsEnabledState(type) || "Card".equals(type)
+                || "List Item".equals(type) || "Accordion".equals(type)
+                || "Avatar".equals(type) || "Alert".equals(type)
+                || "Dialog".equals(type) || "Bottom Sheet".equals(type)
+                || "Image".equals(type) || "Carousel".equals(type)
+                || "Table".equals(type) || "Tree".equals(type);
+    }
+
+    private boolean supportsOuterSpacing(String type) {
+        return supportsTextContent(type) && !"Progress".equals(type)
+                && !"Circular Progress".equals(type) && !"Spinner".equals(type)
+                && !"Skeleton".equals(type);
+    }
+
+    private boolean supportsCornerRadius(String type) {
+        return "Button".equals(type) || "Icon Button".equals(type)
+                || "Floating Action Button".equals(type)
+                || "Text Field".equals(type) || "Text Area".equals(type)
+                || "Password Field".equals(type) || "Number Input".equals(type)
+                || "Search Field".equals(type) || "Dropdown".equals(type)
+                || "Select".equals(type) || "Combobox".equals(type)
+                || "Card".equals(type) || "List Item".equals(type)
+                || "Accordion".equals(type) || "Chip".equals(type)
+                || "Badge".equals(type) || "Avatar".equals(type)
+                || "Alert".equals(type) || "Dialog".equals(type)
+                || "Bottom Sheet".equals(type) || "Toast".equals(type)
+                || "Tooltip".equals(type) || "Menu".equals(type)
+                || "Image".equals(type) || "Carousel".equals(type)
+                || "File Upload".equals(type) || "Tree".equals(type);
     }
 
     private boolean supportsSurfaceAppearance(String type) {
-        return !isContainerType(type) && !"Spacer".equals(type)
-                && !"Divider".equals(type) && !"Text".equals(type)
-                && !"Heading".equals(type) && !"Icon".equals(type);
+        return supportsCornerRadius(type) || "Switch".equals(type)
+                || "Checkbox".equals(type) || "Radio Button".equals(type)
+                || "Slider".equals(type) || "Stepper".equals(type)
+                || "Segmented Control".equals(type) || "Tabs".equals(type)
+                || "Bottom Navigation".equals(type)
+                || "Navigation Rail".equals(type) || "Top App Bar".equals(type)
+                || "Bottom App Bar".equals(type) || "Breadcrumb".equals(type)
+                || "Pagination".equals(type) || "Table".equals(type)
+                || "Date Picker".equals(type) || "Time Picker".equals(type)
+                || "Calendar".equals(type) || "File Upload".equals(type);
     }
 
     private String fontFamilyName(String family) {
