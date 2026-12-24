@@ -43,10 +43,21 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 import java.io.ByteArrayOutputStream;
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -60,6 +71,10 @@ import org.json.JSONObject;
 public class VisualEditorActivity extends AppCompatActivity {
     private static final String PREFS = "flux_visual_editor";
     private static final String DOCUMENT_FORMAT = "flux.visual.document";
+    private static final int MAX_MANIFEST_BYTES = 5 * 1024 * 1024;
+    private static final int MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+    private static final int MAX_TOTAL_IMAGE_BYTES = 30 * 1024 * 1024;
+    private static final int MAX_ARCHIVE_ENTRIES = 110;
 
     private final List<Node> nodes = new ArrayList<>();
     private int nextId = 1;
@@ -89,7 +104,7 @@ public class VisualEditorActivity extends AppCompatActivity {
     private TextView redoButton;
 
     private final ActivityResultLauncher<String> exportLauncher =
-            registerForActivityResult(new ActivityResultContracts.CreateDocument("application/json"),
+            registerForActivityResult(new ActivityResultContracts.CreateDocument("application/zip"),
                     this::writeExportedDocument);
     private final ActivityResultLauncher<String[]> importLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(),
@@ -1469,7 +1484,8 @@ public class VisualEditorActivity extends AppCompatActivity {
                 .setItems(new String[] {"Export .fluxui", "Import .fluxui"}, (dialog, which) -> {
                     if (which == 0) exportLauncher.launch("Flux-UI.fluxui");
                     else importLauncher.launch(new String[] {
-                            "application/json", "application/octet-stream", "text/plain"
+                            "application/zip", "application/json",
+                            "application/octet-stream", "text/plain"
                     });
                 })
                 .show();
@@ -1477,13 +1493,43 @@ public class VisualEditorActivity extends AppCompatActivity {
 
     private void writeExportedDocument(Uri uri) {
         if (uri == null) return;
-        try (OutputStream output = getContentResolver().openOutputStream(uri, "wt")) {
-            if (output == null) throw new IOException("Unable to open the selected destination");
-            output.write(buildDocumentJson().toString(2).getBytes(StandardCharsets.UTF_8));
-            output.flush();
+        try {
+            JSONObject manifest = buildDocumentJson();
+            manifest.put("version", 2);
+            Map<String, String> archiveAssets = new LinkedHashMap<>();
+            rewriteImageUrisForExport(manifest.getJSONArray("nodes"), archiveAssets);
+
+            OutputStream destination = getContentResolver().openOutputStream(uri, "wt");
+            if (destination == null) throw new IOException("Unable to open the selected destination");
+            try (ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(destination))) {
+                zip.putNextEntry(new ZipEntry("manifest.json"));
+                byte[] json = manifest.toString(2).getBytes(StandardCharsets.UTF_8);
+                if (json.length > MAX_MANIFEST_BYTES) {
+                    throw new IOException("The document structure is larger than 5 MB.");
+                }
+                zip.write(json);
+                zip.closeEntry();
+
+                long totalImageBytes = 0;
+                for (Map.Entry<String, String> asset : archiveAssets.entrySet()) {
+                    zip.putNextEntry(new ZipEntry(asset.getValue()));
+                    try (InputStream image = getContentResolver().openInputStream(Uri.parse(asset.getKey()))) {
+                        if (image == null) throw new IOException("An image asset could not be opened.");
+                        long copied = copyLimited(image, zip, MAX_IMAGE_BYTES);
+                        if (copied == 0) throw new IOException("An image asset is empty.");
+                        totalImageBytes += copied;
+                        if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES) {
+                            throw new IOException("Images in this document exceed the 30 MB export limit.");
+                        }
+                    }
+                    zip.closeEntry();
+                }
+                zip.finish();
+            }
+
             new MaterialAlertDialogBuilder(this)
                     .setTitle("Export complete")
-                    .setMessage("The visual document was exported successfully.")
+                    .setMessage("The .fluxui file contains the document and its images.")
                     .setPositiveButton("OK", null)
                     .show();
         } catch (Exception error) {
@@ -1495,13 +1541,75 @@ public class VisualEditorActivity extends AppCompatActivity {
         }
     }
 
+    private void rewriteImageUrisForExport(JSONArray nodes, Map<String, String> archiveAssets)
+            throws JSONException {
+        for (int i = 0; i < nodes.length(); i++) {
+            JSONObject node = nodes.optJSONObject(i);
+            if (node == null) continue;
+            String imageUri = node.optString("imageUri", "");
+            if (!imageUri.isEmpty()) {
+                String archivePath = archiveAssets.get(imageUri);
+                if (archivePath == null) {
+                    archivePath = "assets/image_" + archiveAssets.size()
+                            + "." + imageExtension(imageUri);
+                    archiveAssets.put(imageUri, archivePath);
+                }
+                node.put("imageUri", "asset://" + archivePath);
+            }
+            JSONArray children = node.optJSONArray("children");
+            if (children != null) rewriteImageUrisForExport(children, archiveAssets);
+        }
+    }
+
+    private String imageExtension(String imageUri) {
+        Uri parsed = Uri.parse(imageUri);
+        String mime = getContentResolver().getType(parsed);
+        if (mime == null) {
+            String path = parsed.getPath();
+            if (path != null) {
+                int dot = path.lastIndexOf('.');
+                if (dot >= 0 && dot < path.length() - 1) {
+                    String extension = path.substring(dot + 1).toLowerCase(java.util.Locale.ROOT);
+                    if (extension.matches("jpg|jpeg|png|webp|gif|bmp|heic|heif|avif")) {
+                        return extension;
+                    }
+                }
+            }
+        }
+        if ("image/jpeg".equals(mime)) return "jpg";
+        if ("image/png".equals(mime)) return "png";
+        if ("image/webp".equals(mime)) return "webp";
+        if ("image/gif".equals(mime)) return "gif";
+        if ("image/bmp".equals(mime)) return "bmp";
+        if ("image/heic".equals(mime)) return "heic";
+        if ("image/heif".equals(mime)) return "heif";
+        if ("image/avif".equals(mime)) return "avif";
+        return "bin";
+    }
+
     private void readImportedDocument(Uri uri) {
         if (uri == null) return;
-        try {
-            String serialized = readDocumentText(uri);
+        try (InputStream source = getContentResolver().openInputStream(uri)) {
+            if (source == null) throw new IOException("Unable to open the selected file");
+            BufferedInputStream input = new BufferedInputStream(source);
+            input.mark(4);
+            int first = input.read();
+            int second = input.read();
+            input.reset();
+
+            JSONObject archiveManifest = null;
+            String serialized;
+            if (first == 0x50 && second == 0x4b) {
+                archiveManifest = readFluxArchive(input);
+                serialized = archiveManifest.toString();
+            } else {
+                serialized = readDocumentText(input);
+            }
+
             JSONArray roots = extractDocumentNodes(serialized);
-            int requestedNextId = 1;
-            if (serialized.trim().startsWith("{")) {
+            int requestedNextId = archiveManifest == null ? 1
+                    : archiveManifest.optInt("nextId", 1);
+            if (archiveManifest == null && serialized.trim().startsWith("{")) {
                 requestedNextId = new JSONObject(serialized).optInt("nextId", 1);
             }
             restoreNodes(roots, requestedNextId);
@@ -1509,34 +1617,148 @@ public class VisualEditorActivity extends AppCompatActivity {
             renderCanvas();
             new MaterialAlertDialogBuilder(this)
                     .setTitle("Import complete")
-                    .setMessage("The visual document was loaded successfully.")
+                    .setMessage(archiveManifest == null
+                            ? "The visual document was loaded successfully."
+                            : "The document and its embedded images were imported.")
                     .setPositiveButton("OK", null)
                     .show();
         } catch (Exception error) {
             new MaterialAlertDialogBuilder(this)
                     .setTitle("Import failed")
-                    .setMessage(error.getMessage() == null ? "The selected file is not a valid Flux document." : error.getMessage())
+                    .setMessage(error.getMessage() == null
+                            ? "The selected file is not a valid Flux document." : error.getMessage())
                     .setPositiveButton("OK", null)
                     .show();
         }
     }
 
-    private String readDocumentText(Uri uri) throws IOException {
-        try (InputStream input = getContentResolver().openInputStream(uri);
-             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            if (input == null) throw new IOException("Unable to open the selected file");
-            byte[] buffer = new byte[8192];
-            int total = 0;
-            int count;
-            while ((count = input.read(buffer)) != -1) {
-                total += count;
-                if (total > 5 * 1024 * 1024) {
-                    throw new IOException("The document is larger than 5 MB.");
-                }
-                output.write(buffer, 0, count);
-            }
-            return new String(output.toByteArray(), StandardCharsets.UTF_8);
+    private JSONObject readFluxArchive(InputStream input) throws Exception {
+        File root = new File(getFilesDir(), "flux_assets");
+        File importDirectory = new File(root, "import_" + UUID.randomUUID().toString());
+        if (!importDirectory.mkdirs() && !importDirectory.isDirectory()) {
+            throw new IOException("Unable to prepare image storage for this document.");
         }
+
+        boolean imported = false;
+        try {
+            JSONObject manifest = null;
+            Map<String, String> importedAssets = new HashMap<>();
+            int entryCount = 0;
+            long totalImageBytes = 0;
+
+            try (ZipInputStream zip = new ZipInputStream(new BufferedInputStream(input))) {
+                ZipEntry entry;
+                while ((entry = zip.getNextEntry()) != null) {
+                    if (entry.isDirectory()) {
+                        if (!"assets/".equals(entry.getName())) {
+                            throw new IOException("The archive contains an unsupported directory.");
+                        }
+                        zip.closeEntry();
+                        continue;
+                    }
+                    entryCount++;
+                    if (entryCount > MAX_ARCHIVE_ENTRIES) {
+                        throw new IOException("The archive contains too many files.");
+                    }
+
+                    String name = entry.getName();
+                    if ("manifest.json".equals(name)) {
+                        if (manifest != null) throw new IOException("The archive has more than one manifest.");
+                        byte[] bytes = readLimitedBytes(zip, MAX_MANIFEST_BYTES);
+                        manifest = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
+                    } else if (name.matches("assets/[A-Za-z0-9_-]{1,64}\\.(jpg|jpeg|png|webp|gif|bmp|heic|heif|avif|bin)")) {
+                        if (importedAssets.containsKey(name)) {
+                            throw new IOException("The archive contains a duplicate image asset.");
+                        }
+                        File outputFile = new File(importDirectory, UUID.randomUUID().toString());
+                        long remaining = MAX_TOTAL_IMAGE_BYTES - totalImageBytes;
+                        if (remaining <= 0) {
+                            throw new IOException("Images in this document exceed the 30 MB import limit.");
+                        }
+                        long copied;
+                        try (OutputStream output = new FileOutputStream(outputFile)) {
+                            copied = copyLimited(zip, output, Math.min(MAX_IMAGE_BYTES, remaining));
+                        }
+                        if (copied == 0) {
+                            outputFile.delete();
+                            throw new IOException("An image asset in the archive is empty.");
+                        }
+                        totalImageBytes += copied;
+                        importedAssets.put(name, Uri.fromFile(outputFile).toString());
+                    } else {
+                        throw new IOException("The archive contains an unsupported file: " + name);
+                    }
+                    zip.closeEntry();
+                }
+            }
+
+            if (manifest == null) throw new IOException("The .fluxui archive has no manifest.json.");
+            if (!DOCUMENT_FORMAT.equals(manifest.optString("format"))) {
+                throw new IOException("This is not a Flux visual document.");
+            }
+            int version = manifest.optInt("version", 1);
+            if (version > 2 || version < 1) {
+                throw new IOException("This document version is not supported.");
+            }
+            JSONArray nodes = manifest.optJSONArray("nodes");
+            if (nodes == null) throw new IOException("The Flux document has no component list.");
+            rewriteImportedImageUris(nodes, importedAssets);
+            imported = true;
+            return manifest;
+        } finally {
+            if (!imported) deleteRecursively(importDirectory);
+        }
+    }
+
+    private void rewriteImportedImageUris(JSONArray nodes, Map<String, String> importedAssets)
+            throws JSONException, IOException {
+        for (int i = 0; i < nodes.length(); i++) {
+            JSONObject node = nodes.optJSONObject(i);
+            if (node == null) continue;
+            String imageUri = node.optString("imageUri", "");
+            if (imageUri.startsWith("asset://")) {
+                String path = imageUri.substring("asset://".length());
+                String localUri = importedAssets.get(path);
+                if (localUri == null) {
+                    throw new IOException("A referenced image is missing from the archive.");
+                }
+                node.put("imageUri", localUri);
+            }
+            JSONArray children = node.optJSONArray("children");
+            if (children != null) rewriteImportedImageUris(children, importedAssets);
+        }
+    }
+
+    private byte[] readLimitedBytes(InputStream input, int limit) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        copyLimited(input, output, limit);
+        return output.toByteArray();
+    }
+
+    private long copyLimited(InputStream input, OutputStream output, long limit) throws IOException {
+        byte[] buffer = new byte[8192];
+        long total = 0;
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+            total += count;
+            if (total > limit) throw new IOException("A document asset exceeds the allowed size.");
+            output.write(buffer, 0, count);
+        }
+        return total;
+    }
+
+    private void deleteRecursively(File file) {
+        if (file == null || !file.exists()) return;
+        if (file.isDirectory()) {
+            File[] children = file.listFiles();
+            if (children != null) for (File child : children) deleteRecursively(child);
+        }
+        file.delete();
+    }
+
+    private String readDocumentText(InputStream input) throws IOException {
+        byte[] bytes = readLimitedBytes(input, MAX_MANIFEST_BYTES);
+        return new String(bytes, StandardCharsets.UTF_8);
     }
 
     private JSONObject serializeNode(Node node) throws JSONException {
@@ -1585,7 +1807,7 @@ public class VisualEditorActivity extends AppCompatActivity {
             throw new JSONException("Unsupported Flux document format");
         }
         int version = document.optInt("version", 1);
-        if (version > 1) throw new JSONException("This document was created by a newer editor");
+        if (version > 2) throw new JSONException("This document was created by a newer editor");
         return document.getJSONArray("nodes");
     }
 
@@ -1653,7 +1875,7 @@ public class VisualEditorActivity extends AppCompatActivity {
         node.parent = parent;
         node.text = value.optString("text", ComponentCatalog.defaultText(type));
         String savedImageUri = value.optString("imageUri", "");
-        node.imageUri = savedImageUri.startsWith("content://") ? savedImageUri : "";
+        node.imageUri = isUsableImageUri(savedImageUri) ? savedImageUri : "";
         List<String> variants = ComponentCatalog.getVariants(source, type);
         String variant = value.optString("variant", node.variant);
         node.variant = variants.contains(variant) ? variant : node.variant;
@@ -1708,6 +1930,21 @@ public class VisualEditorActivity extends AppCompatActivity {
         int largest = node.id;
         for (Node child : node.children) largest = Math.max(largest, findLargestId(child));
         return largest;
+    }
+
+    private boolean isUsableImageUri(String value) {
+        if (value == null || value.isEmpty()) return false;
+        if (value.startsWith("content://")) return true;
+        try {
+            Uri uri = Uri.parse(value);
+            if (!"file".equals(uri.getScheme()) || uri.getPath() == null) return false;
+            File assetsRoot = new File(getFilesDir(), "flux_assets").getCanonicalFile();
+            File candidate = new File(uri.getPath()).getCanonicalFile();
+            String rootPath = assetsRoot.getPath() + File.separator;
+            return candidate.isFile() && candidate.getPath().startsWith(rootPath);
+        } catch (IOException ignored) {
+            return false;
+        }
     }
 
 

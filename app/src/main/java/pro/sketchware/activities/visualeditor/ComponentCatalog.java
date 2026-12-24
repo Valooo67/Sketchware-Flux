@@ -360,11 +360,34 @@ public final class ComponentCatalog {
     }
 
     public static String[] getTreatments(String type) {
+        if ("Row".equals(type) || "Column".equals(type)
+                || "Container".equals(type) || "Spacer".equals(type)
+                || "Divider".equals(type)) {
+            return new String[] {"None"};
+        }
+
         if ("Text".equals(type) || "Heading".equals(type) || "Icon".equals(type)
                 || "Progress".equals(type) || "Circular Progress".equals(type)
                 || "Spinner".equals(type) || "Skeleton".equals(type)) {
-            return new String[] {"None", "Flat Design", "Swiss Style", "Brutalism", "Minimalism"};
+            return new String[] {"None", "Flat Design", "Swiss Style",
+                    "Brutalism", "Minimalism"};
         }
+
+        if ("Image".equals(type) || "Avatar".equals(type)) {
+            return new String[] {"None", "Liquid Glass", "Frosted Glass",
+                    "Skeuomorphism", "Flat Design", "Minimalism"};
+        }
+
+        if ("Switch".equals(type) || "Checkbox".equals(type)
+                || "Radio Button".equals(type) || "Slider".equals(type)
+                || "Text Field".equals(type) || "Text Area".equals(type)
+                || "Password Field".equals(type) || "Number Input".equals(type)
+                || "Search Field".equals(type) || "Dropdown".equals(type)
+                || "Select".equals(type) || "Combobox".equals(type)) {
+            return new String[] {"None", "Liquid Glass", "Frosted Glass",
+                    "Neumorphism", "Skeuomorphism", "Flat Design", "Minimalism"};
+        }
+
         return getTreatments();
     }
 }

@@ -123,6 +123,22 @@ public class ComponentCatalogTest {
         }
     }
 
+    @Test
+    public void layoutAndStructuralComponentsDoNotOfferSurfaceTreatments() {
+        for (String type : new String[] {"Row", "Column", "Container", "Spacer", "Divider"}) {
+            assertArrayEquals(new String[] {"None"}, ComponentCatalog.getTreatments(type));
+        }
+    }
+
+    @Test
+    public void controlAndImageTreatmentsAreComponentSpecific() {
+        assertTrue(contains(ComponentCatalog.getTreatments("Switch"), "Liquid Glass"));
+        assertTrue(contains(ComponentCatalog.getTreatments("Switch"), "Frosted Glass"));
+        assertFalse(contains(ComponentCatalog.getTreatments("Switch"), "Brutalism"));
+        assertTrue(contains(ComponentCatalog.getTreatments("Image"), "Frosted Glass"));
+        assertFalse(contains(ComponentCatalog.getTreatments("Image"), "Neumorphism"));
+    }
+
     private static boolean contains(String[] values, String expected) {
         for (String value : values) if (expected.equals(value)) return true;
         return false;

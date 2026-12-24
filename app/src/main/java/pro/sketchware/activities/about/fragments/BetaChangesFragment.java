@@ -14,6 +14,8 @@ import com.google.gson.Gson;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 import mod.hey.studios.util.Helper;
 import pro.sketchware.R;
@@ -32,6 +34,7 @@ public class BetaChangesFragment extends Fragment {
 
     private int nextPage = 1;
     private boolean isLoading = false;
+    private boolean hasMore = true;
 
     private static final int COMMITS_PER_PAGE = 100;
 
@@ -57,6 +60,13 @@ public class BetaChangesFragment extends Fragment {
         aboutAppData = new ViewModelProvider(requireActivity()).get(AboutAppViewModel.class);
 
         adapter = new CommitAdapter(aboutAppData);
+        ArrayList<AboutResponseModel.CommitDetails> cached =
+                aboutAppData.getCommitDetailsList().getValue();
+        if (cached != null && !cached.isEmpty()) {
+            adapter.setItems(new ArrayList<>(cached));
+            nextPage = cached.size() / COMMITS_PER_PAGE + 1;
+            hasMore = cached.size() % COMMITS_PER_PAGE == 0;
+        }
         binding.list.setAdapter(adapter);
 
         aboutAppData.getCommitDetailsList().observe(getViewLifecycleOwner(), commitDetailsArrayList -> {
@@ -70,7 +80,7 @@ public class BetaChangesFragment extends Fragment {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
                 super.onScrolled(recyclerView, dx, dy);
-                if (!recyclerView.canScrollVertically(1) && !isLoading) {
+                if (dy > 0 && hasMore && !recyclerView.canScrollVertically(1) && !isLoading) {
                     adapter.showLoading();
                     loadCommitData(nextPage);
                 }
@@ -81,7 +91,7 @@ public class BetaChangesFragment extends Fragment {
     }
 
     private void loadCommitData(int page) {
-        if (isLoading) return;
+        if (isLoading || !hasMore || binding == null || adapter == null) return;
 
         isLoading = true;
 
@@ -89,26 +99,34 @@ public class BetaChangesFragment extends Fragment {
                 COMMITS_PER_PAGE,
                 page);
 
-        new Network().get(commitsUrl, response -> {
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Accept", "application/vnd.github+json");
+        headers.put("User-Agent", "Sketchware-Flux-Android");
+        new Network().get(commitsUrl, headers, response -> {
             isLoading = false;
+            if (binding == null || adapter == null) return;
             adapter.hideLoading();
 
             try {
-                if (response != null) {
-                    Gson gson = new Gson();
-                    AboutResponseModel.CommitDetails[] commitDetailsArray = gson.fromJson(response, AboutResponseModel.CommitDetails[].class);
-                    if (commitDetailsArray != null) {
-                        ArrayList<AboutResponseModel.CommitDetails> existing = aboutAppData.getCommitDetailsList().getValue();
-                        if (existing == null) {
-                            existing = new ArrayList<>();
-                        }
-                        existing.addAll(Arrays.asList(commitDetailsArray));
-                        aboutAppData.setCommitDetailsList(existing);
-                        nextPage++;
-                    }
-                } else {
+                if (response == null) {
                     SketchwareUtil.toastError(Helper.getResString(R.string.github_api_error_message));
+                    return;
                 }
+                AboutResponseModel.CommitDetails[] commitDetailsArray =
+                        new Gson().fromJson(response, AboutResponseModel.CommitDetails[].class);
+                if (commitDetailsArray == null || commitDetailsArray.length == 0) {
+                    hasMore = false;
+                    return;
+                }
+
+                ArrayList<AboutResponseModel.CommitDetails> existing =
+                        aboutAppData.getCommitDetailsList().getValue();
+                if (existing == null) existing = new ArrayList<>();
+                existing = new ArrayList<>(existing);
+                existing.addAll(Arrays.asList(commitDetailsArray));
+                aboutAppData.setCommitDetailsList(existing);
+                nextPage++;
+                if (commitDetailsArray.length < COMMITS_PER_PAGE) hasMore = false;
             } catch (Exception e) {
                 SketchwareUtil.toastError(Helper.getResString(R.string.github_api_error_message));
             }
