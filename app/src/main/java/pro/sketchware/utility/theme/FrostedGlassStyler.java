@@ -63,15 +63,26 @@ public final class FrostedGlassStyler {
         View contentView = activity.findViewById(android.R.id.content);
         if (!(contentView instanceof ViewGroup)) return;
         ViewGroup content = (ViewGroup) contentView;
-        BlurTarget target = findTarget(content);
-
-        if (target == null) {
+        BlurTarget target;
+        if (content.getChildCount() == 1 && content.getChildAt(0) instanceof BlurTarget) {
+            target = (BlurTarget) content.getChildAt(0);
+        } else {
             if (content.getChildCount() == 0) return;
-            View root = content.getChildAt(0);
-            content.removeView(root);
+            // Wrap every top-level child, not merely the first nested BlurTarget.
+            // Legacy screens often place drawers or overlays beside their own
+            // local blur target; the app-wide capture must include those siblings.
             target = new BlurTarget(activity);
-            target.addView(root, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            while (content.getChildCount() > 0) {
+                View child = content.getChildAt(0);
+                ViewGroup.LayoutParams params = child.getLayoutParams();
+                content.removeViewAt(0);
+                if (params == null) {
+                    params = new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT);
+                }
+                target.addView(child, params);
+            }
             content.addView(target, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
@@ -83,17 +94,6 @@ public final class FrostedGlassStyler {
             target.getViewTreeObserver().addOnGlobalLayoutListener(styler.layoutListener);
         }
         styler.scan();
-    }
-
-    private static BlurTarget findTarget(View view) {
-        if (view instanceof BlurTarget) return (BlurTarget) view;
-        if (!(view instanceof ViewGroup)) return null;
-        ViewGroup group = (ViewGroup) view;
-        for (int i = 0; i < group.getChildCount(); i++) {
-            BlurTarget nested = findTarget(group.getChildAt(i));
-            if (nested != null) return nested;
-        }
-        return null;
     }
 
     private void scan() {
