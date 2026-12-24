@@ -9,6 +9,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.CompoundButton;
+import android.widget.EditText;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 
@@ -147,12 +150,15 @@ public final class FrostedGlassStyler {
     }
 
     private boolean isBlurControl(View view) {
+        if (view instanceof EditText && view.getParent() instanceof TextInputLayout) return false;
+        if (view instanceof RadioButton && view.getParent() instanceof RadioGroup) return false;
         return view instanceof MaterialButton
                 || view instanceof TextInputLayout
                 || view instanceof Chip
                 || view instanceof SwitchCompat
                 || view instanceof CompoundButton
-                || view instanceof Slider;
+                || view instanceof Slider
+                || view instanceof EditText;
     }
 
     /**
@@ -221,6 +227,10 @@ public final class FrostedGlassStyler {
             TextInputLayout input = (TextInputLayout) view;
             input.setBoxBackgroundColor(fill);
             input.setBoxStrokeColorStateList(strokeList);
+        } else if (view instanceof EditText) {
+            EditText input = (EditText) view;
+            input.setBackgroundTintList(strokeList);
+            input.setHintTextColor(dark ? 0xffaebed0 : 0xff647d9a);
         } else if (view instanceof Chip) {
             Chip chip = (Chip) view;
             chip.setChipBackgroundColor(fillList);
