@@ -1,6 +1,10 @@
 package pro.sketchware.activities.visualeditor;
 
 import android.graphics.Color;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -121,6 +125,11 @@ public class VisualEditorActivity extends AppCompatActivity {
         int layoutGapDp = -1;
         int innerPaddingDp = -1;
         int layoutAlignment;
+        String backgroundColorHex = "";
+        String gradientEndColorHex = "";
+        String borderColorHex = "";
+        int borderWidthDp = -1;
+        int elevationDp = -1;
         Node parent;
         final List<Node> children = new ArrayList<>();
 
@@ -418,6 +427,11 @@ public class VisualEditorActivity extends AppCompatActivity {
         copy.layoutGapDp = original.layoutGapDp;
         copy.innerPaddingDp = original.innerPaddingDp;
         copy.layoutAlignment = original.layoutAlignment;
+        copy.backgroundColorHex = original.backgroundColorHex;
+        copy.gradientEndColorHex = original.gradientEndColorHex;
+        copy.borderColorHex = original.borderColorHex;
+        copy.borderWidthDp = original.borderWidthDp;
+        copy.elevationDp = original.elevationDp;
         for (Node child : original.children) {
             copy.children.add(copySubtree(child, copy));
         }
@@ -998,34 +1012,109 @@ public class VisualEditorActivity extends AppCompatActivity {
                         }).show();
             });
 
-            TextView apply = label("Apply", 14, Color.WHITE);
-            apply.setGravity(Gravity.CENTER);
-            apply.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            apply.setBackground(shape(uiPrimary, 12, 0));
-            LinearLayout.LayoutParams ap = lp(-1, 46);
-            ap.topMargin = dp(12);
-            panel.addView(apply, ap);
-            apply.setOnClickListener(v -> {
-                node.text = value.getText().toString();
-                node.enabled = enabledSwitch.isChecked();
-                if (initialState[0] != null) {
-                    node.initialChecked = initialState[0].isChecked();
-                }
-                if (progressValue[0] != null) {
-                    node.progressValue = parseIntInRange(
-                            progressValue[0].getText().toString(), node.progressValue, 0, 100);
-                }
-                if (fontSize[0] != null) {
-                    node.fontSizeSp = parseFloatInRange(fontSize[0].getText().toString(), 0f, 0f, 48f);
-                }
-                node.minimumHeightDp = parseIntInRange(minimumHeight.getText().toString(), -1, -1, 600);
-                node.paddingDp = parseIntInRange(outerPadding.getText().toString(), -1, -1, 64);
-                node.cornerRadiusDp = parseIntInRange(cornerRadius.getText().toString(), -1, -1, 64);
-                node.enabled = enabledSwitch.isChecked();
-                saveDocument();
-                renderCanvas();
-                dialog.dismiss();
-            });
+            if (supportsSurfaceAppearance(node.type)) {
+                TextView surfaceHeader = label("Surface appearance", 13, uiOnSurface);
+                surfaceHeader.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                panel.addView(surfaceHeader, lp(-1, 30));
+
+                panel.addView(label("Background color · blank = source default", 12,
+                        uiOnSurfaceVariant), lp(-1, 22));
+                EditText backgroundColor = colorField(node.backgroundColorHex,
+                        "#RRGGBB or #AARRGGBB");
+                panel.addView(backgroundColor, lp(-1, 42));
+
+                panel.addView(label("Gradient end color · blank = solid", 12,
+                        uiOnSurfaceVariant), lp(-1, 22));
+                EditText gradientEndColor = colorField(node.gradientEndColorHex,
+                        "Second color for a diagonal gradient");
+                panel.addView(gradientEndColor, lp(-1, 42));
+
+                panel.addView(label("Border color", 12, uiOnSurfaceVariant), lp(-1, 22));
+                EditText borderColor = colorField(node.borderColorHex, "Blank = no custom border");
+                panel.addView(borderColor, lp(-1, 42));
+
+                panel.addView(label("Border width · dp (-1 = automatic)", 12,
+                        uiOnSurfaceVariant), lp(-1, 22));
+                EditText borderWidth = numericField(node.borderWidthDp, "Border width");
+                panel.addView(borderWidth, lp(-1, 42));
+
+                panel.addView(label("Elevation · dp (-1 = source default)", 12,
+                        uiOnSurfaceVariant), lp(-1, 22));
+                EditText elevation = numericField(node.elevationDp, "Elevation");
+                panel.addView(elevation, lp(-1, 42));
+
+                TextView apply = label("Apply", 14, Color.WHITE);
+                apply.setGravity(Gravity.CENTER);
+                apply.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                apply.setBackground(shape(uiPrimary, 12, 0));
+                LinearLayout.LayoutParams ap = lp(-1, 46);
+                ap.topMargin = dp(12);
+                panel.addView(apply, ap);
+                apply.setOnClickListener(v -> {
+                    String safeBackground = normalizeOptionalColor(backgroundColor.getText().toString());
+                    String safeGradient = normalizeOptionalColor(gradientEndColor.getText().toString());
+                    String safeBorder = normalizeOptionalColor(borderColor.getText().toString());
+                    if (safeBackground == null) {
+                        backgroundColor.setError("Enter a valid color");
+                        return;
+                    }
+                    if (safeGradient == null) {
+                        gradientEndColor.setError("Enter a valid color");
+                        return;
+                    }
+                    if (safeBorder == null) {
+                        borderColor.setError("Enter a valid color");
+                        return;
+                    }
+                    node.text = value.getText().toString();
+                    node.enabled = enabledSwitch.isChecked();
+                    if (initialState[0] != null) node.initialChecked = initialState[0].isChecked();
+                    if (progressValue[0] != null) {
+                        node.progressValue = parseIntInRange(
+                                progressValue[0].getText().toString(), node.progressValue, 0, 100);
+                    }
+                    if (fontSize[0] != null) {
+                        node.fontSizeSp = parseFloatInRange(fontSize[0].getText().toString(), 0f, 0f, 48f);
+                    }
+                    node.minimumHeightDp = parseIntInRange(minimumHeight.getText().toString(), -1, -1, 600);
+                    node.paddingDp = parseIntInRange(outerPadding.getText().toString(), -1, -1, 64);
+                    node.cornerRadiusDp = parseIntInRange(cornerRadius.getText().toString(), -1, -1, 64);
+                    node.backgroundColorHex = safeBackground;
+                    node.gradientEndColorHex = safeGradient;
+                    node.borderColorHex = safeBorder;
+                    node.borderWidthDp = parseIntInRange(borderWidth.getText().toString(), -1, -1, 24);
+                    node.elevationDp = parseIntInRange(elevation.getText().toString(), -1, -1, 48);
+                    saveDocument();
+                    renderCanvas();
+                    dialog.dismiss();
+                });
+            } else {
+                TextView apply = label("Apply", 14, Color.WHITE);
+                apply.setGravity(Gravity.CENTER);
+                apply.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                apply.setBackground(shape(uiPrimary, 12, 0));
+                LinearLayout.LayoutParams ap = lp(-1, 46);
+                ap.topMargin = dp(12);
+                panel.addView(apply, ap);
+                apply.setOnClickListener(v -> {
+                    node.text = value.getText().toString();
+                    node.enabled = enabledSwitch.isChecked();
+                    if (initialState[0] != null) node.initialChecked = initialState[0].isChecked();
+                    if (progressValue[0] != null) {
+                        node.progressValue = parseIntInRange(
+                                progressValue[0].getText().toString(), node.progressValue, 0, 100);
+                    }
+                    if (fontSize[0] != null) {
+                        node.fontSizeSp = parseFloatInRange(fontSize[0].getText().toString(), 0f, 0f, 48f);
+                    }
+                    node.minimumHeightDp = parseIntInRange(minimumHeight.getText().toString(), -1, -1, 600);
+                    node.paddingDp = parseIntInRange(outerPadding.getText().toString(), -1, -1, 64);
+                    node.cornerRadiusDp = parseIntInRange(cornerRadius.getText().toString(), -1, -1, 64);
+                    saveDocument();
+                    renderCanvas();
+                    dialog.dismiss();
+                });
+            }
         } else if (isContainerType(node.type)) {
             TextView widthLabel = label("Container width", 12, uiOnSurfaceVariant);
             panel.addView(widthLabel, lp(-1, 22));
@@ -1294,6 +1383,11 @@ public class VisualEditorActivity extends AppCompatActivity {
         value.put("layoutGapDp", node.layoutGapDp);
         value.put("innerPaddingDp", node.innerPaddingDp);
         value.put("layoutAlignment", node.layoutAlignment);
+        value.put("backgroundColorHex", node.backgroundColorHex);
+        value.put("gradientEndColorHex", node.gradientEndColorHex);
+        value.put("borderColorHex", node.borderColorHex);
+        value.put("borderWidthDp", node.borderWidthDp);
+        value.put("elevationDp", node.elevationDp);
         JSONArray children = new JSONArray();
         for (Node child : node.children) children.put(serializeNode(child));
         value.put("children", children);
@@ -1402,6 +1496,14 @@ public class VisualEditorActivity extends AppCompatActivity {
         node.layoutGapDp = parseIntInRange(value.optString("layoutGapDp", "-1"), -1, -1, 128);
         node.innerPaddingDp = parseIntInRange(value.optString("innerPaddingDp", "-1"), -1, -1, 128);
         node.layoutAlignment = parseIntInRange(value.optString("layoutAlignment", "0"), 0, 0, 2);
+        String backgroundHex = normalizeOptionalColor(value.optString("backgroundColorHex", ""));
+        String gradientHex = normalizeOptionalColor(value.optString("gradientEndColorHex", ""));
+        String borderHex = normalizeOptionalColor(value.optString("borderColorHex", ""));
+        node.backgroundColorHex = backgroundHex == null ? "" : backgroundHex;
+        node.gradientEndColorHex = gradientHex == null ? "" : gradientHex;
+        node.borderColorHex = borderHex == null ? "" : borderHex;
+        node.borderWidthDp = parseIntInRange(value.optString("borderWidthDp", "-1"), -1, -1, 24);
+        node.elevationDp = parseIntInRange(value.optString("elevationDp", "-1"), -1, -1, 48);
         JSONArray children = value.optJSONArray("children");
         if (children != null && isContainerType(type)) {
             for (int i = 0; i < children.length(); i++) {
@@ -1424,6 +1526,35 @@ public class VisualEditorActivity extends AppCompatActivity {
                 && !"Divider".equals(type) && !"Image".equals(type)
                 && !"Progress".equals(type) && !"Circular Progress".equals(type)
                 && !"Spinner".equals(type) && !"Skeleton".equals(type);
+    }
+
+    private boolean supportsSurfaceAppearance(String type) {
+        return !isContainerType(type) && !"Spacer".equals(type)
+                && !"Divider".equals(type) && !"Text".equals(type)
+                && !"Heading".equals(type) && !"Icon".equals(type);
+    }
+
+    private EditText colorField(String value, String hint) {
+        EditText field = new EditText(this);
+        field.setSingleLine(true);
+        field.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        field.setHint(hint);
+        field.setText(value == null ? "" : value);
+        field.setPadding(dp(12), 0, dp(12), 0);
+        field.setBackground(shape(uiSurfaceVariant, 10, uiOutline));
+        return field;
+    }
+
+    private String normalizeOptionalColor(String value) {
+        String normalized = value == null ? "" : value.trim();
+        if (normalized.isEmpty()) return "";
+        try {
+            Color.parseColor(normalized);
+            return normalized;
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     private EditText numericField(int value, String hint) {
@@ -1466,6 +1597,33 @@ public class VisualEditorActivity extends AppCompatActivity {
         if ("Divider".equals(node.type) && node.textColor != Color.TRANSPARENT) {
             view.setBackgroundColor(node.textColor);
         }
+
+        boolean customSurface = !node.backgroundColorHex.isEmpty()
+                || !node.gradientEndColorHex.isEmpty() || !node.borderColorHex.isEmpty();
+        if (customSurface) {
+            int startColor = node.backgroundColorHex.isEmpty()
+                    ? backgroundColorOf(view.getBackground())
+                    : Color.parseColor(node.backgroundColorHex);
+            GradientDrawable surface;
+            if (!node.gradientEndColorHex.isEmpty()) {
+                surface = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                        new int[] {startColor, Color.parseColor(node.gradientEndColorHex)});
+            } else {
+                surface = new GradientDrawable();
+                surface.setColor(startColor);
+            }
+            int radius = node.cornerRadiusDp >= 0 ? node.cornerRadiusDp : 12;
+            surface.setCornerRadius(dp(radius));
+            if (!node.borderColorHex.isEmpty()) {
+                int borderWidth = node.borderWidthDp > 0 ? node.borderWidthDp : 1;
+                surface.setStroke(dp(borderWidth), Color.parseColor(node.borderColorHex));
+            }
+            view.setBackground(view.isClickable()
+                    ? new RippleDrawable(ColorStateList.valueOf(0x22000000), surface, null)
+                    : surface);
+        }
+
+        if (node.elevationDp >= 0) view.setElevation(dp(node.elevationDp));
         if (node.cornerRadiusDp >= 0) {
             final int radius = dp(node.cornerRadiusDp);
             view.setOutlineProvider(new ViewOutlineProvider() {
@@ -1475,6 +1633,24 @@ public class VisualEditorActivity extends AppCompatActivity {
             });
             view.setClipToOutline(true);
         }
+    }
+
+    private int backgroundColorOf(Drawable drawable) {
+        if (drawable == null) return Color.TRANSPARENT;
+        if (drawable instanceof GradientDrawable) {
+            ColorStateList color = ((GradientDrawable) drawable).getColor();
+            return color == null ? Color.TRANSPARENT : color.getDefaultColor();
+        }
+        if (drawable instanceof ColorDrawable) return ((ColorDrawable) drawable).getColor();
+        if (drawable instanceof RippleDrawable) {
+            RippleDrawable ripple = (RippleDrawable) drawable;
+            Drawable background = ripple.findDrawableByLayerId(android.R.id.background);
+            if (background == null && ripple.getNumberOfLayers() > 0) {
+                background = ripple.getDrawable(0);
+            }
+            return backgroundColorOf(background);
+        }
+        return Color.TRANSPARENT;
     }
 
     private void applyTypographyRecursively(View view, float textSizeSp, int textColor,
