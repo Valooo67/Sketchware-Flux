@@ -83,6 +83,8 @@ public class AboutActivity extends com.besome.sketch.lib.base.BaseAppCompatActiv
             if (releases != null) {
                 sharedPref.edit().putString(RELEASES_CACHE, response).apply();
                 aboutAppData.setChangelog(releases);
+            } else if (aboutAppData.getChangelog().getValue() == null) {
+                aboutAppData.setChangelog(new ArrayList<>());
             }
         });
     }

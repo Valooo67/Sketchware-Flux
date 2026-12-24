@@ -66,13 +66,27 @@ public class BetaChangesFragment extends Fragment {
             adapter.setItems(new ArrayList<>(cached));
             nextPage = cached.size() / COMMITS_PER_PAGE + 1;
             hasMore = cached.size() % COMMITS_PER_PAGE == 0;
+            binding.progress.setVisibility(View.GONE);
+            binding.list.setVisibility(View.VISIBLE);
+        } else {
+            binding.progress.setVisibility(View.VISIBLE);
+            binding.list.setVisibility(View.GONE);
         }
+        binding.empty.setVisibility(View.GONE);
         binding.list.setAdapter(adapter);
 
         aboutAppData.getCommitDetailsList().observe(getViewLifecycleOwner(), commitDetailsArrayList -> {
             if (commitDetailsArrayList != null) {
                 adapter.hideLoading();
                 adapter.setItems(commitDetailsArrayList);
+                binding.progress.setVisibility(View.GONE);
+                boolean empty = commitDetailsArrayList.isEmpty();
+                binding.empty.setVisibility(empty ? View.VISIBLE : View.GONE);
+                binding.list.setVisibility(empty ? View.GONE : View.VISIBLE);
+                if (empty) {
+                    binding.empty.setText(R.string.flux_commits_empty);
+                    binding.empty.setOnClickListener(null);
+                }
             }
         });
 
@@ -109,6 +123,7 @@ public class BetaChangesFragment extends Fragment {
 
             try {
                 if (response == null) {
+                    showRequestError();
                     SketchwareUtil.toastError(Helper.getResString(R.string.github_api_error_message));
                     return;
                 }
@@ -116,6 +131,9 @@ public class BetaChangesFragment extends Fragment {
                         new Gson().fromJson(response, AboutResponseModel.CommitDetails[].class);
                 if (commitDetailsArray == null || commitDetailsArray.length == 0) {
                     hasMore = false;
+                    ArrayList<AboutResponseModel.CommitDetails> current =
+                            aboutAppData.getCommitDetailsList().getValue();
+                    if (current == null || current.isEmpty()) showEmptyState();
                     return;
                 }
 
@@ -128,8 +146,35 @@ public class BetaChangesFragment extends Fragment {
                 nextPage++;
                 if (commitDetailsArray.length < COMMITS_PER_PAGE) hasMore = false;
             } catch (Exception e) {
+                showRequestError();
                 SketchwareUtil.toastError(Helper.getResString(R.string.github_api_error_message));
             }
         });
+    }
+
+    private void showEmptyState() {
+        if (binding == null) return;
+        binding.progress.setVisibility(View.GONE);
+        binding.list.setVisibility(View.GONE);
+        binding.empty.setText(R.string.flux_commits_empty);
+        binding.empty.setOnClickListener(null);
+        binding.empty.setVisibility(View.VISIBLE);
+    }
+
+    private void showRequestError() {
+        if (binding == null) return;
+        ArrayList<AboutResponseModel.CommitDetails> current =
+                aboutAppData.getCommitDetailsList().getValue();
+        if (current != null && !current.isEmpty()) return;
+        binding.progress.setVisibility(View.GONE);
+        binding.list.setVisibility(View.GONE);
+        binding.empty.setText(R.string.github_api_error_message);
+        binding.empty.setOnClickListener(v -> {
+            if (isLoading || !hasMore) return;
+            binding.empty.setVisibility(View.GONE);
+            binding.progress.setVisibility(View.VISIBLE);
+            loadCommitData(nextPage);
+        });
+        binding.empty.setVisibility(View.VISIBLE);
     }
 }

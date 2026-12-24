@@ -956,4 +956,5 @@ ACTION_VIEW
     <string name="property_image">Image</string>
     <string name="property_custom_view_listview">Custom view</string>
     <string name="flux_releases_empty">No releases are available yet. Check your connection or open Flux on GitHub.</string>
+    <string name="flux_commits_empty">No commit history is available yet.</string>
 </resources>

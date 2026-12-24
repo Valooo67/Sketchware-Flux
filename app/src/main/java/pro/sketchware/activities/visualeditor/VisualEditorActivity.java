@@ -1882,7 +1882,7 @@ public class VisualEditorActivity extends AppCompatActivity {
         String treatment = value.optString("treatment", "None");
         if ("None".equals(treatment) && legacyTreatment != null) treatment = legacyTreatment;
         boolean validTreatment = false;
-        for (String candidate : ComponentCatalog.getTreatments()) {
+        for (String candidate : ComponentCatalog.getTreatments(type)) {
             if (candidate.equals(treatment)) validTreatment = true;
         }
         node.treatment = validTreatment ? treatment : "None";
