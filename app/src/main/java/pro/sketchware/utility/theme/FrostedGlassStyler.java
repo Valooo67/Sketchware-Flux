@@ -119,7 +119,10 @@ public final class FrostedGlassStyler {
 
         if (view instanceof MaterialCardView) decorateCard(activity, target, (MaterialCardView) view);
         if (decorated.put(view, Boolean.TRUE) == null) {
-            if (isBlurControl(view)) wrapControlWithBlur(activity, target, view);
+            // Do not reparent live controls to add blur. Many legacy screens use
+            // custom LayoutParams and rely on their original parent for measurement,
+            // touch dispatch and accessibility. Reparenting them at runtime can crash
+            // the activity or corrupt its layout. Blur is applied only to safe surfaces.
             decorateSurface(activity, view);
         }
 
