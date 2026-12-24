@@ -40,6 +40,7 @@ import android.widget.HorizontalScrollView;
 import android.widget.ScrollView;
 import android.widget.PopupMenu;
 
+import com.bumptech.glide.Glide;
 import com.matrix.prismal.PrismalFrameLayout;
 import com.matrix.prismal.PrismalLiquidGlass;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -806,21 +807,25 @@ public final class ComponentRenderer {
             imageFrame.setClipToOutline(true);
 
             ImageView image = new ImageView(c);
-            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            image.setScaleType(ImageView.ScaleType.CENTER);
+            image.setImageResource(android.R.drawable.ic_menu_gallery);
+            image.setColorFilter(t.colors.onSurfaceVariant);
             image.setContentDescription(value == null || value.isEmpty() ? "Image" : value);
-            boolean loaded = false;
             if (imageUri != null && !imageUri.isEmpty()) {
+                image.clearColorFilter();
+                image.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 try {
-                    image.setImageURI(Uri.parse(imageUri));
-                    loaded = image.getDrawable() != null;
+                    Glide.with(image)
+                            .load(Uri.parse(imageUri))
+                            .centerCrop()
+                            .placeholder(android.R.drawable.ic_menu_gallery)
+                            .error(android.R.drawable.ic_menu_gallery)
+                            .into(image);
                 } catch (RuntimeException ignored) {
-                    loaded = false;
+                    image.setImageResource(android.R.drawable.ic_menu_gallery);
+                    image.setScaleType(ImageView.ScaleType.CENTER);
+                    image.setColorFilter(t.colors.onSurfaceVariant);
                 }
-            }
-            if (!loaded) {
-                image.setImageResource(android.R.drawable.ic_menu_gallery);
-                image.setScaleType(ImageView.ScaleType.CENTER);
-                image.setColorFilter(t.colors.onSurfaceVariant);
             }
             imageFrame.addView(image, new FrameLayout.LayoutParams(-1, -1));
             return imageFrame;
