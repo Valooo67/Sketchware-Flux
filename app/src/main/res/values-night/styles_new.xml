@@ -1,4 +1,47 @@
 <resources>
+    <style name="Widget.SketchwarePro.FrostedChip" parent="Widget.SketchwarePro.Chip">
+        <item name="chipBackgroundColor">#99313B49</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="chipStrokeColor">#887B8DA4</item>
+    </style>
+
+    <style name="Widget.SketchwarePro.FrostedBottomNavigation" parent="Widget.SketchwarePro.BottomNavigationView">
+        <item name="android:background">#D9253447</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <style name="Widget.SketchwarePro.FrostedNavigationView" parent="Widget.SketchwarePro.NavigationView.Main">
+        <item name="android:background">#D9253447</item>
+    </style>
+
+    <style name="Widget.SketchwarePro.FrostedTabs" parent="Widget.SketchwarePro.TabLayout">
+        <item name="android:background">#D9253447</item>
+        <item name="tabIndicatorColor">?attr/colorPrimary</item>
+    </style>
+
+    <style name="Widget.SketchwarePro.FrostedToolbar" parent="Widget.SketchwarePro.Toolbar.SmallText">
+        <item name="android:background">#D9253447</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <style name="Widget.SketchwarePro.FrostedBottomSheet" parent="Widget.SketchwarePro.BottomSheet.Modal">
+        <item name="backgroundTint">#E6324358</item>
+        <item name="android:elevation">0dp</item>
+    </style>
+
+    <style name="ThemeOverlay.SketchwarePro.FrostedDialog" parent="ThemeOverlay.SketchwarePro.AlertDialog">
+        <item name="android:colorBackground">#E6324358</item>
+        <item name="android:windowBackground">#E6324358</item>
+        <item name="android:windowBackgroundBlurRadius">24dp</item>
+        <item name="android:backgroundDimAmount">0.22</item>
+    </style>
+
+    <style name="ThemeOverlay.SketchwarePro.FrostedBottomSheetDialog" parent="ThemeOverlay.SketchwarePro.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.SketchwarePro.FrostedBottomSheet</item>
+        <item name="android:windowBackgroundBlurRadius">22dp</item>
+        <item name="android:backgroundDimAmount">0.18</item>
+    </style>
+
     <style name="Theme.SketchwarePro.FrostedGlass" parent="Theme.SketchwarePro">
         <item name="colorSurface">#D91A2432</item>
         <item name="colorSurfaceContainer">#D9253447</item>
@@ -9,7 +52,16 @@
         <item name="colorOutlineVariant">#667F98B5</item>
         <item name="materialButtonStyle">@style/Widget.SketchwarePro.FrostedButton</item>
         <item name="materialCardViewStyle">@style/Widget.SketchwarePro.FrostedCard</item>
+        <item name="materialCardViewFilledStyle">@style/Widget.SketchwarePro.FrostedCard</item>
         <item name="textInputStyle">@style/Widget.SketchwarePro.FrostedTextInput</item>
+        <item name="chipStyle">@style/Widget.SketchwarePro.FrostedChip</item>
+        <item name="bottomNavigationStyle">@style/Widget.SketchwarePro.FrostedBottomNavigation</item>
+        <item name="navigationViewStyle">@style/Widget.SketchwarePro.FrostedNavigationView</item>
+        <item name="tabStyle">@style/Widget.SketchwarePro.FrostedTabs</item>
+        <item name="toolbarStyle">@style/Widget.SketchwarePro.FrostedToolbar</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.SketchwarePro.FrostedDialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.SketchwarePro.FrostedDialog</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.SketchwarePro.FrostedBottomSheetDialog</item>
         <item name="android:windowBackground">#FF101923</item>
     </style>
 </resources>
