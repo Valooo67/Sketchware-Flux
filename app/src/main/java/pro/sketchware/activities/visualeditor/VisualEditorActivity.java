@@ -883,9 +883,18 @@ public class VisualEditorActivity extends AppCompatActivity {
                 && !"Container".equals(node.type)) {
             EditText value = new EditText(this);
             value.setText(node.text);
-            value.setSingleLine(true);
+            value.setSingleLine(!"Text Area".equals(node.type));
+            if ("Text Area".equals(node.type)) {
+                value.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                        | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                        | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+                value.setMinLines(3);
+                value.setMaxLines(5);
+                value.setGravity(Gravity.TOP | Gravity.START);
+            }
             value.setTextSize(14);
-            value.setPadding(dp(12), 0, dp(12), 0);
+            value.setPadding(dp(12), dp("Text Area".equals(node.type) ? 8 : 0),
+                    dp(12), dp("Text Area".equals(node.type) ? 8 : 0));
             value.setBackground(shape(uiSurfaceVariant, 10, uiOutline));
             if (supportsTextContent(node.type) && !"Icon".equals(node.type)) {
                 panel.addView(label(valueFieldLabel(node.type), 12, uiOnSurfaceVariant), lp(-1, 24));
@@ -967,6 +976,31 @@ public class VisualEditorActivity extends AppCompatActivity {
                 panel.addView(label("Initial value · 0–100", 12, uiOnSurfaceVariant), lp(-1, 22));
                 progressValue[0] = numericField(node.progressValue, "Value");
                 panel.addView(progressValue[0], lp(-1, 44));
+            }
+
+            if (supportsIndicatorColor(node.type)) {
+                panel.addView(label("Indicator color", 12, uiOnSurfaceVariant), lp(-1, 22));
+                TextView indicatorColor = optionButton(node.textColor == Color.TRANSPARENT
+                        ? "Source default" : "Custom color");
+                panel.addView(indicatorColor, lp(-1, 40));
+                indicatorColor.setOnClickListener(v -> {
+                    DesignTokens tokens = DesignTokens.forSource(node.source,
+                            (getResources().getConfiguration().uiMode
+                            & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                            == android.content.res.Configuration.UI_MODE_NIGHT_YES);
+                    String[] names = {"Source default", "Primary", "Secondary",
+                            "Success", "Warning", "Error"};
+                    int[] colors = {Color.TRANSPARENT, tokens.colors.primary,
+                            tokens.colors.secondary, tokens.colors.success,
+                            tokens.colors.warning, tokens.colors.error};
+                    new MaterialAlertDialogBuilder(this).setTitle("Indicator color")
+                            .setItems(names, (d, which) -> {
+                                node.textColor = colors[which];
+                                indicatorColor.setText(names[which] + "  ▾");
+                                saveDocument();
+                                renderCanvas();
+                            }).show();
+                });
             }
 
             List<String> availableVariants = ComponentCatalog.getVariants(node.source, node.type);
@@ -2040,6 +2074,11 @@ public class VisualEditorActivity extends AppCompatActivity {
                 || "Navigation Rail".equals(type);
     }
 
+    private boolean supportsIndicatorColor(String type) {
+        return "Slider".equals(type) || "Progress".equals(type)
+                || "Circular Progress".equals(type) || "Spinner".equals(type);
+    }
+
     private boolean supportsMinimumHeight(String type) {
         return supportsEnabledState(type) || "Card".equals(type)
                 || "List Item".equals(type) || "Accordion".equals(type)
@@ -2175,6 +2214,9 @@ public class VisualEditorActivity extends AppCompatActivity {
         if ("Icon".equals(node.type) && node.textColor != Color.TRANSPARENT) {
             applyIconTintRecursively(view, node.textColor);
         }
+        if (supportsIndicatorColor(node.type) && node.textColor != Color.TRANSPARENT) {
+            applyIndicatorTintRecursively(view, node.textColor);
+        }
 
         boolean customSurface = !node.backgroundColorHex.isEmpty()
                 || !node.gradientEndColorHex.isEmpty() || !node.borderColorHex.isEmpty();
@@ -2229,6 +2271,25 @@ public class VisualEditorActivity extends AppCompatActivity {
             return backgroundColorOf(background);
         }
         return Color.TRANSPARENT;
+    }
+
+    private void applyIndicatorTintRecursively(View view, int color) {
+        if (view instanceof android.widget.ProgressBar) {
+            android.widget.ProgressBar progress = (android.widget.ProgressBar) view;
+            progress.setProgressTintList(ColorStateList.valueOf(color));
+            progress.setIndeterminateTintList(ColorStateList.valueOf(color));
+        }
+        if (view instanceof android.widget.SeekBar) {
+            android.widget.SeekBar slider = (android.widget.SeekBar) view;
+            slider.setProgressTintList(ColorStateList.valueOf(color));
+            slider.setThumbTintList(ColorStateList.valueOf(color));
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyIndicatorTintRecursively(group.getChildAt(i), color);
+            }
+        }
     }
 
     private void applyIconTintRecursively(View view, int color) {
