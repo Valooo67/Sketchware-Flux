@@ -680,7 +680,7 @@ ACTION_VIEW
     <string name="assets_manager_rename">تغییر نام</string>
 
     <!--  about the team screen  -->
-    <string name="about_title">درباره اسکچور پرو</string>
+    <string name="about_title">به‌روزرسانی‌های Flux</string>
     <string name="about_team_title">تیم</string>
     <string name="about_changelog_title">تغییرات</string>
     <string name="about_beta_changes_title">تغییرات بتا</string>

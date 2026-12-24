@@ -32,5 +32,5 @@
         android:paddingBottom="90dp"
         android:visibility="gone"
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-        tools:listitem="@layout/about_teamview" />
+        tools:listitem="@layout/about_beta_changes" />
 </RelativeLayout>

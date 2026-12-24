@@ -644,7 +644,7 @@ ACTION_VIEW
     <string name="assets_manager_rename">نوم بدلول</string>
 
     <!--  about the team screen  data  -->
-    <string name="about_title">د سکیچویر پرو په اړه</string>
+    <string name="about_title">د Flux تازه معلومات</string>
     <string name="about_team_title">ټیم</string>
     <string name="about_changelog_title">د بدلونونو تاریخچه</string>
     <string name="about_beta_changes_title">د بیټا بدلونونه</string>

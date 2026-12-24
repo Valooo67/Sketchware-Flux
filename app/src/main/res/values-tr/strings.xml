@@ -639,7 +639,7 @@ ACTION_VIEW
     <string name="assets_manager_nofiles_title">Burada dosya yok</string>
     <string name="assets_manager_nofiles_body">Burada henüz hiç dosyanız yok, bir tane oluşturmayı deneyin.</string>
     <string name="assets_manager_rename">Yeniden adlandır</string>
-    <string name="about_title">Sketchware Pro Hakkında</string>
+    <string name="about_title">Flux Güncellemeleri</string>
     <string name="about_team_title">Ekip</string>
     <string name="about_changelog_title">Değişiklik günlüğü</string>
     <string name="about_beta_changes_title">Beta Değişiklikleri</string>
