@@ -1075,21 +1075,28 @@ public final class ComponentRenderer {
         if (content == null || treatment == null || "None".equals(treatment)) return content;
         if ("Liquid Glass".equals(treatment)) {
             PrismalFrameLayout glass = new PrismalFrameLayout(c);
-            // Prismal uses its OpenGL shader pipeline for real backdrop refraction,
-            // chromatic dispersion, Fresnel rims and specular highlights.
+            // Apply Prismal's calibrated OpenGL lens, then tune the optical
+            // profile for Flux controls. This is shader refraction, not a blur-only tint.
             PrismalLiquidGlass.applyBase(glass);
+            glass.setSharedHierarchicalCapture(true);
             glass.setCornerRadius(dp(c, tokens.shapeScale.large));
-            glass.setBlurRadius(2.6f);
-            glass.setIOR(1.48f);
-            glass.setNormalStrength(1.2f);
-            glass.setDisplacementScale(1.05f);
-            glass.setBrightness(tokens.darkMode ? 1.02f : 1.08f);
-            glass.setHighlightWidth(0.7f);
-            glass.setRimStrength(1.05f);
-            glass.setSpecular(1.35f, 104f);
-            glass.setCausticIntensity(0.2f);
-            glass.setGlassColor(tokens.darkMode ? 0x26354354 : 0x18ffffff);
-            glass.setLightDirection(-0.5f, -0.8f);
+            glass.setBlurRadius(2.2f);
+            glass.setIOR(1.65f);
+            glass.setNormalStrength(1.35f);
+            glass.setDisplacementScale(1.12f);
+            glass.setLiquidDomeStrength(0.62f);
+            glass.setFresnelReflectStrength(1.18f);
+            glass.setLensRefractionScale(1.08f);
+            glass.setChromaticAberration(0.65f);
+            glass.setTransmittance(tokens.darkMode ? 0.78f : 0.86f);
+            glass.setBrightness(tokens.darkMode ? 1.04f : 1.08f);
+            glass.setHighlightWidth(0.78f);
+            glass.setRimStrength(1.12f);
+            glass.setSpecular(1.45f, 112f);
+            glass.setCausticIntensity(0.18f);
+            glass.setGlassColor(tokens.darkMode ? 0x30354354 : 0x20ffffff);
+            glass.setLightDirection(-0.48f, -0.82f);
+            glass.setShadowProperties(tokens.darkMode ? 0x66000000 : 0x440d2744, 0.42f);
             glass.setBackgroundColor(Color.TRANSPARENT);
             glass.addOnLayoutChangeListener((view, left, top, right, bottom,
                     oldLeft, oldTop, oldRight, oldBottom) -> {
@@ -1097,12 +1104,15 @@ public final class ComponentRenderer {
                 int height = bottom - top;
                 int minDimension = Math.min(width, height);
                 if (width <= 0 || height <= 0 || minDimension <= 0) return;
-                // Keep the curved lens profile proportional on compact controls
-                // and cards; Prismal expects these optical distances in pixels.
-                glass.setThickness(Math.max(dp(c, 1.5f), minDimension * 0.20f));
-                glass.setHeightBlurFactor(Math.max(dp(c, 2f), minDimension * 0.26f));
+                // Prismal's lens thickness is a pixel-space edge ramp. Keep it
+                // below ~20% of the smaller dimension so compact controls retain
+                // a flat centre instead of becoming a glowing ring.
+                float thickness = Math.min(minDimension * 0.19f, Math.max(dp(c, 1.5f),
+                        minDimension * 0.16f));
+                glass.setThickness(thickness);
+                glass.setHeightBlurFactor(Math.max(dp(c, 2f), minDimension * 0.24f));
                 glass.setRefractionInset(minDimension * 0.055f);
-                glass.setEdgeRefractionFalloff(3.5f);
+                glass.setEdgeRefractionFalloff(3.7f);
                 glass.updateBackground();
             });
             glass.addView(content, new FrameLayout.LayoutParams(-1, -2));

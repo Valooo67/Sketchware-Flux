@@ -139,6 +139,18 @@ public class ComponentCatalogTest {
         assertFalse(contains(ComponentCatalog.getTreatments("Image"), "Neumorphism"));
     }
 
+    @Test
+    public void actionAndContentComponentsOfferOnlyApplicableTreatments() {
+        for (String type : new String[] {
+                "Button", "Card", "List Item", "Dialog", "Tabs", "Table", "Date Picker"
+        }) {
+            assertTrue(type, contains(ComponentCatalog.getTreatments(type), "Frosted Glass"));
+            assertTrue(type, contains(ComponentCatalog.getTreatments(type), "Liquid Glass"));
+        }
+        assertFalse(contains(ComponentCatalog.getTreatments("Text"), "Frosted Glass"));
+        assertArrayEquals(new String[] {"None"}, ComponentCatalog.getTreatments("Unknown"));
+    }
+
     private static boolean contains(String[] values, String expected) {
         for (String value : values) if (expected.equals(value)) return true;
         return false;

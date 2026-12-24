@@ -383,11 +383,32 @@ public final class ComponentCatalog {
                 || "Text Field".equals(type) || "Text Area".equals(type)
                 || "Password Field".equals(type) || "Number Input".equals(type)
                 || "Search Field".equals(type) || "Dropdown".equals(type)
-                || "Select".equals(type) || "Combobox".equals(type)) {
+                || "Select".equals(type) || "Combobox".equals(type)
+                || "Stepper".equals(type) || "Date Picker".equals(type)
+                || "Time Picker".equals(type) || "Calendar".equals(type)
+                || "File Upload".equals(type)) {
             return new String[] {"None", "Liquid Glass", "Frosted Glass",
                     "Neumorphism", "Skeuomorphism", "Flat Design", "Minimalism"};
         }
 
-        return getTreatments();
+        if ("Button".equals(type) || "Icon Button".equals(type)
+                || "Floating Action Button".equals(type)
+                || "Card".equals(type) || "List Item".equals(type)
+                || "Accordion".equals(type) || "Chip".equals(type)
+                || "Badge".equals(type) || "Alert".equals(type)
+                || "Dialog".equals(type) || "Bottom Sheet".equals(type)
+                || "Toast".equals(type) || "Tooltip".equals(type)
+                || "Menu".equals(type) || "Breadcrumb".equals(type)
+                || "Pagination".equals(type) || "Table".equals(type)
+                || "Carousel".equals(type) || "Tree".equals(type)
+                || "Top App Bar".equals(type) || "Bottom App Bar".equals(type)
+                || "Bottom Navigation".equals(type) || "Navigation Rail".equals(type)
+                || "Segmented Control".equals(type) || "Tabs".equals(type)) {
+            return new String[] {"None", "Liquid Glass", "Frosted Glass",
+                    "Neumorphism", "Skeuomorphism", "Flat Design", "Swiss Style",
+                    "Minimalism"};
+        }
+
+        return new String[] {"None"};
     }
 }
