@@ -140,6 +140,16 @@ public class ComponentCatalogTest {
     }
 
     @Test
+    public void imageComponentExposesRealScaleModes() {
+        List<String> variants = ComponentCatalog.getVariants("Apple HIG · iOS 18", "Image");
+        assertEquals(4, variants.size());
+        assertTrue(variants.contains("Crop"));
+        assertTrue(variants.contains("Fit"));
+        assertTrue(variants.contains("Center"));
+        assertTrue(variants.contains("Stretch"));
+    }
+
+    @Test
     public void actionAndContentComponentsOfferOnlyApplicableTreatments() {
         for (String type : new String[] {
                 "Button", "Card", "List Item", "Dialog", "Tabs", "Table", "Date Picker"

@@ -318,6 +318,8 @@ public final class ComponentCatalog {
             } else {
                 Collections.addAll(values, "Pill", "Underline", "Plain");
             }
+        } else if ("Image".equals(type)) {
+            Collections.addAll(values, "Crop", "Fit", "Center", "Stretch");
         } else if ("Chip".equals(type)) {
             if ("Apple HIG · iOS 18".equals(source)) {
                 Collections.addAll(values, "Filter", "Choice", "Input");

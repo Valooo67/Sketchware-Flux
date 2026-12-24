@@ -807,23 +807,20 @@ public final class ComponentRenderer {
             imageFrame.setClipToOutline(true);
 
             ImageView image = new ImageView(c);
-            image.setScaleType(ImageView.ScaleType.CENTER);
+            image.setScaleType(imageScaleType(variant));
             image.setImageResource(android.R.drawable.ic_menu_gallery);
             image.setColorFilter(t.colors.onSurfaceVariant);
             image.setContentDescription(value == null || value.isEmpty() ? "Image" : value);
             if (imageUri != null && !imageUri.isEmpty()) {
                 image.clearColorFilter();
-                image.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 try {
                     Glide.with(image)
                             .load(Uri.parse(imageUri))
-                            .centerCrop()
                             .placeholder(android.R.drawable.ic_menu_gallery)
                             .error(android.R.drawable.ic_menu_gallery)
                             .into(image);
                 } catch (RuntimeException ignored) {
                     image.setImageResource(android.R.drawable.ic_menu_gallery);
-                    image.setScaleType(ImageView.ScaleType.CENTER);
                     image.setColorFilter(t.colors.onSurfaceVariant);
                 }
             }
@@ -1068,6 +1065,13 @@ public final class ComponentRenderer {
                 "ic_mtrl_" + normalized, "drawable", context.getPackageName());
         if (resource != 0) return resource;
         return android.R.drawable.ic_menu_help;
+    }
+
+    private static ImageView.ScaleType imageScaleType(String variant) {
+        if ("Fit".equals(variant)) return ImageView.ScaleType.FIT_CENTER;
+        if ("Center".equals(variant)) return ImageView.ScaleType.CENTER;
+        if ("Stretch".equals(variant)) return ImageView.ScaleType.FIT_XY;
+        return ImageView.ScaleType.CENTER_CROP;
     }
 
     public static View applyTreatment(Context c, View content, String treatment,
