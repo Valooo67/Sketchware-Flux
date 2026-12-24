@@ -56,6 +56,7 @@ import java.util.Set;
 import pro.sketchware.managers.inject.InjectRootLayoutManager;
 import pro.sketchware.R;
 import pro.sketchware.utility.theme.ThemeManager;
+import pro.sketchware.utility.theme.FrostedGlassStyler;
 
 import mod.bobur.VectorDrawableLoader;
 
@@ -189,6 +190,7 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         LinearLayout root = column();
         root.setBackgroundColor(0xfff3f5f9);
         setContentView(root);
+        FrostedGlassStyler.install(this);
 
         LinearLayout toolbar = row();
         toolbar.setPadding(dp(10), dp(4), dp(10), dp(4));

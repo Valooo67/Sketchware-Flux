@@ -1,0 +1,202 @@
+package pro.sketchware.utility.theme;
+
+import android.app.Activity;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.widget.CompoundButton;
+import android.widget.FrameLayout;
+import android.widget.ProgressBar;
+
+import androidx.appcompat.widget.SwitchCompat;
+
+import com.google.android.material.appbar.AppBarLayout;
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.navigation.NavigationBarView;
+import com.google.android.material.navigation.NavigationView;
+import com.google.android.material.slider.Slider;
+import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.textfield.TextInputLayout;
+
+import java.lang.ref.WeakReference;
+import java.util.WeakHashMap;
+
+import eightbitlab.com.blurview.BlurTarget;
+import eightbitlab.com.blurview.BlurView;
+
+/**
+ * Applies the app-level Frosted Glass treatment. Component preview canvases
+ * opt out so the visual editor's per-component source remains independent.
+ */
+public final class FrostedGlassStyler {
+    private static final WeakHashMap<BlurTarget, FrostedGlassStyler> INSTALLED =
+            new WeakHashMap<>();
+    private static final String COMPONENT_PREVIEW_TAG = "flux_component_preview_canvas";
+
+    private final WeakReference<Activity> activityRef;
+    private final WeakReference<BlurTarget> targetRef;
+    private final WeakHashMap<View, Boolean> decorated = new WeakHashMap<>();
+    private final ViewTreeObserver.OnGlobalLayoutListener layoutListener = this::scan;
+
+    private FrostedGlassStyler(Activity activity, BlurTarget target) {
+        activityRef = new WeakReference<>(activity);
+        targetRef = new WeakReference<>(target);
+    }
+
+    /** Installs a backdrop target around an activity root when one is not present. */
+    public static void install(Activity activity) {
+        if (activity == null
+                || ThemeManager.getAppearance(activity) != ThemeManager.APPEARANCE_FROSTED_GLASS) {
+            return;
+        }
+
+        View contentView = activity.findViewById(android.R.id.content);
+        if (!(contentView instanceof ViewGroup)) return;
+        ViewGroup content = (ViewGroup) contentView;
+        BlurTarget target = findTarget(content);
+
+        if (target == null) {
+            if (content.getChildCount() == 0) return;
+            View root = content.getChildAt(0);
+            content.removeView(root);
+            target = new BlurTarget(activity);
+            target.addView(root, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            content.addView(target, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+
+        FrostedGlassStyler styler = INSTALLED.get(target);
+        if (styler == null) {
+            styler = new FrostedGlassStyler(activity, target);
+            INSTALLED.put(target, styler);
+            target.getViewTreeObserver().addOnGlobalLayoutListener(styler.layoutListener);
+        }
+        styler.scan();
+    }
+
+    private static BlurTarget findTarget(View view) {
+        if (view instanceof BlurTarget) return (BlurTarget) view;
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            BlurTarget nested = findTarget(group.getChildAt(i));
+            if (nested != null) return nested;
+        }
+        return null;
+    }
+
+    private void scan() {
+        BlurTarget target = targetRef.get();
+        if (target != null) scan(target);
+    }
+
+    private void scan(View view) {
+        if (view == null || COMPONENT_PREVIEW_TAG.equals(view.getTag())
+                || view instanceof BlurView) {
+            return;
+        }
+
+        Activity activity = activityRef.get();
+        BlurTarget target = targetRef.get();
+        if (activity == null || target == null) return;
+
+        if (view instanceof MaterialCardView) decorateCard(activity, target, (MaterialCardView) view);
+        if (decorated.put(view, Boolean.TRUE) == null) decorateSurface(activity, view);
+
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                scan(group.getChildAt(i));
+            }
+        }
+    }
+
+    private void decorateCard(Activity activity, BlurTarget target, MaterialCardView card) {
+        boolean dark = isDark(activity);
+        card.setCardBackgroundColor(dark ? 0x88313b49 : 0x88f4f8ff);
+        card.setStrokeWidth(dp(activity, 1));
+        card.setStrokeColor(dark ? 0x887b8da4 : 0x8890a7c2);
+        card.setCardElevation(dp(activity, 1.5f));
+        card.setClipToOutline(true);
+
+        if (containsBlurView(card)) return;
+        BlurView blur = new BlurView(activity);
+        blur.setOverlayColor(dark ? 0x55313b49 : 0x55f4f8ff);
+        blur.setBackgroundColor(Color.TRANSPARENT);
+        blur.setupWith(target).setBlurRadius(14f);
+        card.addView(blur, 0, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private boolean containsBlurView(ViewGroup group) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child instanceof BlurView || (child instanceof ViewGroup
+                    && containsBlurView((ViewGroup) child))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void decorateSurface(Activity activity, View view) {
+        boolean dark = isDark(activity);
+        int fill = dark ? 0x99313b49 : 0x99f4f8ff;
+        int stroke = dark ? 0x997b8da4 : 0x9990a7c2;
+        ColorStateList fillList = ColorStateList.valueOf(fill);
+        ColorStateList strokeList = ColorStateList.valueOf(stroke);
+
+        if (view instanceof MaterialButton) {
+            MaterialButton button = (MaterialButton) view;
+            button.setBackgroundTintList(fillList);
+            button.setStrokeWidth(dp(activity, 1));
+            button.setStrokeColor(strokeList);
+        } else if (view instanceof TextInputLayout) {
+            TextInputLayout input = (TextInputLayout) view;
+            input.setBoxBackgroundColor(fill);
+            input.setBoxStrokeColorStateList(strokeList);
+        } else if (view instanceof Chip) {
+            Chip chip = (Chip) view;
+            chip.setChipBackgroundColor(fillList);
+            chip.setChipStrokeColor(strokeList);
+            chip.setChipStrokeWidth(dp(activity, 1));
+        } else if (view instanceof SwitchCompat) {
+            SwitchCompat toggle = (SwitchCompat) view;
+            toggle.setThumbTintList(ColorStateList.valueOf(dark ? 0xffc7d9ee : 0xff5d7da2));
+            toggle.setTrackTintList(ColorStateList.valueOf(dark ? 0x886e829b : 0x66849fbd));
+        } else if (view instanceof CompoundButton) {
+            ((CompoundButton) view).setButtonTintList(
+                    ColorStateList.valueOf(dark ? 0xffb7cee8 : 0xff456d9a));
+        } else if (view instanceof Slider) {
+            Slider slider = (Slider) view;
+            slider.setThumbTintList(ColorStateList.valueOf(dark ? 0xffc7d9ee : 0xff456d9a));
+            slider.setTrackActiveTintList(ColorStateList.valueOf(dark ? 0xff8eb5df : 0xff789dc5));
+            slider.setTrackInactiveTintList(ColorStateList.valueOf(dark ? 0x667b8da4 : 0x6690a7c2));
+        } else if (view instanceof ProgressBar) {
+            ProgressBar progress = (ProgressBar) view;
+            progress.setProgressTintList(ColorStateList.valueOf(dark ? 0xff9ec5ed : 0xff537da9));
+            progress.setIndeterminateTintList(ColorStateList.valueOf(dark ? 0xff9ec5ed : 0xff537da9));
+        } else if (view instanceof MaterialToolbar || view instanceof AppBarLayout
+                || view instanceof TabLayout || view instanceof NavigationView
+                || view instanceof NavigationBarView) {
+            view.setBackgroundColor(dark ? 0x99313b49 : 0x99f4f8ff);
+        }
+    }
+
+    private boolean isDark(Activity activity) {
+        return (activity.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private int dp(Activity activity, float value) {
+        return Math.round(value * activity.getResources().getDisplayMetrics().density);
+    }
+}

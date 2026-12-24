@@ -12,6 +12,7 @@ import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
@@ -30,8 +31,27 @@ import a.a.a.lC;
 import dev.chrisbanes.insetter.Insetter;
 import pro.sketchware.dialogs.ProgressDialog;
 import pro.sketchware.utility.theme.ThemeManager;
+import pro.sketchware.utility.theme.FrostedGlassStyler;
 
 public abstract class BaseAppCompatActivity extends AppCompatActivity {
+
+    @Override
+    public void setContentView(View view) {
+        super.setContentView(view);
+        FrostedGlassStyler.install(this);
+    }
+
+    @Override
+    public void setContentView(View view, ViewGroup.LayoutParams params) {
+        super.setContentView(view, params);
+        FrostedGlassStyler.install(this);
+    }
+
+    @Override
+    public void setContentView(int layoutResID) {
+        super.setContentView(layoutResID);
+        FrostedGlassStyler.install(this);
+    }
 
     public FirebaseAnalytics mAnalytics;
 

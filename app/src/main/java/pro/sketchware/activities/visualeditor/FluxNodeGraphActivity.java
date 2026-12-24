@@ -43,6 +43,7 @@ import java.util.Set;
 import a.a.a.Gx;
 import a.a.a.jC;
 import pro.sketchware.utility.theme.ThemeManager;
+import pro.sketchware.utility.theme.FrostedGlassStyler;
 
 /**
  * Graph view over Sketchware's actual BlockBean event model.
@@ -148,6 +149,7 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         root = column();
         root.setBackgroundColor(0xfff2f4f8);
         setContentView(root);
+        FrostedGlassStyler.install(this);
 
         LinearLayout toolbar = row();
         toolbar.setPadding(dp(9), dp(4), dp(9), dp(4));
