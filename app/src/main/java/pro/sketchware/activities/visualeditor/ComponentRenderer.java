@@ -170,7 +170,7 @@ public final class ComponentRenderer {
         }
         if ("Icon".equals(type)) {
             ImageView icon = new ImageView(c);
-            icon.setImageResource(android.R.drawable.btn_star_big_on);
+            icon.setImageResource(resolveIconResource(c, value));
             icon.setColorFilter(t.colors.primary);
             icon.setContentDescription(value);
             icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
@@ -1037,6 +1037,37 @@ public final class ComponentRenderer {
             }
             return false;
         });
+    }
+
+    private static int resolveIconResource(Context context, String value) {
+        String normalized = value == null ? "" : value.trim().toLowerCase(java.util.Locale.ROOT);
+        switch (normalized) {
+            case "★":
+            case "star":
+                normalized = "star";
+                break;
+            case "+":
+            case "plus":
+                normalized = "add";
+                break;
+            case "play":
+                normalized = "circle_play";
+                break;
+            case "pause":
+                normalized = "circle_pause";
+                break;
+            case "previous":
+                normalized = "arrow_left";
+                break;
+            case "next":
+                normalized = "arrow_right";
+                break;
+        }
+        normalized = normalized.replaceAll("[^a-z0-9_]", "_");
+        int resource = context.getResources().getIdentifier(
+                "ic_mtrl_" + normalized, "drawable", context.getPackageName());
+        if (resource != 0) return resource;
+        return android.R.drawable.ic_menu_help;
     }
 
     public static View applyTreatment(Context c, View content, String treatment,

@@ -79,6 +79,19 @@ public class ComponentCatalogTest {
     }
 
     @Test
+    public void iconCatalogContainsCommonActionsAndIsDefensivelyCopied() {
+        String[] icons = ComponentCatalog.getIconNames();
+        for (String expected : new String[] {
+                "add", "home", "search", "settings", "star",
+                "calendar", "camera", "folder", "circle_play"
+        }) {
+            assertTrue("Missing icon: " + expected, contains(icons, expected));
+        }
+        icons[0] = "changed";
+        assertTrue(contains(ComponentCatalog.getIconNames(), "add"));
+    }
+
+    @Test
     public void imageComponentsAreAvailableAsVisibleAssetPreviews() {
         for (String source : new String[] {
                 "Material 2", "Material 3", "Apple HIG · iOS 18",

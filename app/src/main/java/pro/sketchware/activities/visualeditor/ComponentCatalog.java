@@ -49,6 +49,13 @@ public final class ComponentCatalog {
             "Row", "Column", "Container", "Spacer"
     };
 
+    private static final String[] ICON_NAMES = {
+            "add", "home", "search", "settings", "star", "delete",
+            "edit", "check", "close", "calendar", "camera", "folder",
+            "image", "notifications", "circle_play", "circle_pause",
+            "arrow_left", "arrow_right"
+    };
+
     public static final class Entry {
         public final String source;
         public final String type;
@@ -169,6 +176,10 @@ public final class ComponentCatalog {
             if (candidate.equals(source)) return true;
         }
         return false;
+    }
+
+    public static String[] getIconNames() {
+        return ICON_NAMES.clone();
     }
 
     public static String defaultText(String type) {

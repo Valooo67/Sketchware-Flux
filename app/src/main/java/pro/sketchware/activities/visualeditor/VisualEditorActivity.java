@@ -888,6 +888,22 @@ public class VisualEditorActivity extends AppCompatActivity {
                 }
             }
 
+            if ("Icon".equals(node.type)) {
+                panel.addView(label("Icon glyph", 12, uiOnSurfaceVariant), lp(-1, 24));
+                String[] iconOptions = ComponentCatalog.getIconNames();
+                TextView chooseIcon = inspectorAction(node.text + "  ▾");
+                panel.addView(chooseIcon, lp(-1, 42));
+                chooseIcon.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
+                        .setTitle("Choose icon")
+                        .setItems(iconOptions, (d, which) -> {
+                            node.text = iconOptions[which];
+                            value.setText(node.text);
+                            chooseIcon.setText(node.text + "  ▾");
+                            saveDocument();
+                            renderCanvas();
+                        }).show());
+            }
+
             if ("Switch".equals(node.type) || "Checkbox".equals(node.type)
                     || "Radio Button".equals(node.type)) {
                 initialState[0] = new android.widget.Switch(this);
@@ -1605,7 +1621,7 @@ public class VisualEditorActivity extends AppCompatActivity {
 
     private boolean supportsTypography(String type) {
         return !isContainerType(type) && !"Spacer".equals(type)
-                && !"Divider".equals(type) && !"Image".equals(type)
+                && !"Divider".equals(type) && !"Icon".equals(type) && !"Image".equals(type)
                 && !"Progress".equals(type) && !"Circular Progress".equals(type)
                 && !"Spinner".equals(type) && !"Skeleton".equals(type);
     }
