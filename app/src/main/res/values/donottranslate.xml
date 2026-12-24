@@ -25,4 +25,5 @@
     <string name="common_word_dialogfragment" translatable="false">DialogFragment</string>
     <string name="common_word_bottomsheetdialogfragment" translatable="false">BottomSheetDialogFragment</string>
     <string name="common_word_code_editor" translatable="false">Code Editor</string>
+    <string name="link_flux_releases_api" translatable="false">https://api.github.com/repos/Valooo67/Sketchware-Flux/releases?per_page=100</string>
 </resources>

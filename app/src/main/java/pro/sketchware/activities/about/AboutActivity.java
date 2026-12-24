@@ -1,38 +1,42 @@
 package pro.sketchware.activities.about;
 
-import android.app.Activity;
-import android.content.Intent;
 import android.content.SharedPreferences;
-import android.net.Uri;
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
-import androidx.viewpager2.widget.ViewPager2;
 
-import com.besome.sketch.lib.base.BaseAppCompatActivity;
 import com.google.android.material.tabs.TabLayoutMediator;
-import com.google.gson.Gson;
-import com.google.gson.JsonSyntaxException;
 
-import mod.hey.studios.util.Helper;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TimeZone;
+
 import pro.sketchware.R;
 import pro.sketchware.activities.about.fragments.BetaChangesFragment;
 import pro.sketchware.activities.about.fragments.ChangeLogFragment;
-import pro.sketchware.activities.about.fragments.TeamFragment;
 import pro.sketchware.activities.about.models.AboutAppViewModel;
 import pro.sketchware.activities.about.models.AboutResponseModel;
 import pro.sketchware.databinding.ActivityAboutAppBinding;
+import pro.sketchware.lib.base.BaseAppCompatActivity;
 import pro.sketchware.utility.Network;
 
-public class AboutActivity extends BaseAppCompatActivity {
+public class AboutActivity extends com.besome.sketch.lib.base.BaseAppCompatActivity {
+
+    private static final String RELEASES_CACHE = "flux_releases_json";
+    private static final String RELEASES_URL = "https://api.github.com/repos/Valooo67/Sketchware-Flux/releases?per_page=100";
 
     private final Network network = new Network();
-    public AboutAppViewModel aboutAppData;
     private ActivityAboutAppBinding binding;
+    private AboutAppViewModel aboutAppData;
     private SharedPreferences sharedPref;
 
     @Override
@@ -42,97 +46,104 @@ public class AboutActivity extends BaseAppCompatActivity {
 
         binding = ActivityAboutAppBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-
         binding.toolbar.setNavigationOnClickListener(v -> finish());
 
-        aboutAppData = new ViewModelProvider(this).get(AboutAppViewModel.class);
-        sharedPref = getSharedPreferences("AppData", Activity.MODE_PRIVATE);
+        aboutAppData = new androidx.lifecycle.ViewModelProvider(this)
+                .get(AboutAppViewModel.class);
+        sharedPref = getSharedPreferences("FluxUpdates", MODE_PRIVATE);
 
-        initViews();
-        initData();
+        binding.viewPager.setOffscreenPageLimit(2);
+        binding.viewPager.setAdapter(new AboutAdapter(this));
+        String[] tabTitles = {
+                getString(R.string.about_changelog_title),
+                getString(R.string.about_beta_changes_title)
+        };
+        new TabLayoutMediator(binding.tabLayout, binding.viewPager,
+                (tab, position) -> tab.setText(tabTitles[position])).attach();
+
+        String selected = getIntent().getStringExtra("select");
+        if ("betaChanges".equals(selected)) {
+            binding.viewPager.setCurrentItem(1, false);
+        } else {
+            binding.viewPager.setCurrentItem(0, false);
+        }
+        loadReleaseData();
     }
 
-    private void initViews() {
-        binding.toolbar.setNavigationOnClickListener(Helper.getBackPressedClickListener(this));
-        binding.discordButton.setOnClickListener(v -> {
-            String discordLink = aboutAppData.getDiscordInviteLink().getValue();
-            if (discordLink != null) {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(discordLink)));
+    private void loadReleaseData() {
+        String cached = sharedPref.getString(RELEASES_CACHE, null);
+        if (cached != null) {
+            ArrayList<AboutResponseModel.ChangeLogs> cachedReleases = parseReleases(cached);
+            if (cachedReleases != null) aboutAppData.setChangelog(cachedReleases);
+        }
+
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Accept", "application/vnd.github+json");
+        headers.put("User-Agent", "Sketchware-Flux-Android");
+        network.get(RELEASES_URL, headers, response -> {
+            ArrayList<AboutResponseModel.ChangeLogs> releases =
+                    response == null ? null : parseReleases(response);
+            if (releases != null) {
+                sharedPref.edit().putString(RELEASES_CACHE, response).apply();
+                aboutAppData.setChangelog(releases);
             }
         });
-        AboutAdapter adapter = new AboutAdapter(this);
-        binding.viewPager.setOffscreenPageLimit(3);
-        binding.viewPager.setAdapter(adapter);
+    }
 
-        String[] tabTitles = new String[]{
-                Helper.getResString(R.string.about_team_title),
-                Helper.getResString(R.string.about_changelog_title),
-                Helper.getResString(R.string.about_beta_changes_title)
-        };
+    private ArrayList<AboutResponseModel.ChangeLogs> parseReleases(String json) {
+        try {
+            JSONArray array = new JSONArray(json);
+            ArrayList<AboutResponseModel.ChangeLogs> releases = new ArrayList<>();
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject release = array.optJSONObject(i);
+                if (release == null || release.optBoolean("draft", false)) continue;
 
-        new TabLayoutMediator(binding.tabLayout, binding.viewPager, (tab, position) -> tab.setText(tabTitles[position])).attach();
-
-        binding.viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
-            @Override
-            public void onPageSelected(int position) {
-                if (position == 0) {
-                    binding.discordButton.extend();
-                } else {
-                    binding.discordButton.shrink();
-                }
+                String title = release.optString("name", "").trim();
+                String tag = release.optString("tag_name", "").trim();
+                if (title.isEmpty()) title = tag;
+                String description = release.optString("body", "");
+                long publishedAt = parseReleaseDate(release.optString("published_at", ""));
+                String normalizedTag = tag.toLowerCase(Locale.ROOT);
+                boolean beta = release.optBoolean("prerelease", false)
+                        || normalizedTag.contains("beta")
+                        || normalizedTag.contains("alpha")
+                        || normalizedTag.contains("rc");
+                releases.add(new AboutResponseModel.ChangeLogs(
+                        title, description, publishedAt, beta, !title.isEmpty()));
             }
-        });
-
-        String toSelect = getIntent().getStringExtra("select");
-        if (toSelect != null) {
-            if ("changelog".equals(toSelect)) {
-                binding.viewPager.setCurrentItem(1);
-            } else if ("betaChanges".equals(toSelect)) {
-                binding.viewPager.setCurrentItem(2);
-            }
+            return releases;
+        } catch (Exception ignored) {
+            return null;
         }
     }
 
-    private void initData() {
-        network.get(Helper.getResString(R.string.link_about_team), response -> {
-            if (response != null) {
-                sharedPref.edit().putString("aboutData", response).apply();
-            } else {
-                response = sharedPref.getString("aboutData", null);
-            }
-            if (response == null) return;
-
-            Gson gson = new Gson();
-            try {
-                AboutResponseModel aboutResponseModel = gson.fromJson(response, AboutResponseModel.class);
-                aboutAppData.setDiscordInviteLink(aboutResponseModel.getDiscordInviteLink());
-                aboutAppData.setTeamMembers(aboutResponseModel.getTeam());
-                aboutAppData.setChangelog(aboutResponseModel.getChangelog());
-            } catch (JsonSyntaxException ignored) {
-            }
-        });
+    private long parseReleaseDate(String value) {
+        if (value == null || value.isEmpty()) return 0L;
+        try {
+            SimpleDateFormat parser =
+                    new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
+            parser.setTimeZone(TimeZone.getTimeZone("UTC"));
+            Date date = parser.parse(value);
+            return date == null ? 0L : date.getTime();
+        } catch (Exception ignored) {
+            return 0L;
+        }
     }
 
-    // ----------------- classes ----------------- //
-
     public static class AboutAdapter extends FragmentStateAdapter {
-        public AboutAdapter(AppCompatActivity activity) {
+        public AboutAdapter(@NonNull androidx.fragment.app.FragmentActivity activity) {
             super(activity);
         }
 
         @NonNull
         @Override
         public Fragment createFragment(int position) {
-            return switch (position) {
-                case 1 -> new ChangeLogFragment();
-                case 2 -> new BetaChangesFragment();
-                default -> new TeamFragment();
-            };
+            return position == 0 ? new ChangeLogFragment() : new BetaChangesFragment();
         }
 
         @Override
         public int getItemCount() {
-            return 3;
+            return 2;
         }
     }
 }

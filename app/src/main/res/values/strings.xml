@@ -679,14 +679,12 @@ ACTION_VIEW
     <string name="assets_manager_rename">Rename</string>
 
     <!--  about the team screen  -->
-    <string name="about_title">About Sketchware Flux</string>
-    <string name="about_team_title">The team</string>
-    <string name="about_changelog_title">Changelog</string>
+    <string name="about_title">Flux updates</string>
+        <string name="about_changelog_title">Changelog</string>
     <string name="about_beta_changes_title">Beta Changes</string>
     <string name="about_loading_title">Getting data…</string>
     <string name="about_loading_subtitle">Don\'t worry, it won\'t take more than a second.</string>
-    <string name="about_joindiscord">Join our Discord server</string>
-
+    
     <!--  links  -->
     <string name="github_api_error_message">Something went wrong. Please wait and try again.</string>
     <string name="github_api_date_unavailable">Date unavailable</string>
@@ -955,4 +953,5 @@ ACTION_VIEW
     <string name="property_enabled">Enabled</string>
     <string name="property_image">Image</string>
     <string name="property_custom_view_listview">Custom view</string>
+    <string name="flux_releases_empty">No releases are available yet. Check your connection or open Flux on GitHub.</string>
 </resources>

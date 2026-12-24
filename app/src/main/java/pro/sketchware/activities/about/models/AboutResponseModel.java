@@ -69,6 +69,18 @@ public class AboutResponseModel {
         private boolean isBeta;
         private boolean isTitled;
 
+        public ChangeLogs() {
+        }
+
+        public ChangeLogs(String title, String description, long releaseDate,
+                boolean isBeta, boolean isTitled) {
+            this.title = title;
+            this.description = description;
+            this.releaseDate = releaseDate;
+            this.isBeta = isBeta;
+            this.isTitled = isTitled;
+        }
+
         public String getTitle() {
             return title;
         }

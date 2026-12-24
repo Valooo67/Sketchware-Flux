@@ -15,34 +15,36 @@ import pro.sketchware.databinding.FragmentAboutAppBinding;
 
 public class ChangeLogFragment extends Fragment {
     private FragmentAboutAppBinding binding;
-    private AboutAppViewModel aboutAppData;
 
     @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
+            Bundle savedInstanceState) {
         binding = FragmentAboutAppBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
 
     @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
+    public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        AboutAppViewModel data = new ViewModelProvider(requireActivity())
+                .get(AboutAppViewModel.class);
+        data.getChangelog().observe(getViewLifecycleOwner(), releases -> {
+            if (binding == null) return;
+            binding.progress.setVisibility(View.GONE);
+            boolean empty = releases == null || releases.isEmpty();
+            binding.empty.setVisibility(empty ? View.VISIBLE : View.GONE);
+            binding.list.setVisibility(empty ? View.GONE : View.VISIBLE);
+            if (!empty) binding.list.setAdapter(new ChangeLogAdapter(releases));
+            else binding.list.setAdapter(null);
+        });
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-
-        aboutAppData = new ViewModelProvider(requireActivity()).get(AboutAppViewModel.class);
-
-        initViews();
-    }
-
-    private void initViews() {
-        aboutAppData.getChangelog().observe(getViewLifecycleOwner(), changeLogsArrayList -> {
-            if (changeLogsArrayList != null && !changeLogsArrayList.isEmpty()) {
-                binding.list.setAdapter(new ChangeLogAdapter(changeLogsArrayList));
-            }
-        });
+    public void onDestroyView() {
+        if (binding != null) {
+            binding.list.setAdapter(null);
+            binding = null;
+        }
+        super.onDestroyView();
     }
 }
