@@ -9,6 +9,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.CompoundButton;
+import android.widget.ImageButton;
+import android.widget.TextView;
 import android.widget.EditText;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
@@ -158,7 +160,9 @@ public final class FrostedGlassStyler {
                 || view instanceof SwitchCompat
                 || view instanceof CompoundButton
                 || view instanceof Slider
-                || view instanceof EditText;
+                || view instanceof EditText
+                || view instanceof ImageButton
+                || (view instanceof TextView && view.isClickable());
     }
 
     /**
@@ -188,6 +192,7 @@ public final class FrostedGlassStyler {
                 : control instanceof Chip ? ((Chip) control).getChipCornerRadius()
                 : control instanceof SwitchCompat || control instanceof CompoundButton
                     ? dp(activity, 24) : dp(activity, 14);
+        if (radius <= 0f) radius = dp(activity, 12);
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(dark ? 0x55313b49 : 0x55f4f8ff);
         surface.setCornerRadius(radius);
@@ -231,6 +236,10 @@ public final class FrostedGlassStyler {
             EditText input = (EditText) view;
             input.setBackgroundTintList(strokeList);
             input.setHintTextColor(dark ? 0xffaebed0 : 0xff647d9a);
+        } else if (view instanceof TextView && view.isClickable()) {
+            ((TextView) view).setBackgroundTintList(fillList);
+        } else if (view instanceof ImageButton) {
+            view.setBackgroundTintList(fillList);
         } else if (view instanceof Chip) {
             Chip chip = (Chip) view;
             chip.setChipBackgroundColor(fillList);
