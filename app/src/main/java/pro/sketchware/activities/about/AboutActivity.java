@@ -26,14 +26,11 @@ import pro.sketchware.activities.about.fragments.ChangeLogFragment;
 import pro.sketchware.activities.about.models.AboutAppViewModel;
 import pro.sketchware.activities.about.models.AboutResponseModel;
 import pro.sketchware.databinding.ActivityAboutAppBinding;
-import pro.sketchware.lib.base.BaseAppCompatActivity;
 import pro.sketchware.utility.Network;
 
 public class AboutActivity extends com.besome.sketch.lib.base.BaseAppCompatActivity {
 
     private static final String RELEASES_CACHE = "flux_releases_json";
-    private static final String RELEASES_URL = "https://api.github.com/repos/Valooo67/Sketchware-Flux/releases?per_page=100";
-
     private final Network network = new Network();
     private ActivityAboutAppBinding binding;
     private AboutAppViewModel aboutAppData;
@@ -80,7 +77,7 @@ public class AboutActivity extends com.besome.sketch.lib.base.BaseAppCompatActiv
         Map<String, String> headers = new HashMap<>();
         headers.put("Accept", "application/vnd.github+json");
         headers.put("User-Agent", "Sketchware-Flux-Android");
-        network.get(RELEASES_URL, headers, response -> {
+        network.get(getString(R.string.link_flux_releases_api), headers, response -> {
             ArrayList<AboutResponseModel.ChangeLogs> releases =
                     response == null ? null : parseReleases(response);
             if (releases != null) {
