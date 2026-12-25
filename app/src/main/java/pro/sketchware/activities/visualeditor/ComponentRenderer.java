@@ -86,11 +86,11 @@ public final class ComponentRenderer {
             boolean checked, int progressValue, String imageUri) {
         boolean darkMode = (context.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        DesignTokens tokens = DesignTokens.forSource(source, darkMode);
+        DesignTokens tokens = DesignTokens.forSource(context, source, darkMode);
         View component = createBase(context, tokens, type, value, variant, checked,
                 Math.max(0, Math.min(100, progressValue)), imageUri);
         if (treatment != null && !"None".equals(treatment)) {
-            DesignTokens treatmentTokens = DesignTokens.forSource(treatment, darkMode);
+            DesignTokens treatmentTokens = DesignTokens.forSource(context, treatment, darkMode);
             component = applyTreatment(context, component, treatment, blurTarget, treatmentTokens);
         }
         return component;
