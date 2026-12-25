@@ -1422,6 +1422,8 @@ public final class ComponentRenderer {
             card.setStrokeWidth(dp(c, strokeWidth));
             card.setCardElevation(dp(c, elevation));
             card.setUseCompatPadding(elevation > 0);
+            card.setContentPadding(dp(c, padding), dp(c, padding),
+                    dp(c, padding), dp(c, padding));
             LinearLayout content = createCardContent(c, t, value, padding);
             card.addView(content);
             return card;
@@ -1661,26 +1663,38 @@ public final class ComponentRenderer {
         boolean apple = "Apple HIG · iOS 18".equals(t.source);
         boolean fluent = "Microsoft Fluent 2".equals(t.source);
         boolean carbon = "IBM Carbon".equals(t.source);
-        boolean material2 = "Material 2".equals(t.source);
-        int size = apple ? 22 : carbon ? 16 : material2 ? 18 : fluent ? 18 : 18;
-        int radius = apple ? 5 : carbon ? 0 : material2 ? 2 : fluent ? 4 : 3;
+        boolean ant = "Ant Design".equals(t.source);
+        boolean m2 = "Material 2".equals(t.source);
+
+        int size = carbon || ant ? 16 : apple ? 20 : 18;
+        int radius = carbon ? 0 : apple ? 4 : m2 ? 2 : 2;
+        int borderWidth = m2 ? 2 : 1;
+        int offFill = carbon ? Color.TRANSPARENT
+                : apple ? (t.darkMode ? 0xff2c2c2e : Color.WHITE)
+                : t.darkMode ? t.colors.surfaceVariant : Color.WHITE;
+        int offStroke = ant ? (t.darkMode ? 0xff595959 : 0xffd9d9d9)
+                : fluent ? (t.darkMode ? 0xff8a8a8a : 0xff616161)
+                : carbon ? t.colors.onSurfaceVariant
+                : m2 ? 0xff757575 : t.colors.outline;
+        int selectedFill = t.colors.primary;
 
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setMinimumHeight(dp(c, t.minimumTouchTarget));
+
         FrameLayout box = new FrameLayout(c);
-        box.setBackground(rounded(c, initiallyChecked ? t.colors.primary : t.colors.surface,
-                radius, initiallyChecked ? t.colors.primary : t.colors.outline,
-                dp(c, material2 ? 1 : 1)));
+        box.setBackground(rounded(c, initiallyChecked ? selectedFill : offFill,
+                radius, initiallyChecked ? selectedFill : offStroke, borderWidth));
         ImageView check = materialIcon(c, t, "check", size - 4);
         check.setColorFilter(Color.WHITE);
         check.setVisibility(initiallyChecked ? View.VISIBLE : View.GONE);
         box.addView(check, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         row.addView(box, new LinearLayout.LayoutParams(dp(c, size), dp(c, size)));
-        TextView caption = text(c, t, labelText, t.bodyTextSize, t.colors.onSurface);
+
+        TextView caption = text(c, t, labelText, apple ? 17 : 14, t.colors.onSurface);
         LinearLayout.LayoutParams captionParams = new LinearLayout.LayoutParams(0, -2, 1);
-        captionParams.leftMargin = dp(c, t.spacingScale.get(2));
+        captionParams.leftMargin = dp(c, carbon ? 8 : 10);
         row.addView(caption, captionParams);
         row.setTag(initiallyChecked);
         row.setContentDescription(labelText);
@@ -1689,8 +1703,8 @@ public final class ComponentRenderer {
         row.setOnClickListener(v -> {
             boolean next = !Boolean.TRUE.equals(row.getTag());
             row.setTag(next);
-            box.setBackground(rounded(c, next ? t.colors.primary : t.colors.surface,
-                    radius, next ? t.colors.primary : t.colors.outline, 1));
+            box.setBackground(rounded(c, next ? selectedFill : offFill, radius,
+                    next ? selectedFill : offStroke, borderWidth));
             check.setVisibility(next ? View.VISIBLE : View.GONE);
         });
         return row;
@@ -1699,10 +1713,16 @@ public final class ComponentRenderer {
     private static View createRadio(Context c, DesignTokens t, String labelText,
             boolean initiallyChecked) {
         boolean apple = "Apple HIG · iOS 18".equals(t.source);
-        boolean carbon = "IBM Carbon".equals(t.source);
         boolean fluent = "Microsoft Fluent 2".equals(t.source);
-        int size = apple ? 22 : carbon ? 16 : fluent ? 18 : 20;
-        int dotSize = apple ? 10 : 8;
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean ant = "Ant Design".equals(t.source);
+        boolean m2 = "Material 2".equals(t.source);
+        int size = carbon || ant || fluent ? 16 : apple ? 20 : 20;
+        int dotSize = apple || m2 ? 10 : 8;
+        int borderWidth = fluent || ant ? 1 : 2;
+        int unselectedBorder = ant ? (t.darkMode ? 0xff595959 : 0xffd9d9d9)
+                : fluent ? (t.darkMode ? 0xff8a8a8a : 0xff616161)
+                : t.colors.outline;
 
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1712,7 +1732,8 @@ public final class ComponentRenderer {
         GradientDrawable ringShape = new GradientDrawable();
         ringShape.setShape(GradientDrawable.OVAL);
         ringShape.setColor(Color.TRANSPARENT);
-        ringShape.setStroke(dp(c, 2), initiallyChecked ? t.colors.primary : t.colors.outline);
+        ringShape.setStroke(dp(c, borderWidth),
+                initiallyChecked ? t.colors.primary : unselectedBorder);
         ring.setBackground(ringShape);
         View dot = new View(c);
         GradientDrawable dotShape = new GradientDrawable();
@@ -1720,11 +1741,12 @@ public final class ComponentRenderer {
         dotShape.setColor(t.colors.primary);
         dot.setBackground(dotShape);
         dot.setVisibility(initiallyChecked ? View.VISIBLE : View.GONE);
-        ring.addView(dot, new FrameLayout.LayoutParams(dp(c, dotSize), dp(c, dotSize), Gravity.CENTER));
+        ring.addView(dot, new FrameLayout.LayoutParams(dp(c, dotSize),
+                dp(c, dotSize), Gravity.CENTER));
         row.addView(ring, new LinearLayout.LayoutParams(dp(c, size), dp(c, size)));
-        TextView caption = text(c, t, labelText, t.bodyTextSize, t.colors.onSurface);
+        TextView caption = text(c, t, labelText, apple ? 17 : 14, t.colors.onSurface);
         LinearLayout.LayoutParams captionParams = new LinearLayout.LayoutParams(0, -2, 1);
-        captionParams.leftMargin = dp(c, t.spacingScale.get(2));
+        captionParams.leftMargin = dp(c, carbon ? 8 : 10);
         row.addView(caption, captionParams);
         row.setTag(initiallyChecked);
         row.setContentDescription(labelText);
@@ -1733,7 +1755,7 @@ public final class ComponentRenderer {
         row.setOnClickListener(v -> {
             boolean next = !Boolean.TRUE.equals(row.getTag());
             row.setTag(next);
-            ringShape.setStroke(dp(c, 2), next ? t.colors.primary : t.colors.outline);
+            ringShape.setStroke(dp(c, borderWidth), next ? t.colors.primary : unselectedBorder);
             dot.setVisibility(next ? View.VISIBLE : View.GONE);
         });
         return row;
@@ -1882,7 +1904,14 @@ public final class ComponentRenderer {
             if (m2) label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             if (carbon || fluent) label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             if (ant) label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            segment.addView(label, new LinearLayout.LayoutParams(-1, -1));
+            LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                    -1, segmented ? -1 : 0, segmented ? 0f : 1f);
+            segment.addView(label, labelParams);
+            View indicator = new View(c);
+            if (!segmented) {
+                indicator.setBackgroundColor(i == 0 ? t.colors.primary : Color.TRANSPARENT);
+                segment.addView(indicator, lpLocal(c, -1, m2 ? 2 : 3));
+            }
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(c, height), 1);
             if (carbon) params.rightMargin = dp(c, 1);
             tabs.addView(segment, params);
@@ -1923,14 +1952,9 @@ public final class ComponentRenderer {
                         child.setBackgroundColor(active ? Color.WHITE : 0xffe0e0e0);
                     } else if (!segmented || "Underline".equals(variant) || "Line".equals(variant)) {
                         child.setBackground(null);
-                        if (active) {
-                            View indicator = new View(c);
-                            indicator.setBackgroundColor(t.colors.primary);
-                            LinearLayout.LayoutParams indicatorParams =
-                                    new LinearLayout.LayoutParams(-1, dp(c, m2 ? 2 : 3));
-                            child.addView(indicator, indicatorParams);
-                        } else if (child.getChildCount() > 1) {
-                            child.removeViewAt(1);
+                        if (child.getChildCount() > 1) {
+                            child.getChildAt(1).setBackgroundColor(active
+                                    ? t.colors.primary : Color.TRANSPARENT);
                         }
                     }
                 }
