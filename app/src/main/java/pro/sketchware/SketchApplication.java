@@ -13,6 +13,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 
 import com.besome.sketch.tools.CollectErrorActivity;
+import com.google.android.material.color.DynamicColors;
 
 import pro.sketchware.utility.AnalyticsHelper;
 import pro.sketchware.utility.FileUtil;
@@ -87,6 +88,8 @@ public class SketchApplication extends Application {
             }
         });
         super.onCreate();
+        // Apply Android 12+ Monet wallpaper colors to Material components and themes.
+        DynamicColors.applyToActivitiesIfAvailable(this);
 
         // Apply the shared Frosted Glass surface pass to every activity,
         // including legacy screens that do not extend BaseAppCompatActivity.
