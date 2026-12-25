@@ -368,7 +368,20 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
                         if (!notAssociatedWithProject) {
                             var fileContent = FileUtil.readFile(localLibFile);
                             var enabledLibs = gson.fromJson(fileContent, Helper.TYPE_MAP_LIST);
-                            enabledLibs.addAll(dependencies.stream()
+
+                            // The resolver reports transitive artifacts separately. Ensure
+                            // the requested root AAR/JAR is also enabled for the project.
+                            ArrayList<String> resolvedLibraries = new ArrayList<>(dependencies);
+                            String[] coordinateParts = dependencyName.split(":");
+                            if (coordinateParts.length == 3) {
+                                String rootLibraryName = coordinateParts[1] + "-v"
+                                        + coordinateParts[2] + "-api" + minSdk;
+                                if (!resolvedLibraries.contains(rootLibraryName)) {
+                                    resolvedLibraries.add(rootLibraryName);
+                                }
+                            }
+
+                            enabledLibs.addAll(resolvedLibraries.stream()
                                     .map(name -> createLibraryMap(name, dependencyName))
                                     .toList());
                             FileUtil.writeFile(localLibFile, gson.toJson(enabledLibs));
