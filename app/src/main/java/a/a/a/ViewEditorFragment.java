@@ -32,7 +32,7 @@ import java.util.Comparator;
 
 import mod.hey.studios.util.Helper;
 import pro.sketchware.R;
-import pro.sketchware.activities.visualeditor.FluxComponentPicker;
+import pro.sketchware.activities.visualeditor.FluxPalette;
 import pro.sketchware.utility.SketchwareUtil;
 import pro.sketchware.widgets.WidgetsCreatorManager;
 
@@ -74,18 +74,6 @@ public class ViewEditorFragment extends qA {
     private void initialize(ViewGroup viewGroup) {
         setHasOptionsMenu(true);
         viewEditor = viewGroup.findViewById(R.id.view_editor);
-        viewEditor.setFluxPaletteActionsListener(positionTag -> {
-            if (projectFileBean != null) {
-                FluxComponentPicker.showPaletteItemActions(requireActivity(), sc_id,
-                        projectFileBean.getXmlName(), positionTag, this::e);
-            }
-        });
-        viewEditor.setFluxPaletteActionsListener(positionTag -> {
-            if (projectFileBean != null) {
-                FluxComponentPicker.showPaletteItemActions(requireActivity(), sc_id,
-                        projectFileBean.getXmlName(), positionTag, this::e);
-            }
-        });
         viewEditor.setScreenType(getResources().getConfiguration().orientation);
         widgetsCreatorManager = new WidgetsCreatorManager(this);
         viewEditor.widgetsCreatorManager = widgetsCreatorManager;
@@ -369,8 +357,7 @@ public class ViewEditorFragment extends qA {
         viewEditor.addWidget(PaletteWidget.b.k, "", "CalendarView", "CalendarView");
         widgetsCreatorManager.addWidgetsByTitle("Date & Time");
         widgetsCreatorManager.addExtraClasses();
-        FluxComponentPicker.populatePalette(viewEditor, requireContext(),
-                sc_id, projectFileBean.getXmlName());
+        FluxPalette.populatePalette(viewEditor, requireContext());
     }
 
     private void startAnimation() {
@@ -568,13 +555,6 @@ public class ViewEditorFragment extends qA {
             onRedo();
         } else if (itemId == R.id.menu_view_undo) {
             onUndo();
-        } else if (itemId == R.id.menu_view_visual_editor) {
-            if (projectFileBean != null) {
-                FluxComponentPicker.show(requireActivity(), sc_id,
-                        projectFileBean.getXmlName(), this::e);
-            }
-        } else if (itemId == R.id.menu_view_hierarchy) {
-            ((DesignActivity) requireActivity()).toHierarchyEditor();
         }
         return true;
     }
