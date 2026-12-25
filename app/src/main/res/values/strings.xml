@@ -964,4 +964,6 @@ ACTION_VIEW
     <string name="flux_components_hint">Choose a component. It will be added to the palette; drag it onto the canvas and edit it in Properties.</string>
     <string name="flux_components_search">Search components</string>
     <string name="flux_components_empty">No matching components</string>
+    <string name="flux_component_remove">Remove</string>
+    <string name="flux_component_remove_hint">Remove this component from this project’s palette? Components already placed on the canvas will remain.</string>
 </resources>
