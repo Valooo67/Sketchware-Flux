@@ -329,6 +329,7 @@ public class ManageLibraryActivity extends BaseAppCompatActivity implements View
 
                     case ProjectLibraryBean.PROJECT_LIB_TYPE_DESIGN_SYSTEMS:
                         launchActivity(DesignSystemsLibraryActivity.class);
+                        break;
                 }
             }
         }
