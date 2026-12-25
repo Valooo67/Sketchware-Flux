@@ -1351,21 +1351,28 @@ public final class ComponentRenderer {
             input.setFocusable(false);
             input.setClickable(false);
         } else {
+            final boolean underlineField = underline;
+            final boolean carbonField = carbon;
+            final boolean appleField = apple;
+            final boolean antField = ant;
+            final int fieldFill = fill;
+            final int fieldRadius = radius;
+            final int fieldBorder = border;
             input.setOnFocusChangeListener((view, focused) -> {
                 int focusColor = t.colors.primary;
-                if (carbon || underline) {
-                    field.setBackground(new BottomBorderDrawable(fill,
-                            focused ? focusColor : border, dp(c, focused ? 2 : 1)));
-                } else if (apple) {
-                    field.setBackground(rounded(c, fill, radius,
+                if (carbonField || underlineField) {
+                    field.setBackground(new BottomBorderDrawable(fieldFill,
+                            focused ? focusColor : fieldBorder, dp(c, focused ? 2 : 1)));
+                } else if (appleField) {
+                    field.setBackground(rounded(c, fieldFill, fieldRadius,
                             focused ? focusColor : 0, focused ? 1 : 0));
-                } else if (ant) {
-                    field.setBackground(rounded(c, fill, radius,
-                            focused ? focusColor : border, focused ? 2 : 1));
+                } else if (antField) {
+                    field.setBackground(rounded(c, fieldFill, fieldRadius,
+                            focused ? focusColor : fieldBorder, focused ? 2 : 1));
                     field.setElevation(dp(c, focused ? 1 : 0));
                 } else {
-                    field.setBackground(rounded(c, fill, radius,
-                            focused ? focusColor : border, focused ? 2 : 1));
+                    field.setBackground(rounded(c, fieldFill, fieldRadius,
+                            focused ? focusColor : fieldBorder, focused ? 2 : 1));
                 }
             });
         }
