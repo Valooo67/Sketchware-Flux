@@ -347,38 +347,32 @@ public final class ComponentRenderer {
             return tooltip;
         }
         if ("Dialog".equals(type)) {
-            LinearLayout dialogPreview = new LinearLayout(c);
-            dialogPreview.setOrientation(LinearLayout.VERTICAL);
-            dialogPreview.setPadding(dp(c, 18), dp(c, 16), dp(c, 18), dp(c, 14));
-            dialogPreview.setBackground(rounded(c, t.colors.surface, t.shapeScale.large,
-                    t.colors.outline, t.shapeScale.stroke));
-            TextView title = text(c, t, value, t.titleTextSize, t.colors.onSurface);
-            title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            dialogPreview.addView(title);
-            dialogPreview.addView(text(c, t, "Dialog supporting text", 13, t.colors.onSurfaceVariant));
-            TextView actions = text(c, t, "CANCEL                         CONFIRM", 12, t.colors.primary);
-            actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-            dialogPreview.addView(actions, lpLocal(c, -1, 44));
-            actions.setOnClickListener(v -> new MaterialAlertDialogBuilder(c)
-                    .setTitle(value)
-                    .setMessage("Dialog supporting text")
-                    .setNegativeButton("Cancel", (d, w) -> d.dismiss())
-                    .setPositiveButton("Confirm", (d, w) -> d.dismiss())
-                    .show());
-            return dialogPreview;
+            return createSourceDialogPreview(c, t, value);
         }
         if ("Bottom Sheet".equals(type)) {
             LinearLayout sheet = new LinearLayout(c);
             sheet.setOrientation(LinearLayout.VERTICAL);
             sheet.setPadding(dp(c, 16), dp(c, 10), dp(c, 16), dp(c, 18));
-            sheet.setBackground(rounded(c, t.colors.surface, t.shapeScale.large,
-                    t.colors.outline, t.shapeScale.stroke));
+            int sheetRadius = "Material 3".equals(t.source) ? 28
+                    : "Material 2".equals(t.source) ? 16
+                    : "Apple HIG · iOS 18".equals(t.source) ? 16
+                    : "IBM Carbon".equals(t.source) ? 0
+                    : "Microsoft Fluent 2".equals(t.source) || "Ant Design".equals(t.source) ? 8
+                    : t.shapeScale.large;
+            int sheetStroke = "Apple HIG · iOS 18".equals(t.source)
+                    || "IBM Carbon".equals(t.source) ? 0 : t.colors.outline;
+            sheet.setBackground(rounded(c, t.colors.surface, sheetRadius,
+                    sheetStroke, sheetStroke == 0 ? 0 : t.shapeScale.stroke));
             View handle = new View(c);
-            handle.setBackground(rounded(c, t.colors.outline, 4, 0, 0));
+            handle.setBackground(rounded(c,
+                    "Apple HIG · iOS 18".equals(t.source) ? 0xff8e8e93 : t.colors.outline,
+                    4, 0, 0));
             LinearLayout.LayoutParams hp = lpLocal(c, 36, 4);
             hp.gravity = Gravity.CENTER;
             hp.bottomMargin = dp(c, 14);
-            sheet.addView(handle, hp);
+            if ("Material 3".equals(t.source) || "Apple HIG · iOS 18".equals(t.source)) {
+                sheet.addView(handle, hp);
+            }
             TextView title = text(c, t, value, t.titleTextSize, t.colors.onSurface);
             title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
             sheet.addView(title);
@@ -388,8 +382,8 @@ public final class ComponentRenderer {
                 LinearLayout content = new LinearLayout(c);
                 content.setOrientation(LinearLayout.VERTICAL);
                 content.setPadding(dp(c, 20), dp(c, 18), dp(c, 20), dp(c, 24));
-                content.setBackground(rounded(c, t.colors.surface, t.shapeScale.large,
-                        t.colors.outline, t.shapeScale.stroke));
+                content.setBackground(rounded(c, t.colors.surface, sheetRadius,
+                        sheetStroke, sheetStroke == 0 ? 0 : t.shapeScale.stroke));
                 TextView sheetTitle = text(c, t, value, t.titleTextSize, t.colors.onSurface);
                 content.addView(sheetTitle, lpLocal(c, -1, 40));
                 content.addView(text(c, t, "Sheet content and actions", 14,
@@ -534,6 +528,116 @@ public final class ComponentRenderer {
         TextView fallback = text(c, t, value, t.bodyTextSize, t.colors.onSurface);
         fallback.setPadding(dp(c, 8), dp(c, 8), dp(c, 8), dp(c, 8));
         return fallback;
+    }
+
+    private static View createSourceDialogPreview(Context c, DesignTokens t, String value) {
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        boolean ant = "Ant Design".equals(t.source);
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        boolean m3 = "Material 3".equals(t.source);
+        boolean m2 = "Material 2".equals(t.source);
+        int radius = carbon ? 0 : apple ? 14 : fluent ? 8 : ant ? 8 : m3 ? 28 : 2;
+        int padding = carbon ? 16 : apple ? 20 : 20;
+        int fill = carbon ? 0xfff4f4f4 : ant ? Color.WHITE : t.colors.surface;
+        int stroke = ant ? 0xfff0f0f0 : carbon ? 0 : t.colors.outline;
+
+        LinearLayout preview = new LinearLayout(c);
+        preview.setOrientation(LinearLayout.VERTICAL);
+        preview.setPadding(dp(c, padding), dp(c, 16), dp(c, padding), dp(c, 12));
+        preview.setBackground(rounded(c, fill, radius, stroke, stroke == 0 ? 0 : 1));
+        preview.setElevation(dp(c, m2 ? 8 : m3 ? 6 : apple ? 4 : fluent || ant ? 8 : 0));
+        TextView title = text(c, t, value, apple ? 17 : carbon ? 20 : m3 ? 24 : 16,
+                t.colors.onSurface);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        preview.addView(title);
+        TextView body = text(c, t, "Dialog supporting text", 14, t.colors.onSurfaceVariant);
+        LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(-1, -2);
+        bodyParams.topMargin = dp(c, 8);
+        preview.addView(body, bodyParams);
+        LinearLayout actions = new LinearLayout(c);
+        actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, -2);
+        actionParams.topMargin = dp(c, 16);
+        TextView cancel = text(c, m2 ? "CANCEL" : "Cancel", 14, t.colors.primary);
+        cancel.setGravity(Gravity.CENTER);
+        cancel.setPadding(dp(c, 10), 0, dp(c, 10), 0);
+        actions.addView(cancel, lpLocal(c, -2, 40));
+        TextView confirm = text(c, m2 ? "CONFIRM" : "Confirm", 14,
+                (carbon || fluent || ant) ? Color.WHITE : t.colors.primary);
+        confirm.setGravity(Gravity.CENTER);
+        confirm.setPadding(dp(c, 12), 0, dp(c, 12), 0);
+        if (carbon) confirm.setBackgroundColor(0xff0f62fe);
+        else if (fluent) confirm.setBackground(rounded(c, 0xff0f6cbd, 4, 0, 0));
+        else if (ant) confirm.setBackground(rounded(c, 0xff1677ff, 6, 0, 0));
+        else confirm.setBackgroundColor(Color.TRANSPARENT);
+        actions.addView(confirm, lpLocal(c, -2, 40));
+        preview.addView(actions, actionParams);
+        preview.setClickable(true);
+        preview.setFocusable(true);
+        preview.setOnClickListener(v -> showSourceDialog(c, t, value));
+        return preview;
+    }
+
+    private static void showSourceDialog(Context c, DesignTokens t, String titleText) {
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        boolean ant = "Ant Design".equals(t.source);
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        boolean m3 = "Material 3".equals(t.source);
+        boolean m2 = "Material 2".equals(t.source);
+        int radius = carbon ? 0 : apple ? 14 : fluent ? 8 : ant ? 8 : m3 ? 28 : 2;
+        int padding = carbon ? 16 : apple ? 20 : 24;
+        int fill = carbon ? 0xfff4f4f4 : ant ? Color.WHITE : t.colors.surface;
+
+        android.app.Dialog dialog = new android.app.Dialog(c);
+        LinearLayout panel = new LinearLayout(c);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(c, padding), dp(c, 18), dp(c, padding), dp(c, 12));
+        panel.setBackground(rounded(c, fill, radius,
+                ant ? 0xfff0f0f0 : t.colors.outline, carbon ? 0 : 1));
+        panel.setElevation(dp(c, m2 ? 16 : m3 ? 12 : apple ? 4 : 12));
+
+        TextView heading = text(c, t, titleText, apple ? 17 : carbon ? 20 : m3 ? 24 : 16,
+                t.colors.onSurface);
+        heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        panel.addView(heading);
+        TextView message = text(c, t, "Dialog supporting text", 14, t.colors.onSurfaceVariant);
+        LinearLayout.LayoutParams messageParams = new LinearLayout.LayoutParams(-1, -2);
+        messageParams.topMargin = dp(c, 8);
+        panel.addView(message, messageParams);
+
+        LinearLayout actions = new LinearLayout(c);
+        actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(-1, -2);
+        actionsParams.topMargin = dp(c, 18);
+        TextView cancel = text(c, m2 ? "CANCEL" : "Cancel", 14, t.colors.primary);
+        cancel.setGravity(Gravity.CENTER);
+        cancel.setPadding(dp(c, 12), 0, dp(c, 12), 0);
+        actions.addView(cancel, lpLocal(c, -2, 40));
+        cancel.setOnClickListener(v -> dialog.dismiss());
+
+        TextView confirm = text(c, m2 ? "CONFIRM" : "Confirm", 14,
+                (carbon || fluent || ant) ? Color.WHITE : t.colors.primary);
+        confirm.setGravity(Gravity.CENTER);
+        confirm.setPadding(dp(c, 14), 0, dp(c, 14), 0);
+        if (carbon) confirm.setBackgroundColor(0xff0f62fe);
+        else if (fluent) confirm.setBackground(rounded(c, 0xff0f6cbd, 4, 0, 0));
+        else if (ant) confirm.setBackground(rounded(c, 0xff1677ff, 6, 0, 0));
+        actions.addView(confirm, lpLocal(c, -2, 40));
+        confirm.setOnClickListener(v -> dialog.dismiss());
+        panel.addView(actions, actionsParams);
+
+        dialog.setContentView(panel);
+        dialog.setCanceledOnTouchOutside(true);
+        dialog.show();
+        android.view.Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            window.setLayout(dp(c, 320), android.view.WindowManager.LayoutParams.WRAP_CONTENT);
+        }
     }
 
     private static View createSourceMenu(Context c, DesignTokens t) {
