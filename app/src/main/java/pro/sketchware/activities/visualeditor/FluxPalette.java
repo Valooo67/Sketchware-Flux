@@ -13,7 +13,10 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.SeekBar;
+import android.widget.Switch;
+import android.widget.CompoundButton;
 import android.widget.TextView;
+import com.google.android.material.tabs.TabLayout;
 import androidx.cardview.widget.CardView;
 
 import com.besome.sketch.beans.ViewBean;
@@ -228,6 +231,35 @@ public final class FluxPalette {
             button.setMinHeight((liquid ? 48 : 44) * density);
             button.setElevation((liquid ? 5 : 1) * density);
             return;
+        }
+        if (view instanceof Switch switchView && ios) {
+            GradientDrawable track = new GradientDrawable();
+            track.setShape(GradientDrawable.RECTANGLE);
+            track.setCornerRadius(20 * density);
+            track.setColor(liquid ? 0x99D7E9FA : 0xFFE5E5EA);
+            GradientDrawable thumb = new GradientDrawable();
+            thumb.setShape(GradientDrawable.OVAL);
+            thumb.setColor(Color.WHITE);
+            thumb.setStroke(density, liquid ? 0xCCFFFFFF : 0xFFE5E5EA);
+            thumb.setSize(26 * density, 26 * density);
+            switchView.setTrackDrawable(track);
+            switchView.setThumbDrawable(thumb);
+            switchView.setShowText(false);
+            switchView.setMinHeight(44 * density);
+            switchView.setThumbTintList(null);
+            switchView.setTrackTintList(null);
+            return;
+        }
+        if (view instanceof CompoundButton compound && ios) {
+            compound.setButtonTintList(ColorStateList.valueOf(
+                    liquid ? Color.rgb(76, 145, 232) : Color.rgb(0, 122, 255)));
+        }
+        if (view instanceof TabLayout tabs && liquid) {
+            tabs.setBackground(new GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{0xEFFFFFFF, 0xBFE7F2FF}));
+            tabs.setSelectedTabIndicatorColor(0xFF4C91E8);
+            tabs.setTabIndicatorFullWidth(false);
         }
         if (view instanceof EditText editText && ios) {
             GradientDrawable field = new GradientDrawable();
