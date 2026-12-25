@@ -205,7 +205,7 @@ public final class ComponentRenderer {
         }
         if ("Heading".equals(type)) {
             TextView heading = text(c, t, value, t.typographyScale.titleSize, t.colors.onSurface);
-            heading.setTypeface(Typeface.create(t.typographyScale.fontFamily, Typeface.BOLD));
+            heading.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
             heading.setPadding(dp(c, t.spacingScale.get(2)), dp(c, t.spacingScale.get(1)),
                     dp(c, t.spacingScale.get(2)), dp(c, t.spacingScale.get(1)));
             return heading;
@@ -315,7 +315,7 @@ public final class ComponentRenderer {
             copy.setOrientation(LinearLayout.VERTICAL);
             copy.setPadding(dp(c, 12), dp(c, 10), dp(c, 12), dp(c, 10));
             TextView title = text(c, t, value, t.bodyTextSize, t.colors.onSurface);
-            title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            title.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
             copy.addView(title);
             copy.addView(text(c, t, "Additional context for this message.", 12, t.colors.onSurfaceVariant));
             alert.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
@@ -374,7 +374,7 @@ public final class ComponentRenderer {
                 sheet.addView(handle, hp);
             }
             TextView title = text(c, t, value, t.titleTextSize, t.colors.onSurface);
-            title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            title.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
             sheet.addView(title);
             sheet.addView(text(c, t, "Sheet content and actions", 13, t.colors.onSurfaceVariant));
             sheet.setOnClickListener(v -> {
@@ -549,7 +549,7 @@ public final class ComponentRenderer {
         preview.setElevation(dp(c, m2 ? 8 : m3 ? 6 : apple ? 4 : fluent || ant ? 8 : 0));
         TextView title = text(c, t, value, apple ? 17 : carbon ? 20 : m3 ? 24 : 16,
                 t.colors.onSurface);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
         preview.addView(title);
         TextView body = text(c, t, "Dialog supporting text", 14, t.colors.onSurfaceVariant);
         LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(-1, -2);
@@ -601,7 +601,7 @@ public final class ComponentRenderer {
 
         TextView heading = text(c, t, titleText, apple ? 17 : carbon ? 20 : m3 ? 24 : 16,
                 t.colors.onSurface);
-        heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        heading.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
         panel.addView(heading);
         TextView message = text(c, t, "Dialog supporting text", 14, t.colors.onSurfaceVariant);
         LinearLayout.LayoutParams messageParams = new LinearLayout.LayoutParams(-1, -2);
@@ -739,7 +739,7 @@ public final class ComponentRenderer {
                         carbon || fluent ? 14 : 13,
                         row == 0 ? t.colors.onSurface : t.colors.onSurfaceVariant);
                 value.setPadding(dp(c, horizontal), 0, dp(c, 4), 0);
-                if (row == 0) value.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                if (row == 0) value.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
                 line.addView(value, new LinearLayout.LayoutParams(0, dp(c, height), 1));
             }
             table.addView(line, new LinearLayout.LayoutParams(-1, dp(c, height)));
@@ -909,7 +909,7 @@ public final class ComponentRenderer {
         String initials = value == null ? "JD" : value;
         TextView avatar = text(c, t, initials, carbon || fluent ? 13 : 14, textColor);
         avatar.setGravity(Gravity.CENTER);
-        avatar.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        avatar.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
         avatar.setMinWidth(dp(c, size));
         avatar.setMinHeight(dp(c, size));
         avatar.setBackground(rounded(c, fill, radius, 0, 0));
@@ -1006,7 +1006,7 @@ public final class ComponentRenderer {
 
         TextView title = text(c, t, value, apple ? 17 : carbon ? 16 : m3 ? 22 : 20,
                 t.colors.onSurface);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
         title.setGravity(apple ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, -2, 1);
         bar.addView(title, titleParams);
@@ -1169,7 +1169,7 @@ public final class ComponentRenderer {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(c, carbon ? 16 : 12), 0, dp(c, 12), 0);
         TextView title = text(c, t, value, apple ? 17 : 14, t.colors.onSurface);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
         header.addView(title, new LinearLayout.LayoutParams(0, -1, 1));
         ImageView icon = materialIcon(c, t, "arrow_down", 18);
         header.addView(icon, lpLocal(c, 24, 24));
@@ -1361,7 +1361,7 @@ public final class ComponentRenderer {
         button.setPadding(dp(c, carbon ? 16 : 12), 0, dp(c, carbon ? 16 : 12), 0);
         button.setTextSize(m2 || apple ? 14 : 14);
         button.setAllCaps(m2);
-        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        button.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
         button.setGravity(carbon ? Gravity.CENTER_VERTICAL | Gravity.START : Gravity.CENTER);
 
         if (iconOnly || floating) {
@@ -1392,10 +1392,10 @@ public final class ComponentRenderer {
         }
         if (apple) {
             button.setTextSize(17);
-            button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            button.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
         } else if (carbon) {
             button.setTextSize(14);
-            button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            button.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
             button.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         } else if (fluent || ant) {
             button.setTextSize(14);
@@ -1711,7 +1711,7 @@ public final class ComponentRenderer {
         LinearLayout content = new LinearLayout(c);
         content.setOrientation(LinearLayout.VERTICAL);
         TextView heading = text(c, t, value, t.bodyTextSize, t.colors.onSurface);
-        heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        heading.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
         content.addView(heading, new LinearLayout.LayoutParams(-1, dp(c, 26)));
         content.addView(text(c, t, "Supporting content", t.bodyTextSize,
                 t.colors.onSurfaceVariant), new LinearLayout.LayoutParams(-1, dp(c, 24)));
@@ -1895,12 +1895,25 @@ public final class ComponentRenderer {
                 height < 0 ? height : dp(c, height));
     }
 
+    private static Typeface sourceTypeface(Context c, DesignTokens t, int style) {
+        if ("IBM Carbon".equals(t.source)) {
+            int fontId = (style & Typeface.BOLD) != 0
+                    ? R.font.ibm_plex_sans_semibold : R.font.ibm_plex_sans_regular;
+            try {
+                return c.getResources().getFont(fontId);
+            } catch (RuntimeException ignored) {
+                // Keep Carbon previews usable if a downstream fork removes the optional font files.
+            }
+        }
+        return Typeface.create(t.typographyScale.fontFamily, style);
+    }
+
     private static TextView text(Context c, DesignTokens t, String value, int size, int color) {
         TextView view = new TextView(c);
         view.setText(value == null ? "" : value);
         view.setTextSize(size);
         view.setTextColor(color);
-        view.setTypeface(Typeface.create(t.typographyScale.fontFamily, Typeface.NORMAL));
+        view.setTypeface(sourceTypeface(c, t, Typeface.NORMAL));
         view.setGravity(Gravity.CENTER_VERTICAL);
         return view;
     }
@@ -1912,6 +1925,7 @@ public final class ComponentRenderer {
         input.setHint(hint == null ? "" : hint);
         input.setTextColor(t.colors.onSurface);
         input.setHintTextColor(t.colors.onSurfaceVariant);
+        input.setTypeface(sourceTypeface(c, t, Typeface.NORMAL));
         input.setPadding(dp(c, 2), 0, dp(c, 2), 0);
         input.setBackgroundColor(Color.TRANSPARENT);
         return input;
@@ -2160,9 +2174,9 @@ public final class ComponentRenderer {
             TextView label = text(c, t, names[i], (apple ? 13 : 14),
                     i == 0 ? t.colors.primary : t.colors.onSurfaceVariant);
             label.setGravity(Gravity.CENTER);
-            if (m2) label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            if (carbon || fluent) label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            if (ant) label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            if (m2) label.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
+            if (carbon || fluent) label.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
+            if (ant) label.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
             LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
                     -1, segmented ? -1 : 0, segmented ? 0f : 1f);
             segment.addView(label, labelParams);
@@ -2353,7 +2367,7 @@ public final class ComponentRenderer {
         button.setMinWidth(dp(c, fixedSize > 0 ? fixedSize : 64));
         button.setCornerRadius(dp(c, fixedSize == 56 ? 28 : (fixedSize == 48 ? 24 : 20)));
         button.setTextSize(14);
-        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        button.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
         button.setAllCaps(false);
         if (iconOnly) {
             button.setText("");
@@ -2525,7 +2539,7 @@ public final class ComponentRenderer {
         if (view instanceof TextView) {
             TextView text = (TextView) view;
             text.setTextColor(textColor);
-            if (strong) text.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+            if (strong) text.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
         }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;

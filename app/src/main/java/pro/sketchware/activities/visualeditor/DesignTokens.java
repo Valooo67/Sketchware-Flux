@@ -387,10 +387,9 @@ public final class DesignTokens {
         // On Android this resolves to the platform sans-serif family.
         if ("Microsoft Fluent 2".equals(source))
             return new TypographyScale("sans-serif", 12, 14, 20, 20, 26);
-        // Carbon's native design font is IBM Plex Sans. The app deliberately
-        // uses the Android system sans-serif fallback when that font is absent.
+        // Carbon uses IBM Plex Sans; ComponentRenderer loads the bundled OFL font.
         if ("IBM Carbon".equals(source))
-            return new TypographyScale("sans-serif", 12, 14, 20, 20, 28);
+            return new TypographyScale("IBM Plex Sans", 12, 14, 20, 20, 28);
         if ("Ant Design".equals(source))
             return new TypographyScale("sans-serif", 12, 14, 22, 20, 28);
         if ("Apple HIG · iOS 18".equals(source))
