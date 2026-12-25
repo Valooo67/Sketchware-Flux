@@ -45,8 +45,8 @@ import pro.sketchware.utility.ThemeUtils;
  *
  * Enabling a library downloads its AAR/JAR and registers it in the project's
  * existing local-library manifest. The generated app can then use its classes
- * from layout XML and Java. This does not pretend to add drag-and-drop widgets
- * to the visual designer.
+ * from layout XML and Java. Simple View classes are also exposed in the existing
+ * Native UI palette; programmatic and Fragment-based APIs remain code examples.
  */
 public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
 
@@ -61,6 +61,7 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                     R.string.design_systems_blur_view_description,
                     R.drawable.ic_mtrl_tune,
                     GROUP_EFFECTS,
+                    true,
                     "https://github.com/Dimezis/BlurView",
                     "XML\n<eightbitlab.com.blurview.BlurTarget\n    android:id=\"@+id/target\"\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"match_parent\">\n    <!-- Content to blur -->\n</eightbitlab.com.blurview.BlurTarget>\n\n<eightbitlab.com.blurview.BlurView\n    android:id=\"@+id/blurView\"\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"wrap_content\" />\n\nJAVA\nBlurView blurView = findViewById(R.id.blurView);\nBlurTarget target = findViewById(R.id.target);\nblurView.setupWith(target)\n        .setBlurRadius(16f);"
             ),
@@ -70,6 +71,7 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                     R.string.design_systems_charts_description,
                     R.drawable.ic_mtrl_animation,
                     GROUP_COMPONENTS,
+                    true,
                     "https://github.com/PhilJay/MPAndroidChart",
                     "XML\n<com.github.mikephil.charting.charts.LineChart\n    android:id=\"@+id/chart\"\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"240dp\" />\n\nJAVA\nLineChart chart = findViewById(R.id.chart);\nArrayList<Entry> entries = new ArrayList<>();\nentries.add(new Entry(0f, 4f));\nentries.add(new Entry(1f, 7f));\nLineDataSet set = new LineDataSet(entries, \"Values\");\nchart.setData(new LineData(set));\nchart.invalidate();"
             ),
@@ -79,6 +81,7 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                     R.string.design_systems_photo_view_description,
                     R.drawable.ic_mtrl_image,
                     GROUP_COMPONENTS,
+                    true,
                     "https://github.com/Baseflow/PhotoView",
                     "XML\n<com.github.chrisbanes.photoview.PhotoView\n    android:id=\"@+id/photo_view\"\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"match_parent\" />\n\nJAVA\nPhotoView photoView = findViewById(R.id.photo_view);\nphotoView.setImageResource(R.drawable.your_image);"
             ),
@@ -88,6 +91,7 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                     R.string.design_systems_folding_cell_description,
                     R.drawable.ic_mtrl_animation,
                     GROUP_COMPONENTS,
+                    false,
                     "https://github.com/Ramotion/folding-cell-android",
                     "XML\n<com.ramotion.foldingcell.FoldingCell\n    android:id=\"@+id/folding_cell\"\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"wrap_content\">\n    <!-- Add exactly two child layouts: content first, title second. -->\n</com.ramotion.foldingcell.FoldingCell>\n\nJAVA\nFoldingCell cell = findViewById(R.id.folding_cell);\ncell.setOnClickListener(view -> cell.toggle(false));\n\nSet the content child to visibility=gone and use wrap_content heights. The content layout must be at least twice as tall as the title layout."
             ),
@@ -97,6 +101,7 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                     R.string.design_systems_circle_menu_description,
                     R.drawable.ic_mtrl_tune,
                     GROUP_COMPONENTS,
+                    false,
                     "https://github.com/Ramotion/circle-menu-android",
                     "JAVA\nList<Integer> icons = Arrays.asList(\n        R.drawable.ic_home,\n        R.drawable.ic_search,\n        R.drawable.ic_settings);\nList<Integer> colors = Arrays.asList(\n        Color.BLUE, Color.GREEN, Color.RED);\nCircleMenuView menu = new CircleMenuView(this, icons, colors);\ncontainer.addView(menu);\n\nReplace the sample drawable names with icons that exist in your project."
             ),
@@ -106,6 +111,7 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                     R.string.design_systems_paper_onboarding_description,
                     R.drawable.ic_library_books_24,
                     GROUP_COMPONENTS,
+                    false,
                     "https://github.com/Ramotion/paper-onboarding-android",
                     "JAVA\nPaperOnboardingPage page = new PaperOnboardingPage(\n        \"Welcome\",\n        \"A short description\",\n        Color.parseColor(\"#607D8B\"),\n        R.drawable.your_main_icon,\n        R.drawable.your_small_icon);\nArrayList<PaperOnboardingPage> pages = new ArrayList<>();\npages.add(page);\nPaperOnboardingFragment fragment =\n        PaperOnboardingFragment.newInstance(pages);\ngetSupportFragmentManager().beginTransaction()\n        .add(R.id.fragment_container, fragment)\n        .commit();\n\nCreate a fragment_container in your screen layout and replace the sample drawable names with project resources."
             )
@@ -297,9 +303,11 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
         actions.setPadding(0, dp(12), 0, 0);
 
         TextView status = new TextView(this);
-        status.setText(installed
-                ? R.string.design_systems_installed
-                : R.string.design_systems_not_installed);
+        status.setText(!installed
+                ? R.string.design_systems_not_installed
+                : definition.paletteComponent
+                        ? R.string.design_systems_installed_palette
+                        : R.string.design_systems_installed_api);
         status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         status.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         status.setTextColor(color(installed
@@ -472,17 +480,19 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
         final int descriptionResource;
         final int iconResource;
         final int group;
+        final boolean paletteComponent;
         final String documentationUrl;
         final String usageExample;
 
         DesignSystemDefinition(String coordinate, int titleResource, int descriptionResource,
-                               int iconResource, int group, String documentationUrl,
-                               String usageExample) {
+                               int iconResource, int group, boolean paletteComponent,
+                               String documentationUrl, String usageExample) {
             this.coordinate = coordinate;
             this.titleResource = titleResource;
             this.descriptionResource = descriptionResource;
             this.iconResource = iconResource;
             this.group = group;
+            this.paletteComponent = paletteComponent;
             this.documentationUrl = documentationUrl;
             this.usageExample = usageExample;
         }
