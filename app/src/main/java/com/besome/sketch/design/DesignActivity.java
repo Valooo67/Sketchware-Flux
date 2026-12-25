@@ -1104,11 +1104,11 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
     }
 
     /**
-     * Opens the Flux visual designer for the currently selected project layout.
+     * Opens the native hierarchy inspector for the currently selected project layout.
      */
     public void toHierarchyEditor() {
         if (projectFile == null) projectFile = getDefaultProjectFile();
-        if (projectFile == null || currentTabNumber != 0) return;
+        if (projectFile == null) return;
         Intent intent = new Intent(this,
                 pro.sketchware.activities.visualeditor.FluxHierarchyActivity.class);
         intent.putExtra("sc_id", sc_id);
