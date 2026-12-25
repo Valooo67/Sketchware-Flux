@@ -174,6 +174,83 @@ public final class DesignSystemResources {
         remove(new File(valuesDir(projectId, "drawable"), CARBON_DRAWABLE));
     }
 
+
+    private static boolean writeNeumorphismHelper(String projectId) {
+        String source = """
+                package com.flux.design;
+
+                import android.graphics.Canvas;
+                import android.graphics.ColorFilter;
+                import android.graphics.Paint;
+                import android.graphics.PixelFormat;
+                import android.graphics.Rect;
+                import android.graphics.RectF;
+                import android.graphics.drawable.Drawable;
+                import android.view.View;
+
+                /** Soft dual-shadow background for native Android Views. */
+                public final class FluxNeumorphicBackground extends Drawable {
+                    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    private final int surfaceColor;
+                    private final int darkShadowColor;
+                    private final int lightShadowColor;
+                    private final float cornerRadius;
+                    private final float blurRadius;
+                    private final float shadowOffset;
+
+                    private FluxNeumorphicBackground(int surface, int dark, int light,
+                                                      float radius, float blur, float offset) {
+                        surfaceColor = surface;
+                        darkShadowColor = dark;
+                        lightShadowColor = light;
+                        cornerRadius = Math.max(0f, radius);
+                        blurRadius = Math.max(0f, blur);
+                        shadowOffset = Math.max(0f, offset);
+                    }
+
+                    public static void apply(View view, int surface, int dark, int light,
+                                             float radius, float blur, float offset) {
+                        if (view == null) return;
+                        view.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+                        view.setBackground(new FluxNeumorphicBackground(
+                                surface, dark, light, radius, blur, offset));
+                    }
+
+                    @Override
+                    public void draw(Canvas canvas) {
+                        Rect bounds = getBounds();
+                        float inset = blurRadius + shadowOffset + 1f;
+                        RectF shape = new RectF(bounds.left + inset, bounds.top + inset,
+                                bounds.right - inset, bounds.bottom - inset);
+                        if (shape.width() <= 0f || shape.height() <= 0f) return;
+
+                        paint.setColor(surfaceColor);
+                        paint.setShadowLayer(blurRadius, shadowOffset, shadowOffset, darkShadowColor);
+                        canvas.drawRoundRect(shape, cornerRadius, cornerRadius, paint);
+
+                        paint.setShadowLayer(blurRadius, -shadowOffset, -shadowOffset, lightShadowColor);
+                        canvas.drawRoundRect(shape, cornerRadius, cornerRadius, paint);
+
+                        paint.clearShadowLayer();
+                        paint.setColor(surfaceColor);
+                        canvas.drawRoundRect(shape, cornerRadius, cornerRadius, paint);
+                    }
+
+                    @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); invalidateSelf(); }
+                    @Override public void setColorFilter(ColorFilter filter) { paint.setColorFilter(filter); invalidateSelf(); }
+                    @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+                }
+                """;
+        File target = new File(new FilePathUtil().getPathJava(projectId),
+                "com/flux/design/FluxNeumorphicBackground.java");
+        return write(target, source);
+    }
+
+    private static void removeNeumorphismHelper(String projectId) {
+        remove(new File(new FilePathUtil().getPathJava(projectId),
+                "com/flux/design/FluxNeumorphicBackground.java"));
+    }
+
     public static boolean installNeumorphism(String projectId) {
         String colors = """
                 <?xml version="1.0" encoding="utf-8"?>
@@ -197,26 +274,10 @@ public final class DesignSystemResources {
                 """;
         String drawable = """
                 <?xml version="1.0" encoding="utf-8"?>
-                <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-                    <item android:left="5dp" android:top="5dp">
-                        <shape android:shape="rectangle">
-                            <solid android:color="@color/flux_neu_shadow_dark" />
-                            <corners android:radius="16dp" />
-                        </shape>
-                    </item>
-                    <item android:right="5dp" android:bottom="5dp">
-                        <shape android:shape="rectangle">
-                            <solid android:color="@color/flux_neu_shadow_light" />
-                            <corners android:radius="16dp" />
-                        </shape>
-                    </item>
-                    <item android:left="3dp" android:top="3dp" android:right="3dp" android:bottom="3dp">
-                        <shape android:shape="rectangle">
-                            <solid android:color="@color/flux_neu_surface" />
-                            <corners android:radius="14dp" />
-                        </shape>
-                    </item>
-                </layer-list>
+                <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+                    <solid android:color="@color/flux_neu_surface" />
+                    <corners android:radius="14dp" />
+                </shape>
                 """;
         String styles = """
                 <?xml version="1.0" encoding="utf-8"?>
@@ -244,7 +305,8 @@ public final class DesignSystemResources {
                 && writeNightValues(projectId, "flux_neumorphism.xml", night)
                 && writeDrawable(projectId, "flux_neumorphism_surface.xml", drawable)
                 && writeNightDrawable(projectId, "flux_neumorphism_surface.xml", drawable)
-                && writeValues(projectId, "flux_neumorphism_styles.xml", styles);
+                && writeValues(projectId, "flux_neumorphism_styles.xml", styles)
+                && writeNeumorphismHelper(projectId);
         if (!ready) removeNeumorphism(projectId);
         return ready;
     }
@@ -255,6 +317,7 @@ public final class DesignSystemResources {
         remove(new File(valuesDir(projectId, "drawable"), "flux_neumorphism_surface.xml"));
         remove(new File(valuesDir(projectId, "drawable-night"), "flux_neumorphism_surface.xml"));
         remove(new File(valuesDir(projectId, "values"), "flux_neumorphism_styles.xml"));
+        removeNeumorphismHelper(projectId);
     }
 
     public static boolean installNeoBrutalism(String projectId) {
