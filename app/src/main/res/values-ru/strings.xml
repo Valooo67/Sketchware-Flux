@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="flux_visual_editor_title">Визуальный редактор</string>
-    <string name="flux_visual_editor_description">Проектирование интерфейса этого проекта</string>
     <string name="flux_hierarchy_title">Иерархия</string>
-    <string name="flux_components_title">Компоненты Flux</string>
-    <string name="flux_components_hint">Выбери компонент. Он появится в палитре слева: перетащи его на холст, а настройки меняй в нижней панели свойств.</string>
-    <string name="flux_components_search">Поиск компонентов</string>
-    <string name="flux_components_empty">Компоненты не найдены</string>
     <string name="flux_component_remove">Удалить из палитры</string>
     <string name="flux_component_remove_hint">Удалить этот компонент из палитры проекта? Компоненты, уже размещённые на холсте, останутся.</string>
 </resources>
