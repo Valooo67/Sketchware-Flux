@@ -398,16 +398,12 @@ public class VisualEditorActivity extends AppCompatActivity {
                 return "Каждый компонент сохраняет свою дизайн-систему.";
             case "Hierarchy": return "Иерархия";
             case "Settings": return "Настройки";
-            case "Typography": return "Типографика";
             case "Appearance": return "Внешний вид";
-            case "Layout": return "Макет";
             case "Spacing": return "Отступы";
             case "Corner radius": return "Радиус скругления";
             case "Font size": return "Размер шрифта";
-            case "Font weight": return "Насыщенность шрифта";
             case "Text color": return "Цвет текста";
             case "Background color": return "Цвет фона";
-            case "Border color": return "Цвет границы";
             case "Border width": return "Толщина границы";
             case "Minimum height": return "Минимальная высота";
             case "Padding": return "Внутренний отступ";
