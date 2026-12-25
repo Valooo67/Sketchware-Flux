@@ -38,7 +38,6 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import eightbitlab.com.blurview.BlurView;
 import pro.sketchware.utility.theme.ThemeManager;
-import pro.sketchware.utility.theme.FrostedGlassStyler;
 import eightbitlab.com.blurview.BlurTarget;
 
 import java.util.ArrayDeque;
@@ -431,7 +430,6 @@ public class VisualEditorActivity extends AppCompatActivity {
         blurTarget = new BlurTarget(this);
         blurTarget.addView(root, new ViewGroup.LayoutParams(-1, -1));
         setContentView(blurTarget);
-        FrostedGlassStyler.install(this);
 
         LinearLayout toolbar = new LinearLayout(this);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
