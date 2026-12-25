@@ -44,6 +44,15 @@ public class SketchApplication extends Application {
         mApplicationContext = this;
     }
 
+    private void installFrostedGlassSafely(Activity activity) {
+        try {
+            FrostedGlassStyler.install(activity);
+        } catch (RuntimeException error) {
+            Log.e("FrostedGlassStyler", "Glass decoration failed for "
+                    + activity.getClass().getName(), error);
+        }
+    }
+
     @Override
     public void onCreate() {
         Context appContext = getApplicationContext();
@@ -96,7 +105,7 @@ public class SketchApplication extends Application {
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override
             public void onActivityCreated(Activity activity, Bundle state) {
-                FrostedGlassStyler.install(activity);
+                installFrostedGlassSafely(activity);
             }
 
             @Override
