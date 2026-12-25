@@ -8,7 +8,7 @@
     <string name="design_systems_fluent_description">Нативный UI-набор Microsoft для Android. Требует Kotlin/Android-инструментарий библиотеки.</string>
     <string name="design_systems_enable_title">Добавить библиотеку в проект?</string>
     <string name="design_systems_disable_title">Убрать библиотеку из проекта?</string>
-    <string name="design_systems_disable_message">Зависимость будет удалена из конфигурации сборки этого проекта. Скачанные файлы останутся в кеше — библиотеку можно будет включить снова.</string>
+    <string name="design_systems_disable_message">Зависимость будет удалена из конфигурации сборки этого проекта. Скачанные файлы останутся в общем хранилище библиотек.</string>
     <string name="design_systems_enabled">Включена</string>
     <string name="design_systems_disabled">Выключена</string>
     <string name="design_systems_install">Установить</string>
