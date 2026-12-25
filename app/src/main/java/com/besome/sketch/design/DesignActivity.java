@@ -756,15 +756,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int itemId = item.getItemId();
-        if (itemId == R.id.design_actionbar_open_hierarchy) {
-            if (projectFile != null && currentTabNumber == 0) {
-                Intent intent = new Intent(this, pro.sketchware.activities.visualeditor.FluxHierarchyActivity.class);
-                intent.putExtra("sc_id", sc_id);
-                intent.putExtra("project_file", projectFile);
-                openHierarchyEditor.launch(intent);
-            }
-            return true;
-        } else if (itemId == R.id.design_actionbar_titleopen_drawer) {
+        if (itemId == R.id.design_actionbar_titleopen_drawer) {
             if (!drawer.isDrawerOpen(GravityCompat.END)) {
                 drawer.openDrawer(GravityCompat.END);
             }
@@ -1118,13 +1110,23 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
     /**
      * Opens the Flux visual designer for the currently selected project layout.
      */
-    void toVisualEditor() {
+    public void toVisualEditor() {
         if (projectFile == null) projectFile = getDefaultProjectFile();
         Intent intent = new Intent(this, pro.sketchware.activities.visualeditor.VisualEditorActivity.class);
         intent.putExtra("sc_id", sc_id);
         intent.putExtra("project_file_name", projectFile == null
                 ? ProjectFileBean.DEFAULT_XML_NAME : projectFile.getXmlName());
         startActivity(intent);
+    }
+
+    public void toHierarchyEditor() {
+        if (projectFile == null) projectFile = getDefaultProjectFile();
+        if (projectFile == null || currentTabNumber != 0) return;
+        Intent intent = new Intent(this,
+                pro.sketchware.activities.visualeditor.FluxHierarchyActivity.class);
+        intent.putExtra("sc_id", sc_id);
+        intent.putExtra("project_file", projectFile);
+        openHierarchyEditor.launch(intent);
     }
 
     /**
