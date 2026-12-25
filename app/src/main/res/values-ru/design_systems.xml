@@ -1,11 +1,19 @@
 <resources>
-    <string name="design_systems_library_title">Нативные библиотеки дизайна</string>
-    <string name="design_systems_library_description">Установка и подключение нативных UI-библиотек к проекту.</string>
-    <string name="design_systems_activity_title">Нативные библиотеки дизайна</string>
-    <string name="design_systems_liquid_glass_title">Liquid Glass</string>
-    <string name="design_systems_liquid_glass_description">Библиотека Android Views с живым размытием фона, рефракцией, цветовой дисперсией и интерактивными стеклянными контролами.</string>
-    <string name="design_systems_fluent_title">Microsoft Fluent UI</string>
-    <string name="design_systems_fluent_description">Нативный UI-набор Microsoft для Android. Требует Kotlin/Android-инструментарий библиотеки.</string>
+    <string name="design_systems_library_title">Нативные UI-библиотеки</string>
+    <string name="design_systems_library_description">Дополнительные Android-компоненты интерфейса и визуальные эффекты для проекта.</string>
+    <string name="design_systems_activity_title">Нативные UI-библиотеки</string>
+    <string name="design_systems_blur_view_title">BlurView</string>
+    <string name="design_systems_blur_view_description">Живое размытие фона под Android Views. Apache-2.0. Требуется Android API 18+.</string>
+    <string name="design_systems_charts_title">MPAndroidChart</string>
+    <string name="design_systems_charts_description">Линейные, столбчатые, круговые, радиальные, точечные и свечные графики. Apache-2.0.</string>
+    <string name="design_systems_photo_view_title">PhotoView</string>
+    <string name="design_systems_photo_view_description">Масштабируемый ImageView с жестами pinch и двойным нажатием. Apache-2.0.</string>
+    <string name="design_systems_folding_cell_title">FoldingCell</string>
+    <string name="design_systems_folding_cell_description">Анимированные раскрывающиеся и складывающиеся карточки. MIT.</string>
+    <string name="design_systems_circle_menu_title">CircleMenu</string>
+    <string name="design_systems_circle_menu_description">Анимированное радиальное меню для Android Views. MIT.</string>
+    <string name="design_systems_paper_onboarding_title">PaperOnboarding</string>
+    <string name="design_systems_paper_onboarding_description">Анимированные экраны знакомства с приложением и переходы между страницами. MIT.</string>
     <string name="design_systems_enable_title">Добавить библиотеку в проект?</string>
     <string name="design_systems_disable_title">Убрать библиотеку из проекта?</string>
     <string name="design_systems_disable_message">Зависимость будет удалена из конфигурации сборки этого проекта. Скачанные файлы останутся в общем хранилище библиотек.</string>
@@ -13,5 +21,5 @@
     <string name="design_systems_disabled">Выключена</string>
     <string name="design_systems_install">Установить</string>
     <string name="design_systems_remove">Убрать</string>
-    <string name="design_systems_no_libraries">В этом проекте пока нет подключённых нативных библиотек дизайна.</string>
+    <string name="design_systems_no_libraries">В этом проекте пока нет подключённых нативных UI-библиотек.</string>
 </resources>
