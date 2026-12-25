@@ -20,6 +20,7 @@ import android.view.Window;
 import android.util.TypedValue;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -101,8 +102,10 @@ public class VisualEditorActivity extends AppCompatActivity {
     private final Deque<String> undoHistory = new ArrayDeque<>();
     private final Deque<String> redoHistory = new ArrayDeque<>();
     private String lastSavedSnapshot;
-    private TextView undoButton;
-    private TextView redoButton;
+    private View undoButton;
+    private View redoButton;
+    private String projectId;
+    private String projectFileName;
 
     private final ActivityResultLauncher<String> exportLauncher =
             registerForActivityResult(new ActivityResultContracts.CreateDocument("application/zip"),
@@ -182,6 +185,15 @@ public class VisualEditorActivity extends AppCompatActivity {
     public void onCreate(@Nullable Bundle state) {
         ThemeManager.applyAppearance(this);
         super.onCreate(state);
+        projectId = getIntent().getStringExtra("sc_id");
+        projectFileName = getIntent().getStringExtra("project_file_name");
+        if (projectId == null || projectId.trim().isEmpty()) {
+            finish();
+            return;
+        }
+        if (projectFileName == null || projectFileName.trim().isEmpty()) {
+            projectFileName = "main.xml";
+        }
         frostedAppearance = ThemeManager.getAppearance(this)
                 == ThemeManager.APPEARANCE_FROSTED_GLASS;
         resolveEditorColors();
@@ -192,7 +204,7 @@ public class VisualEditorActivity extends AppCompatActivity {
         getWindow().getDecorView().setSystemUiVisibility(lightChrome
                 ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
                 : 0);
-        showElementPreviews = getSharedPreferences(PREFS, MODE_PRIVATE)
+        showElementPreviews = editorPreferences()
                 .getBoolean("show_element_previews", true);
         restoreDocument();
         lastSavedSnapshot = currentSnapshot();
@@ -270,23 +282,22 @@ public class VisualEditorActivity extends AppCompatActivity {
         toolbar.setPadding(dp(16), 0, dp(12), 0);
         toolbar.setBackgroundColor(frostedAppearance ? Color.TRANSPARENT : uiSurface);
 
-        TextView back = label("‹", 32, uiOnSurface);
-        back.setGravity(Gravity.CENTER);
-        toolbar.addView(back, lp(40, 56));
+        ImageView back = iconButton(R.drawable.ic_mtrl_arrow_left, "Back");
+        toolbar.addView(back, lp(48, 56));
         back.setOnClickListener(v -> finish());
 
-        TextView title = label("Visual Editor", 19, uiOnSurface);
+        TextView title = label("Visual Editor  ·  " + projectFileName, 18, uiOnSurface);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         toolbar.addView(title, new LinearLayout.LayoutParams(0, dp(56), 1));
 
-        TextView settings = label("⚙", 22, uiOnSurface);
-        settings.setGravity(Gravity.CENTER);
-        toolbar.addView(settings, lp(44, 48));
+        ImageView settings = iconButton(R.drawable.ic_mtrl_settings, "Editor settings");
+        toolbar.addView(settings, lp(48, 48));
         settings.setOnClickListener(v -> showEditorSettings());
 
-        TextView document = label("⇅", 21, uiOnSurface);
-        document.setGravity(Gravity.CENTER);
-        toolbar.addView(document, lp(42, 48));
+        ImageView document = iconButton(R.drawable.ic_mtrl_export, "Import or export");
+        toolbar.addView(document, lp(48, 48));
         document.setOnClickListener(v -> showDocumentActions());
 
         TextView preview = label(testMode ? "Edit" : "Preview", 13, uiPrimary);
@@ -346,7 +357,12 @@ public class VisualEditorActivity extends AppCompatActivity {
         TextView clock = label("9:41", 12, 0xff20242c);
         clock.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         status.addView(clock, new LinearLayout.LayoutParams(0, dp(28), 1));
-        status.addView(label("●  ▮  ▰", 10, 0xff20242c));
+        LinearLayout statusIcons = new LinearLayout(this);
+        statusIcons.setGravity(Gravity.CENTER_VERTICAL);
+        statusIcons.addView(iconView(R.drawable.ic_mtrl_wifi, 0xff20242c, "Wi-Fi"), lp(16, 16));
+        statusIcons.addView(iconView(R.drawable.ic_mtrl_signal, 0xff20242c, "Signal"), lp(16, 16));
+        statusIcons.addView(iconView(R.drawable.ic_mtrl_battery, 0xff20242c, "Battery"), lp(16, 16));
+        status.addView(statusIcons);
         device.addView(status, lp(-1, 28));
 
         TextView appTitle = label("My Application", 20, 0xff20242c);
@@ -359,9 +375,13 @@ public class VisualEditorActivity extends AppCompatActivity {
         canvas.setPadding(dp(5), dp(8), dp(5), dp(12));
         device.addView(canvas, lp(-1, -2));
 
-        TextView homeBar = label("━━━━", 14, 0xffa4a9b2);
-        homeBar.setGravity(Gravity.CENTER);
-        device.addView(homeBar, lp(-1, 24));
+        View homeBar = new View(this);
+        homeBar.setBackground(shape(0xffa4a9b2, 3, 0));
+        LinearLayout.LayoutParams homeBarParams = lp(108, 4);
+        homeBarParams.gravity = Gravity.CENTER_HORIZONTAL;
+        homeBarParams.topMargin = dp(12);
+        homeBarParams.bottomMargin = dp(4);
+        device.addView(homeBar, homeBarParams);
 
         LinearLayout dock = new LinearLayout(this);
         dock.setGravity(Gravity.CENTER);
@@ -369,8 +389,8 @@ public class VisualEditorActivity extends AppCompatActivity {
         dock.setBackgroundColor(frostedAppearance ? Color.TRANSPARENT : uiSurface);
         dock.setElevation(dp(8));
 
-        TextView undo = dockItem("↶", "Undo");
-        TextView redo = dockItem("↷", "Redo");
+        LinearLayout undo = dockItem(R.drawable.ic_mtrl_undo, "Undo");
+        LinearLayout redo = dockItem(R.drawable.ic_mtrl_redo, "Redo");
         undoButton = undo;
         redoButton = redo;
         undo.setContentDescription("Undo last change");
@@ -380,9 +400,9 @@ public class VisualEditorActivity extends AppCompatActivity {
         dock.addView(undo, new LinearLayout.LayoutParams(0, dp(56), 1));
         dock.addView(redo, new LinearLayout.LayoutParams(0, dp(56), 1));
 
-        TextView components = dockItem("＋", "Components");
-        TextView layers = dockItem("☷", "Layers");
-        TextView properties = dockItem("☷", "Properties");
+        LinearLayout components = dockItem(R.drawable.ic_mtrl_component, "Components");
+        LinearLayout layers = dockItem(R.drawable.ic_mtrl_list, "Layers");
+        LinearLayout properties = dockItem(R.drawable.ic_mtrl_tune, "Properties");
         dock.addView(components, new LinearLayout.LayoutParams(0, dp(56), 1));
         dock.addView(layers, new LinearLayout.LayoutParams(0, dp(56), 1));
         dock.addView(properties, new LinearLayout.LayoutParams(0, dp(56), 1));
@@ -406,12 +426,48 @@ public class VisualEditorActivity extends AppCompatActivity {
         updateHistoryButtons();
     }
 
-    private TextView dockItem(String icon, String title) {
-        TextView item = label(icon + "\n" + title, 12, 0xff445166);
+    private LinearLayout dockItem(int iconRes, String title) {
+        LinearLayout item = column();
         item.setGravity(Gravity.CENTER);
-        item.setBackground(shape(uiSurfaceVariant, 14, 0));
-        item.setTextColor(uiOnSurfaceVariant);
+        item.setPadding(dp(4), dp(3), dp(4), dp(3));
+        item.setBackground(shape(uiSurfaceVariant, 12, 0));
+        item.addView(iconView(iconRes, uiOnSurfaceVariant, title), lp(24, 24));
+        TextView caption = label(title, 10, uiOnSurfaceVariant);
+        caption.setGravity(Gravity.CENTER);
+        item.addView(caption, lp(-1, 18));
+        item.setClickable(true);
+        item.setFocusable(true);
         return item;
+    }
+
+    private ImageView iconView(int drawableRes, int tint, String description) {
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(drawableRes);
+        icon.setColorFilter(tint);
+        icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        icon.setContentDescription(description);
+        return icon;
+    }
+
+    private ImageView iconButton(int drawableRes, String description) {
+        ImageView button = iconView(drawableRes, uiOnSurface, description);
+        button.setPadding(dp(12), dp(12), dp(12), dp(12));
+        button.setClickable(true);
+        button.setFocusable(true);
+        TypedValue selectable = new TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless,
+                selectable, true) && selectable.resourceId != 0) {
+            button.setBackgroundResource(selectable.resourceId);
+        }
+        return button;
+    }
+
+    private android.content.SharedPreferences editorPreferences() {
+        String project = (projectId == null ? "standalone" : projectId)
+                .replaceAll("[^A-Za-z0-9_-]", "_");
+        String layout = (projectFileName == null ? "main" : projectFileName)
+                .replaceAll("[^A-Za-z0-9_-]", "_");
+        return getSharedPreferences(PREFS + "_" + project + "_" + layout, MODE_PRIVATE);
     }
 
     private boolean isContainerType(String type) {
@@ -530,7 +586,11 @@ public class VisualEditorActivity extends AppCompatActivity {
         for (Node node : nodes) {
             View nodeView = renderNode(node);
             LinearLayout.LayoutParams row = lp(-1, -2);
-            row.bottomMargin = dp(8);
+            DesignTokens nodeTokens = DesignTokens.forSource(node.source,
+                    (getResources().getConfiguration().uiMode
+                            & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                            == android.content.res.Configuration.UI_MODE_NIGHT_YES);
+            row.bottomMargin = dp(nodeTokens.spacingScale.get(2));
             if ("Divider".equals(node.type) || "Spacer".equals(node.type)) {
                 row.height = dp(node.minimumHeightDp > 0 ? node.minimumHeightDp
                         : ("Divider".equals(node.type) ? 1 : 28));
@@ -548,8 +608,12 @@ public class VisualEditorActivity extends AppCompatActivity {
 
         if (isContainerType(node.type) && rendered instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) rendered;
+            DesignTokens nodeTokens = DesignTokens.forSource(node.source,
+                    (getResources().getConfiguration().uiMode
+                            & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                            == android.content.res.Configuration.UI_MODE_NIGHT_YES);
             int gap = node.layoutGapDp >= 0 ? dp(node.layoutGapDp)
-                    : ("Row".equals(node.type) ? 0 : dp(6));
+                    : dp(nodeTokens.spacingScale.get(2));
             if (group instanceof LinearLayout) {
                 LinearLayout layout = (LinearLayout) group;
                 if ("Row".equals(node.type)) {
@@ -579,7 +643,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                                 child.widthMode == 1 ? -2 : -1, -2);
                     }
                     if (!last) {
-                        if ("Row".equals(node.type)) childParams.rightMargin = gap;
+                        if ("Row".equals(node.type)) childParams.setMarginEnd(gap);
                         else childParams.bottomMargin = gap;
                     }
                     group.addView(childView, childParams);
@@ -600,7 +664,7 @@ public class VisualEditorActivity extends AppCompatActivity {
 
         applyNodeOverrides(node, rendered);
         FrameLayout holder = new FrameLayout(this);
-        int outerPadding = node.paddingDp >= 0 ? dp(node.paddingDp) : dp(3);
+        int outerPadding = node.paddingDp >= 0 ? dp(node.paddingDp) : 0;
         holder.setPadding(outerPadding, outerPadding, outerPadding, outerPadding);
         holder.setContentDescription(node.displayName());
         int selectionRadius = node.cornerRadiusDp >= 0 ? node.cornerRadiusDp : 8;
@@ -798,13 +862,19 @@ public class VisualEditorActivity extends AppCompatActivity {
     }
 
     private void addLayerRow(LinearLayout panel, Node node, int depth, BottomSheetDialog dialog) {
-        StringBuilder indent = new StringBuilder();
-        for (int i = 0; i < Math.min(depth, 4); i++) indent.append("  ");
-        String prefix = depth == 0 ? "" : indent + "↳ ";
-        TextView item = label(prefix + "#" + node.id + "  " + node.displayName(), 13,
-                selected == node ? uiPrimary : uiOnSurface);
-        item.setPadding(dp(12 + depth * 14), 0, dp(12), 0);
+        LinearLayout item = new LinearLayout(this);
+        item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setPadding(dp(12 + Math.min(depth, 5) * 12), 0, dp(12), 0);
         item.setBackground(shape(selected == node ? uiSurfaceVariant : Color.TRANSPARENT, 10, 0));
+        if (depth > 0) {
+            item.addView(iconView(R.drawable.ic_mtrl_chevron_right_24,
+                    uiOnSurfaceVariant, "Nested component"), lp(18, 18));
+        } else {
+            item.addView(new View(this), lp(18, 18));
+        }
+        TextView itemName = label("#" + node.id + "  " + node.displayName(), 13,
+                selected == node ? uiPrimary : uiOnSurface);
+        item.addView(itemName, new LinearLayout.LayoutParams(0, -1, 1));
         panel.addView(item, lp(-1, 44));
         item.setOnClickListener(v -> {
             selected = node;
@@ -844,8 +914,8 @@ public class VisualEditorActivity extends AppCompatActivity {
         int nodeIndex = siblings.indexOf(node);
         LinearLayout ordering = new LinearLayout(this);
         ordering.setGravity(Gravity.CENTER_VERTICAL);
-        TextView moveUp = inspectorAction("↑  Move up");
-        TextView moveDown = inspectorAction("↓  Move down");
+        TextView moveUp = inspectorActionWithIcon("Move up", R.drawable.ic_mtrl_arrow_up);
+        TextView moveDown = inspectorActionWithIcon("Move down", R.drawable.ic_mtrl_arrow_down);
         TextView duplicate = inspectorAction("Duplicate");
         moveUp.setEnabled(nodeIndex > 0);
         moveDown.setEnabled(nodeIndex >= 0 && nodeIndex < siblings.size() - 1);
@@ -2387,6 +2457,18 @@ public class VisualEditorActivity extends AppCompatActivity {
         }
     }
 
+    private TextView inspectorActionWithIcon(String title, int iconRes) {
+        TextView action = inspectorAction(title);
+        Drawable icon = getDrawable(iconRes);
+        if (icon != null) {
+            icon = icon.mutate();
+            icon.setTint(uiOnSurfaceVariant);
+            action.setCompoundDrawablesWithIntrinsicBounds(icon, null, null, null);
+            action.setCompoundDrawablePadding(dp(5));
+        }
+        return action;
+    }
+
     private TextView inspectorAction(String title) {
         TextView action = label(title, 11, uiOnSurface);
         action.setGravity(Gravity.CENTER);
@@ -2396,11 +2478,28 @@ public class VisualEditorActivity extends AppCompatActivity {
         return action;
     }
 
+    private void setOptionText(TextView view, String value) {
+        view.setText(value);
+        Drawable arrow = getDrawable(R.drawable.ic_mtrl_arrow_down);
+        if (arrow != null) {
+            arrow = arrow.mutate();
+            arrow.setTint(uiOnSurfaceVariant);
+            view.setCompoundDrawablesWithIntrinsicBounds(null, null, arrow, null);
+            view.setCompoundDrawablePadding(dp(6));
+        }
+    }
+
     private TextView optionButton(String value) {
-        TextView button = label(value + "  ▾", 13, 0xff303846);
+        TextView button = label(value, 13, uiOnSurface);
         button.setPadding(dp(12), 0, dp(12), 0);
         button.setBackground(shape(uiSurfaceVariant, 10, uiOutline));
-        button.setTextColor(uiOnSurface);
+        Drawable arrow = getDrawable(R.drawable.ic_mtrl_arrow_down);
+        if (arrow != null) {
+            arrow = arrow.mutate();
+            arrow.setTint(uiOnSurfaceVariant);
+            button.setCompoundDrawablesWithIntrinsicBounds(null, null, arrow, null);
+            button.setCompoundDrawablePadding(dp(6));
+        }
         return button;
     }
 
