@@ -311,7 +311,6 @@ public class VisualEditorActivity extends AppCompatActivity {
             case "Interactive preview · tap controls": return "Интерактивный просмотр · нажимайте элементы";
             case "Each item keeps its own design source.":
                 return "Каждый компонент сохраняет свою дизайн-систему.";
-            case "No matching components": return "Компоненты не найдены";
             case "Hierarchy": return "Иерархия";
             case "Settings": return "Настройки";
             case "Typography": return "Типографика";
