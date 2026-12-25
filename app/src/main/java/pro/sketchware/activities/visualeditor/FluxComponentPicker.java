@@ -181,7 +181,16 @@ public final class FluxComponentPicker {
             String source, String query, String projectId, String projectFileName,
             BottomSheetDialog dialog, Runnable onPaletteChanged) {
         list.removeAllViews();
-        List<ComponentCatalog.Entry> entries = ComponentCatalog.getEntries(source, query);
+        List<ComponentCatalog.Entry> entries = ComponentCatalog.getEntries(source, "");
+        String normalizedQuery = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!normalizedQuery.isEmpty()) {
+            entries.removeIf(entry ->
+                    !entry.type.toLowerCase(java.util.Locale.ROOT).contains(normalizedQuery)
+                    && !entry.source.toLowerCase(java.util.Locale.ROOT).contains(normalizedQuery)
+                    && !entry.category.toLowerCase(java.util.Locale.ROOT).contains(normalizedQuery)
+                    && !localComponent(activity, entry.type).toLowerCase(java.util.Locale.ROOT).contains(normalizedQuery)
+                    && !localCategory(activity, entry.category).toLowerCase(java.util.Locale.ROOT).contains(normalizedQuery));
+        }
         if (entries.isEmpty()) {
             TextView empty = label(activity,
                     activity.getString(R.string.flux_components_empty), 13,
