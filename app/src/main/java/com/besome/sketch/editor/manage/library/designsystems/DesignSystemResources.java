@@ -295,6 +295,19 @@ public final class DesignSystemResources {
                         <item name="android:background">@drawable/flux_neumorphism_surface</item>
                         <item name="android:padding">16dp</item>
                     </style>
+                    <style name="Widget.Flux.Neumorphism.Card">
+                        <item name="android:background">@drawable/flux_neumorphism_surface</item>
+                        <item name="android:padding">18dp</item>
+                    </style>
+                    <style name="Widget.Flux.Neumorphism.TextField" parent="@android:style/Widget.Material.EditText">
+                        <item name="android:background">@drawable/flux_neumorphism_surface</item>
+                        <item name="android:textColor">@color/flux_neu_text</item>
+                        <item name="android:padding">12dp</item>
+                    </style>
+                    <style name="Widget.Flux.Neumorphism.Switch" parent="@android:style/Widget.Material.CompoundButton.Switch">
+                        <item name="android:thumbTint">@color/flux_neu_accent</item>
+                        <item name="android:trackTint">@color/flux_neu_shadow_dark</item>
+                    </style>
                     <style name="TextAppearance.Flux.Neumorphism.Body">
                         <item name="android:textColor">@color/flux_neu_text</item>
                         <item name="android:textSize">14sp</item>
@@ -371,6 +384,19 @@ public final class DesignSystemResources {
                         <item name="android:background">@drawable/flux_neo_brutal_surface</item>
                         <item name="android:padding">16dp</item>
                     </style>
+                    <style name="Widget.Flux.NeoBrutalism.Card">
+                        <item name="android:background">@drawable/flux_neo_brutal_surface</item>
+                        <item name="android:padding">18dp</item>
+                    </style>
+                    <style name="Widget.Flux.NeoBrutalism.TextField" parent="@android:style/Widget.Material.EditText">
+                        <item name="android:background">@drawable/flux_neo_brutal_surface</item>
+                        <item name="android:textColor">@color/flux_neo_ink</item>
+                        <item name="android:padding">12dp</item>
+                    </style>
+                    <style name="Widget.Flux.NeoBrutalism.Switch" parent="@android:style/Widget.Material.CompoundButton.Switch">
+                        <item name="android:thumbTint">@color/flux_neo_pink</item>
+                        <item name="android:trackTint">@color/flux_neo_blue</item>
+                    </style>
                     <style name="TextAppearance.Flux.NeoBrutalism.Headline">
                         <item name="android:textColor">@color/flux_neo_ink</item>
                         <item name="android:textSize">22sp</item>
@@ -438,6 +464,19 @@ public final class DesignSystemResources {
                         <item name="android:background">@drawable/flux_synthwave_surface</item>
                         <item name="android:padding">16dp</item>
                     </style>
+                    <style name="Widget.Flux.Synthwave.Card">
+                        <item name="android:background">@drawable/flux_synthwave_surface</item>
+                        <item name="android:padding">18dp</item>
+                    </style>
+                    <style name="Widget.Flux.Synthwave.TextField" parent="@android:style/Widget.Material.EditText">
+                        <item name="android:background">@drawable/flux_synthwave_surface</item>
+                        <item name="android:textColor">@color/flux_synthwave_text</item>
+                        <item name="android:padding">12dp</item>
+                    </style>
+                    <style name="Widget.Flux.Synthwave.Switch" parent="@android:style/Widget.Material.CompoundButton.Switch">
+                        <item name="android:thumbTint">@color/flux_synthwave_cyan</item>
+                        <item name="android:trackTint">@color/flux_synthwave_pink</item>
+                    </style>
                     <style name="TextAppearance.Flux.Synthwave.Neon">
                         <item name="android:textColor">@color/flux_synthwave_cyan</item>
                         <item name="android:textStyle">bold</item>
@@ -501,6 +540,19 @@ public final class DesignSystemResources {
                         <item name="android:background">@drawable/flux_glassmorphism_surface</item>
                         <item name="android:padding">18dp</item>
                     </style>
+                    <style name="Widget.Flux.Glassmorphism.Card">
+                        <item name="android:background">@drawable/flux_glassmorphism_surface</item>
+                        <item name="android:padding">18dp</item>
+                    </style>
+                    <style name="Widget.Flux.Glassmorphism.TextField" parent="@android:style/Widget.Material.EditText">
+                        <item name="android:background">@drawable/flux_glassmorphism_surface</item>
+                        <item name="android:textColor">@color/flux_glass_text</item>
+                        <item name="android:padding">12dp</item>
+                    </style>
+                    <style name="Widget.Flux.Glassmorphism.Switch" parent="@android:style/Widget.Material.CompoundButton.Switch">
+                        <item name="android:thumbTint">@color/flux_glass_accent</item>
+                        <item name="android:trackTint">@color/flux_glass_stroke</item>
+                    </style>
                     <style name="TextAppearance.Flux.Glassmorphism.Body">
                         <item name="android:textColor">@color/flux_glass_text</item>
                         <item name="android:textSize">14sp</item>
@@ -562,6 +614,19 @@ public final class DesignSystemResources {
                     <style name="Widget.Flux.FrostedGlass.Surface">
                         <item name="android:background">@drawable/flux_frosted_glass_surface</item>
                         <item name="android:padding">18dp</item>
+                    </style>
+                    <style name="Widget.Flux.FrostedGlass.Card">
+                        <item name="android:background">@drawable/flux_frosted_glass_surface</item>
+                        <item name="android:padding">18dp</item>
+                    </style>
+                    <style name="Widget.Flux.FrostedGlass.TextField" parent="@android:style/Widget.Material.EditText">
+                        <item name="android:background">@drawable/flux_frosted_glass_surface</item>
+                        <item name="android:textColor">@color/flux_frosted_text</item>
+                        <item name="android:padding">12dp</item>
+                    </style>
+                    <style name="Widget.Flux.FrostedGlass.Switch" parent="@android:style/Widget.Material.CompoundButton.Switch">
+                        <item name="android:thumbTint">@color/flux_frosted_text</item>
+                        <item name="android:trackTint">@color/flux_frosted_stroke</item>
                     </style>
                     <style name="TextAppearance.Flux.FrostedGlass.Body">
                         <item name="android:textColor">@color/flux_frosted_text</item>
