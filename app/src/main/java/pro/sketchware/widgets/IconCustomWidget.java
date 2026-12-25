@@ -17,6 +17,7 @@ public class IconCustomWidget extends IconBase {
     private final HashMap<String, Object> widgetMap = new HashMap<>();
     private int type;
     private String Title;
+    private String componentText;
 
     public IconCustomWidget(Context context) {
         super(context);
@@ -27,6 +28,8 @@ public class IconCustomWidget extends IconBase {
         widgetMap.putAll(map);
         type = (int) widgetMap.get("type");
         Title = Objects.requireNonNull(widgetMap.get("title")).toString();
+        Object initialText = widgetMap.get("componentText");
+        componentText = initialText == null ? Title : initialText.toString();
         setWidgetImage(getViewTypeResId(type));
         setWidgetName(Objects.requireNonNull(widgetMap.get("title")).toString());
     }
@@ -48,10 +51,10 @@ public class IconCustomWidget extends IconBase {
                 viewBean.layout.orientation = VERTICAL;
                 break;
             case 3, 13, 4, 11, 19, 41:
-                viewBean.text.text = Title;
+                viewBean.text.text = componentText;
                 break;
             case 5:
-                viewBean.text.hint = Title;
+                viewBean.text.hint = componentText;
                 break;
             case 6:
                 viewBean.image.resName = "";
