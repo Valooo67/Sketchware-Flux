@@ -269,7 +269,92 @@ public class VisualEditorActivity extends AppCompatActivity {
         if (!"ru".equals(getResources().getConfiguration().getLocales().get(0).getLanguage())) {
             return value;
         }
+        if (value.startsWith("Visual Editor  ·  ")) {
+            return "Визуальный редактор  ·  " + value.substring("Visual Editor  ·  ".length());
+        }
+        if (value.startsWith("Adding a component inside ")) {
+            return "Добавление компонента внутрь " + value.substring("Adding a component inside ".length());
+        }
+        if (value.startsWith("Adding a sibling inside ")) {
+            return "Добавление соседнего компонента внутрь " + value.substring("Adding a sibling inside ".length());
+        }
         switch (value) {
+            case "Add components from the library below": return "Добавьте компоненты из библиотеки ниже";
+            case "Background color · blank = source default": return "Цвет фона · пусто = цвет системы";
+            case "Border color": return "Цвет границы";
+            case "Border width · dp (-1 = automatic)": return "Толщина границы · dp (-1 = автоматически)";
+            case "Child gap · dp (-1 = automatic)": return "Расстояние между дочерними элементами · dp (-1 = автоматически)";
+            case "Children alignment": return "Выравнивание дочерних элементов";
+            case "Clip radius · dp (-1 = source)": return "Радиус обрезки · dp (-1 = системный)";
+            case "Component variant": return "Вариант компонента";
+            case "Container width": return "Ширина контейнера";
+            case "Divider color": return "Цвет разделителя";
+            case "Elevation · dp (-1 = source default)": return "Высота · dp (-1 = системная)";
+            case "Font family": return "Семейство шрифта";
+            case "Font size · sp (0 = source default)": return "Размер шрифта · sp (0 = системный)";
+            case "Font weight": return "Насыщенность шрифта";
+            case "Gradient end color · blank = solid": return "Конечный цвет градиента · пусто = сплошной";
+            case "Height · dp (-1 = default)": return "Высота · dp (-1 = по умолчанию)";
+            case "Inner padding · dp (-1 = source default)": return "Внутренний отступ · dp (-1 = системный)";
+            case "Layout & shape": return "Макет и форма";
+            case "Letter spacing · em (blank = source default)": return "Межбуквенный интервал · em (пусто = системный)";
+            case "Line height · sp (blank = source default)": return "Высота строки · sp (пусто = системная)";
+            case "Minimum height · dp": return "Минимальная высота · dp";
+            case "Minimum height · dp (-1 = automatic)": return "Минимальная высота · dp (-1 = автоматически)";
+            case "Outer spacing · dp (-1 = default)": return "Внешний отступ · dp (-1 = по умолчанию)";
+            case "Surface appearance": return "Внешний вид поверхности";
+            case "Text alignment": return "Выравнивание текста";
+            case "Visual treatment · this component only": return "Визуальный эффект · только для этого компонента";
+            case "Width": return "Ширина";
+            case "Add": return "Добавить";
+            case "Button": return "Кнопка";
+            case "Text": return "Текст";
+            case "Heading": return "Заголовок";
+            case "Icon Button": return "Кнопка со значком";
+            case "Floating Action Button": return "Плавающая кнопка действия";
+            case "Text Field": return "Текстовое поле";
+            case "Text Area": return "Многострочное поле";
+            case "Search Field": return "Поле поиска";
+            case "Password Field": return "Поле пароля";
+            case "Number Input": return "Числовое поле";
+            case "Dropdown": return "Выпадающий список";
+            case "Select": return "Выбор";
+            case "Combobox": return "Комбинированный список";
+            case "Switch": return "Переключатель";
+            case "Checkbox": return "Флажок";
+            case "Radio Button": return "Переключатель выбора";
+            case "Slider": return "Ползунок";
+            case "Card": return "Карточка";
+            case "List Item": return "Элемент списка";
+            case "Chip": return "Чип";
+            case "Badge": return "Метка";
+            case "Avatar": return "Аватар";
+            case "Progress": return "Индикатор прогресса";
+            case "Circular Progress": return "Круговой индикатор";
+            case "Dialog": return "Диалог";
+            case "Bottom Sheet": return "Нижняя панель";
+            case "Image": return "Изображение";
+            case "Tabs": return "Вкладки";
+            case "Segmented Control": return "Сегментированный переключатель";
+            case "Accordion": return "Аккордеон";
+            case "Alert": return "Уведомление";
+            case "Tooltip": return "Подсказка";
+            case "Menu": return "Меню";
+            case "Pagination": return "Пагинация";
+            case "Table": return "Таблица";
+            case "Date Picker": return "Выбор даты";
+            case "Time Picker": return "Выбор времени";
+            case "File Upload": return "Загрузка файла";
+            case "Tree": return "Дерево";
+            case "Typography": return "Типографика";
+            case "Layout": return "Макет";
+            case "Inputs": return "Поля ввода";
+            case "Actions": return "Действия";
+            case "Navigation": return "Навигация";
+            case "Feedback": return "Обратная связь";
+            case "Data display": return "Отображение данных";
+            case "Basics": return "Основное";
+            case "Containers": return "Контейнеры";
             case "Visual Editor": return "Визуальный редактор";
             case "Undo": return "Отменить";
             case "Redo": return "Повторить";
