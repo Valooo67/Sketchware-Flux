@@ -383,12 +383,16 @@ public final class DesignTokens {
     }
 
     private static TypographyScale typographyFor(String source, int body, int title) {
+        // Fluent 2 recommends each host platform's native system typeface.
+        // On Android this resolves to the platform sans-serif family.
         if ("Microsoft Fluent 2".equals(source))
-            return new TypographyScale("sans-serif", 12, body, 20, 20, 26);
+            return new TypographyScale("sans-serif", 12, 14, 20, 20, 26);
+        // Carbon's native design font is IBM Plex Sans. The app deliberately
+        // uses the Android system sans-serif fallback when that font is absent.
         if ("IBM Carbon".equals(source))
-            return new TypographyScale("sans-serif", 12, body, 20, title, 28);
+            return new TypographyScale("sans-serif", 12, 14, 20, 20, 28);
         if ("Ant Design".equals(source))
-            return new TypographyScale("sans-serif", 12, body, 22, title, 28);
+            return new TypographyScale("sans-serif", 12, 14, 22, 20, 28);
         if ("Apple HIG · iOS 18".equals(source))
             return new TypographyScale("sans-serif", 12, 17, 22, 22, 28);
         return new TypographyScale("sans-serif", 12, body, 20, title, 28);
@@ -423,7 +427,7 @@ public final class DesignTokens {
         if ("Material 2".equals(source)) {
             return new DesignTokens(source, 0xff6200ee, 0xffffffff,
                     0xfffafafa, 0xffffffff, 0xfff1f1f1, 0xff212121,
-                    0xff666666, 0xff757575, 40, 48, 4, 4, 4,
+                    0xff666666, 0xff757575, 36, 48, 4, 4, 4,
                     8, 16, 24, 14, 20, 1, 2f, 100, 200, 300,
                     curve(0.4f, 0f, 0.2f, 1f), curve(0f, 0f, 0.2f, 1f),
                     curve(0.4f, 0f, 1f, 1f), 0xff6200ee, 0xff3700b3,
@@ -450,8 +454,8 @@ public final class DesignTokens {
         if ("Microsoft Fluent 2".equals(source)) {
             return new DesignTokens(source, 0xff0f6cbd, 0xffffffff,
                     0xfff5f5f5, 0xffffffff, 0xfff0f0f0, 0xff242424,
-                    0xff616161, 0xffd1d1d1, 40, 44, 4, 6, 8,
-                    8, 12, 24, 14, 20, 1, 1f, 100, 167, 250,
+                    0xff616161, 0xffd1d1d1, 32, 44, 4, 6, 8,
+                    8, 12, 16, 14, 20, 1, 0f, 100, 167, 250,
                     curve(0.33f, 0f, 0.67f, 1f), curve(0.1f, 0.9f, 0.2f, 1f),
                     curve(0.4f, 0f, 1f, 1f), 0xff0f6cbd, 0xff115ea3,
                     false, false);
@@ -468,8 +472,8 @@ public final class DesignTokens {
         if ("Ant Design".equals(source)) {
             return new DesignTokens(source, 0xff1677ff, 0xffffffff,
                     0xffffffff, 0xffffffff, 0xfffafafa, 0xff000000,
-                    0xff595959, 0xffd9d9d9, 40, 44, 4, 6, 8,
-                    8, 16, 24, 14, 20, 1, 1f, 100, 200, 300,
+                    0xff595959, 0xffd9d9d9, 32, 44, 4, 6, 8,
+                    8, 16, 24, 14, 20, 1, 0f, 100, 200, 300,
                     curve(0.645f, 0.045f, 0.355f, 1f), curve(0.23f, 1f, 0.32f, 1f),
                     curve(0.755f, 0.05f, 0.855f, 0.06f), 0xff1677ff, 0xff0958d9,
                     false, false);
