@@ -2,7 +2,19 @@ package pro.sketchware.activities.visualeditor;
 
 import android.content.Context;
 import android.graphics.Color;
-import android.os.Build;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.ClipDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import androidx.cardview.widget.CardView;
 
 import com.besome.sketch.beans.ViewBean;
 import com.besome.sketch.editor.view.ViewEditor;
@@ -108,9 +120,11 @@ public final class FluxPalette {
         if ("Button".equals(className) || "MaterialButton".equals(className)) {
             int height = liquid ? 48 : ios ? 44 : carbon ? 48 : fluent || ant ? 32 : 40;
             append(out, "android:minHeight", height + "dp");
-            append(out, "android:insetTop", "0dp");
-            append(out, "android:insetBottom", "0dp");
             append(out, "android:textAllCaps", "false");
+            if ("MaterialButton".equals(className)) {
+                append(out, "android:insetTop", "0dp");
+                append(out, "android:insetBottom", "0dp");
+            }
             append(out, "android:backgroundTint", liquid ? "#DDEAF7FF"
                     : ios ? "#FF007AFF" : accent);
             if ("MaterialButton".equals(className)) {
@@ -149,6 +163,93 @@ public final class FluxPalette {
             append(out, "android:progressTint", accent);
         }
         return out.toString();
+    }
+
+    /**
+     * Gives the existing editor canvas a source-specific native preview.
+     * The component remains a regular Android ViewBean in the project XML.
+     */
+    public static void applyEditorPreview(View view, ViewBean bean, Context context) {
+        String marker = "android:tag=\"flux|";
+        int start = bean.inject == null ? -1 : bean.inject.indexOf(marker);
+        if (start < 0) return;
+        start += marker.length();
+        int end = bean.inject.indexOf('"', start);
+        if (end < 0) return;
+        String[] parts = bean.inject.substring(start, end).split("\\|", 3);
+        if (parts.length < 3) return;
+        String source = parts[0];
+        boolean liquid = "Apple Liquid Glass · iOS 27".equals(source);
+        boolean ios = source.startsWith("Apple");
+        int density = Math.round(context.getResources().getDisplayMetrics().density);
+        if (view instanceof SeekBar seekBar) {
+            int track = liquid ? Color.argb(105, 230, 243, 255)
+                    : Color.argb(90, 0, 122, 255);
+            int progress = liquid ? Color.rgb(76, 145, 232) : Color.rgb(0, 122, 255);
+            GradientDrawable background = new GradientDrawable();
+            background.setColor(track);
+            background.setCornerRadius(3 * density);
+            GradientDrawable active = new GradientDrawable();
+            active.setColor(progress);
+            active.setCornerRadius(3 * density);
+            ClipDrawable clipped = new ClipDrawable(active, Gravity.LEFT, ClipDrawable.HORIZONTAL);
+            LayerDrawable layers = new LayerDrawable(new Drawable[]{background, clipped});
+            layers.setId(0, android.R.id.background);
+            layers.setId(1, android.R.id.progress);
+            layers.setLayerHeight(0, 4 * density);
+            layers.setLayerHeight(1, 4 * density);
+            layers.setLayerGravity(0, Gravity.CENTER_VERTICAL);
+            layers.setLayerGravity(1, Gravity.CENTER_VERTICAL);
+            seekBar.setProgressDrawable(layers);
+            GradientDrawable thumb = new GradientDrawable();
+            thumb.setShape(GradientDrawable.OVAL);
+            thumb.setColor(liquid ? Color.argb(246, 255, 255, 255) : Color.WHITE);
+            thumb.setStroke(density, liquid ? Color.argb(190, 255, 255, 255)
+                    : Color.rgb(0, 122, 255));
+            thumb.setSize((liquid ? 30 : 28) * density, (liquid ? 30 : 28) * density);
+            seekBar.setThumb(thumb);
+            seekBar.setSplitTrack(false);
+            seekBar.setMinimumHeight(ios ? 44 * density : 48 * density);
+            seekBar.setPadding(ios ? 14 * density : 8 * density, 0,
+                    ios ? 14 * density : 8 * density, 0);
+            return;
+        }
+        if (view instanceof Button button) {
+            GradientDrawable face = new GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    liquid ? new int[]{0xEFFFFFFF, 0xBFE3F1FF}
+                            : new int[]{0xFF1687FF, 0xFF006BE5});
+            face.setCornerRadius((liquid ? 26 : 12) * density);
+            if (liquid) face.setStroke(density, 0xD9FFFFFF);
+            Drawable background = new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), face, null);
+            button.setBackground(background);
+            button.setTextColor(liquid ? 0xFF17436F : Color.WHITE);
+            button.setAllCaps(false);
+            button.setMinHeight((liquid ? 48 : 44) * density);
+            button.setElevation((liquid ? 5 : 1) * density);
+            return;
+        }
+        if (view instanceof EditText editText && ios) {
+            GradientDrawable field = new GradientDrawable();
+            field.setColor(liquid ? 0xBFFFFFFF : 0xFFF2F2F7);
+            field.setCornerRadius((liquid ? 18 : 10) * density);
+            field.setStroke(density, liquid ? 0xBFFFFFFF : 0xFFE0E0E5);
+            editText.setBackground(field);
+            editText.setPadding(14 * density, 0, 14 * density, 0);
+            editText.setTextColor(0xFF1C1C1E);
+            editText.setHintTextColor(0xFF8E8E93);
+            editText.setMinHeight((liquid ? 50 : 44) * density);
+            return;
+        }
+        if (view instanceof CardView card && ios) {
+            card.setRadius((liquid ? 24 : 14) * density);
+            card.setCardElevation((liquid ? 2 : 0) * density);
+            card.setCardBackgroundColor(liquid ? 0xBFEAF4FF : 0xFFF2F2F7);
+        }
+        if (view instanceof TextView text && ios) {
+            text.setTextSize(liquid ? 16 : 17);
+            text.setTextColor(0xFF1C1C1E);
+        }
     }
 
     private static void append(StringBuilder out, String name, String value) {
