@@ -19,44 +19,40 @@ import com.google.gson.Gson;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 import dev.aldi.sayuti.editor.manage.LibraryDownloaderDialogFragment;
 import dev.aldi.sayuti.editor.manage.LocalLibrariesUtil;
 import mod.hey.studios.build.BuildSettings;
-import mod.hey.studios.util.Helper;
 import mod.hey.studios.project.ProjectSettings;
 import pro.sketchware.R;
 import pro.sketchware.utility.ThemeUtils;
 
-/**
- * Per-project switches for native design-system dependencies.
- *
- * Enabled libraries are stored in the same local_library manifest consumed by
- * ManageLocalLibrary and ProjectBuilder. Disabling a library removes only its
- * dependency group from that project; downloaded files are left in the shared
- * local library cache.
- */
+/** Per-project switches for optional native Android UI libraries. */
 public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
 
     private static final String FRAGMENT_TAG = "design_system_library_downloader";
-    private static final int TYPE_LIQUID_GLASS = 0;
-    private static final int TYPE_FLUENT_UI = 1;
 
+    // Coordinates are published Android artifacts; Lottie and CircleImageView
+    // are intentionally omitted because Flux already includes them.
     private static final DesignSystemDefinition[] LIBRARIES = {
-            new DesignSystemDefinition(
-                    TYPE_LIQUID_GLASS,
-                    "com.github.QWEA0:liquidglass:v2.0.10",
-                    R.string.design_systems_liquid_glass_title,
-                    R.string.design_systems_liquid_glass_description
-            ),
-            new DesignSystemDefinition(
-                    TYPE_FLUENT_UI,
-                    "com.microsoft.fluentui:FluentUIAndroid:0.3.14",
-                    R.string.design_systems_fluent_title,
-                    R.string.design_systems_fluent_description
-            )
+            new DesignSystemDefinition("com.github.Dimezis:BlurView:version-4.0.0",
+                    R.string.design_systems_blur_view_title,
+                    R.string.design_systems_blur_view_description),
+            new DesignSystemDefinition("com.github.PhilJay:MPAndroidChart:v3.1.0",
+                    R.string.design_systems_charts_title,
+                    R.string.design_systems_charts_description),
+            new DesignSystemDefinition("com.github.chrisbanes:PhotoView:2.3.0",
+                    R.string.design_systems_photo_view_title,
+                    R.string.design_systems_photo_view_description),
+            new DesignSystemDefinition("com.ramotion.foldingcell:folding-cell:1.2.3",
+                    R.string.design_systems_folding_cell_title,
+                    R.string.design_systems_folding_cell_description),
+            new DesignSystemDefinition("com.ramotion.circlemenu:circle-menu:0.3.2",
+                    R.string.design_systems_circle_menu_title,
+                    R.string.design_systems_circle_menu_description),
+            new DesignSystemDefinition("com.ramotion.paperonboarding:paper-onboarding:1.1.3",
+                    R.string.design_systems_paper_onboarding_title,
+                    R.string.design_systems_paper_onboarding_description)
     };
 
     private String scId;
@@ -74,33 +70,27 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
             return;
         }
 
-        // Ensures that the project manifest exists before the downloader is opened.
         LocalLibrariesUtil.getLocalLibraries(scId);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-        ));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         MaterialToolbar toolbar = new MaterialToolbar(this);
         toolbar.setTitle(R.string.design_systems_activity_title);
         root.addView(toolbar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(64)
-        ));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(64)));
+
         androidx.core.widget.NestedScrollView scrollView =
                 new androidx.core.widget.NestedScrollView(this);
         itemsContainer = new LinearLayout(this);
         itemsContainer.setOrientation(LinearLayout.VERTICAL);
         itemsContainer.setPadding(dp(16), dp(12), dp(16), dp(24));
         scrollView.addView(itemsContainer, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(scrollView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-        ));
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         setContentView(root);
         setSupportActionBar(toolbar);
@@ -111,12 +101,10 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
 
         ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
             androidx.core.graphics.Insets systemBars = insets.getInsets(
-                    androidx.core.view.WindowInsetsCompat.Type.systemBars()
-            );
+                    androidx.core.view.WindowInsetsCompat.Type.systemBars());
             root.setPadding(0, systemBars.top, 0, systemBars.bottom);
             return insets;
         });
-
         rebuildRows();
     }
 
@@ -129,7 +117,7 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
         intro.setText(R.string.design_systems_library_description);
         intro.setTextSize(14);
         intro.setTextColor(ThemeUtils.getColor(this, R.attr.colorOnSurfaceVariant));
-        intro.setPadding(dp(4), dp(0), dp(4), dp(12));
+        intro.setPadding(dp(4), 0, dp(4), dp(12));
         itemsContainer.addView(intro);
 
         for (DesignSystemDefinition definition : LIBRARIES) {
@@ -167,14 +155,13 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
 
         labels.addView(title);
         labels.addView(description);
-        row.addView(labels, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(labels, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         SwitchCompat toggle = new SwitchCompat(this);
         toggle.setChecked(isEnabledForProject(definition.coordinate));
         row.addView(toggle, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         toggle.setOnCheckedChangeListener((button, checked) -> {
             if (rebuildingRows) return;
@@ -191,8 +178,7 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
         card.addView(row);
         card.setOnClickListener(view -> toggle.setChecked(!toggle.isChecked()));
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        );
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cardParams.bottomMargin = dp(10);
         card.setLayoutParams(cardParams);
         return card;
@@ -200,8 +186,7 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
 
     private boolean isEnabledForProject(String coordinate) {
         for (HashMap<String, Object> library : LocalLibrariesUtil.getLocalLibraries(scId)) {
-            Object dependency = library.get("dependency");
-            if (coordinate.equals(dependency)) return true;
+            if (coordinate.equals(library.get("dependency"))) return true;
         }
         return false;
     }
@@ -260,14 +245,11 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
     }
 
     private static final class DesignSystemDefinition {
-        final int id;
         final String coordinate;
         final int titleResource;
         final int descriptionResource;
 
-        DesignSystemDefinition(int id, String coordinate, int titleResource,
-                               int descriptionResource) {
-            this.id = id;
+        DesignSystemDefinition(String coordinate, int titleResource, int descriptionResource) {
             this.coordinate = coordinate;
             this.titleResource = titleResource;
             this.descriptionResource = descriptionResource;
