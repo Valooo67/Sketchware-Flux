@@ -23,9 +23,12 @@
     <string name="design_systems_copy_example">Скопировать пример</string>
     <string name="design_systems_not_installed">Не установлена</string>
     <string name="design_systems_installed">Установлена</string>
+    <string name="design_systems_installed_palette">Установлена · доступна в палитре «Нативные UI»</string>
+    <string name="design_systems_installed_api">Установлена · используется через Java или Fragment</string>
+    <string name="design_systems_palette_category">Нативные UI</string>
     <string name="design_systems_group_components">КОМПОНЕНТЫ ИНТЕРФЕЙСА</string>
     <string name="design_systems_group_effects">ВИЗУАЛЬНЫЕ ЭФФЕКТЫ</string>
-    <string name="design_systems_note">Библиотеки добавляются в собираемое приложение. Используйте их View-классы в разметке экрана или Java-коде. Автоматически в палитре перетаскиваемых виджетов они не появляются.</string>
+    <string name="design_systems_note">Установите BlurView, MPAndroidChart или PhotoView, чтобы соответствующий виджет появился в редакторе разметки в разделе «Нативные UI». FoldingCell требует две дочерние разметки; CircleMenu создаётся из Java, а PaperOnboarding является Fragment — для них используйте примеры кода.</string>
     <string name="design_systems_examples_unavailable">Для этой библиотеки пока нет проверенного встроенного примера. Перед использованием откройте документацию.</string>
     <string name="design_systems_docs">GitHub</string>
     <string name="design_systems_example_copied">Пример скопирован</string>
