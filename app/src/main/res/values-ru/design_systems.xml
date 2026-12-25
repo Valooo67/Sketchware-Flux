@@ -23,6 +23,8 @@
     <string name="design_systems_copy_example">Скопировать пример</string>
     <string name="design_systems_not_installed">Не установлена</string>
     <string name="design_systems_installed">Установлена</string>
+    <string name="design_systems_installed_palette">Установлена · палитра</string>
+    <string name="design_systems_installed_api">Установлена · через код</string>
     <string name="design_systems_installed_palette">Установлена · доступна в палитре «Нативные UI»</string>
     <string name="design_systems_installed_api">Установлена · используется через Java или Fragment</string>
     <string name="design_systems_palette_category">Нативные UI</string>
