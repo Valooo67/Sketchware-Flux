@@ -19,6 +19,11 @@ public final class DesignSystemProjectConfig {
     public static final String FLUENT_UI = "fluent-ui";
     public static final String CUPERTINO = "cupertino";
     public static final String LIQUID_GLASS = "liquid-glass";
+    public static final String NEUMORPHISM = "neumorphism";
+    public static final String NEO_BRUTALISM = "neo-brutalism";
+    public static final String RETRO_SYNTHWAVE = "retro-synthwave";
+    public static final String GLASSMORPHISM = "glassmorphism";
+    public static final String FROSTED_GLASS = "frosted-glass";
 
     private static final String[] COMPOSE_SYSTEMS = {
             COMPOSE_MATERIAL3, FLUENT_UI, CUPERTINO, LIQUID_GLASS
