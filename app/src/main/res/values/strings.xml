@@ -958,6 +958,7 @@ ACTION_VIEW
     <string name="flux_releases_empty">No releases are available yet. Check your connection or open Flux on GitHub.</string>
     <string name="flux_commits_empty">No commit history is available yet.</string>
     <string name="flux_hierarchy_title">Hierarchy</string>
+    <string name="flux_hierarchy_description">Inspect and organize the views in this layout</string>
     <string name="flux_component_remove">Remove</string>
     <string name="flux_component_remove_hint">Remove this component from this project’s palette? Components already placed on the canvas will remain.</string>
 </resources>
