@@ -1,5 +1,7 @@
 package pro.sketchware.activities.visualeditor;
 
+import android.content.Context;
+import android.util.TypedValue;
 import android.view.animation.PathInterpolator;
 import android.animation.TimeInterpolator;
 
@@ -175,6 +177,52 @@ public final class DesignTokens {
                 springDampingFor(source), springStiffnessFor(source));
         this.gradientScale = new GradientScale(usesGradient, gradientStart, gradientEnd,
                 "Skeuomorphism".equals(source) ? 90 : 0);
+    }
+
+    /**
+     * Material 3 must read semantic colors from the Activity theme. On Android 12+
+     * that theme is overlaid by Monet; hard-coded preview tokens would otherwise
+     * ignore the user's wallpaper palette even though the app theme is dynamic.
+     */
+    private DesignTokens(DesignTokens base, ColorRoles roles, boolean dark) {
+        this.source = base.source;
+        this.accent = roles.primary;
+        this.onAccent = roles.onPrimary;
+        this.background = roles.surface;
+        this.surface = roles.surface;
+        this.surfaceAlt = roles.surfaceContainer;
+        this.text = roles.onSurface;
+        this.secondaryText = roles.onSurfaceVariant;
+        this.outline = roles.outline;
+        this.controlHeight = base.controlHeight;
+        this.minimumTouchTarget = base.minimumTouchTarget;
+        this.radiusSmall = base.radiusSmall;
+        this.radiusMedium = base.radiusMedium;
+        this.radiusLarge = base.radiusLarge;
+        this.spacingSmall = base.spacingSmall;
+        this.spacingMedium = base.spacingMedium;
+        this.spacingLarge = base.spacingLarge;
+        this.bodyTextSize = base.bodyTextSize;
+        this.titleTextSize = base.titleTextSize;
+        this.cornerStrokeWidth = base.cornerStrokeWidth;
+        this.elevation = base.elevation;
+        this.durationFast = base.durationFast;
+        this.durationStandard = base.durationStandard;
+        this.durationEmphasized = base.durationEmphasized;
+        this.standardMotion = base.standardMotion;
+        this.enterMotion = base.enterMotion;
+        this.exitMotion = base.exitMotion;
+        this.gradientStart = base.gradientStart;
+        this.gradientEnd = base.gradientEnd;
+        this.usesGradient = base.usesGradient;
+        this.squareGeometry = base.squareGeometry;
+        this.darkMode = dark;
+        this.colors = roles;
+        this.spacingScale = base.spacingScale;
+        this.typographyScale = base.typographyScale;
+        this.shapeScale = base.shapeScale;
+        this.motionScale = base.motionScale;
+        this.gradientScale = base.gradientScale;
     }
 
     private DesignTokens(DesignTokens base, boolean dark) {
@@ -415,6 +463,66 @@ public final class DesignTokens {
 
     private static TimeInterpolator curve(float x1, float y1, float x2, float y2) {
         return new PathInterpolator(x1, y1, x2, y2);
+    }
+
+    private static int resolveThemeColor(Context context, int attribute, int fallback) {
+        TypedValue value = new TypedValue();
+        if (!context.getTheme().resolveAttribute(attribute, value, true)) return fallback;
+        if (value.resourceId != 0) {
+            try {
+                return androidx.core.content.ContextCompat.getColor(context, value.resourceId);
+            } catch (RuntimeException ignored) {
+                return fallback;
+            }
+        }
+        return value.data;
+    }
+
+    private static ColorRoles resolveMaterial3Colors(Context context, boolean dark) {
+        ColorRoles fallback = createColorRoles("Material 3", dark,
+                0xff6750a4, 0xffffffff,
+                dark ? 0xff141218 : 0xfffffbfe,
+                dark ? 0xff211f26 : 0xfff3edf7,
+                dark ? 0xffe6e0e9 : 0xff1d1b20,
+                dark ? 0xffcac4d0 : 0xff49454f,
+                dark ? 0xff938f99 : 0xff79747e);
+        int primary = resolveThemeColor(context,
+                androidx.appcompat.R.attr.colorPrimary, fallback.primary);
+        int onPrimary = resolveThemeColor(context,
+                com.google.android.material.R.attr.colorOnPrimary, fallback.onPrimary);
+        int primaryContainer = resolveThemeColor(context,
+                com.google.android.material.R.attr.colorPrimaryContainer, fallback.primaryContainer);
+        int onPrimaryContainer = resolveThemeColor(context,
+                com.google.android.material.R.attr.colorOnPrimaryContainer, fallback.onPrimaryContainer);
+        int secondary = resolveThemeColor(context,
+                com.google.android.material.R.attr.colorSecondary, fallback.secondary);
+        int onSecondary = resolveThemeColor(context,
+                com.google.android.material.R.attr.colorOnSecondary, fallback.onSecondary);
+        int surface = resolveThemeColor(context,
+                com.google.android.material.R.attr.colorSurface, fallback.surface);
+        int surfaceContainer = resolveThemeColor(context,
+                com.google.android.material.R.attr.colorSurfaceContainer, fallback.surfaceContainer);
+        int surfaceVariant = resolveThemeColor(context,
+                com.google.android.material.R.attr.colorSurfaceVariant, fallback.surfaceVariant);
+        int onSurface = resolveThemeColor(context,
+                com.google.android.material.R.attr.colorOnSurface, fallback.onSurface);
+        int onSurfaceVariant = resolveThemeColor(context,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, fallback.onSurfaceVariant);
+        int outline = resolveThemeColor(context,
+                com.google.android.material.R.attr.colorOutline, fallback.outline);
+        int error = resolveThemeColor(context,
+                com.google.android.material.R.attr.colorError, fallback.error);
+        return new ColorRoles(primary, onPrimary, primaryContainer, onPrimaryContainer,
+                secondary, onSecondary, surface, surfaceContainer, surfaceVariant,
+                onSurface, onSurfaceVariant, outline, error, fallback.success, fallback.warning);
+    }
+
+    public static DesignTokens forSource(Context context, String source, boolean darkMode) {
+        if ("Material 3".equals(source) && context != null) {
+            DesignTokens base = forSource(source);
+            return new DesignTokens(base, resolveMaterial3Colors(context, darkMode), darkMode);
+        }
+        return forSource(source, darkMode);
     }
 
     public static DesignTokens forSource(String source, boolean darkMode) {
