@@ -172,7 +172,7 @@ public class VisualEditorActivity extends AppCompatActivity {
             this.widthMode = ComponentCatalog.prefersWrapContent(type) ? 1 : 0;
             List<String> variants = ComponentCatalog.getVariants(source, type);
             this.variant = variants.isEmpty() ? "Default" : variants.get(0);
-            this.treatment = "None";
+            this.treatment = "Liquid Glass".equals(source) ? "Liquid Glass" : "None";
             this.initialChecked = "Checkbox".equals(type) || "Radio Button".equals(type);
             this.progressValue = "Slider".equals(type) ? 58 : 62;
         }
