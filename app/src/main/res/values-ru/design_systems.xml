@@ -47,4 +47,18 @@
     <string name="design_systems_compiler_activate_failed">Compose Compiler скачан, но не удалось его активировать. Дизайн-система не была включена.</string>
     <string name="design_systems_state_save_failed">Не удалось сохранить настройки дизайн-систем проекта.</string>
     <string name="design_systems_install">Установить</string>
+
+    <string name="design_systems_neumorphism_title">Neumorphism</string>
+    <string name="design_systems_neumorphism_description">Мягкие выпуклые и вдавленные поверхности с парными светлыми и тёмными тенями, адаптивные светлые/тёмные токены и готовые стили кнопок, поверхностей и текста.</string>
+    <string name="design_systems_neo_brutalism_title">Neo-Brutalism</string>
+    <string name="design_systems_neo_brutalism_description">Яркие цветовые блоки, толстые чёрные контуры, жёсткие смещённые тени и контрастная типографика. Нативные Android drawable и styles.</string>
+    <string name="design_systems_retro_synthwave_title">Retro / Synthwave</string>
+    <string name="design_systems_retro_synthwave_description">Неоновые градиенты, голубые и розовые контуры, тёмные ретро-поверхности и готовые стили кнопок и заголовков.</string>
+    <string name="design_systems_glassmorphism_title">Glassmorphism</string>
+    <string name="design_systems_glassmorphism_description">Настоящее размытие фона через BlurView, полупрозрачные градиентные поверхности, тонкие стеклянные границы и светлые/тёмные токены текста.</string>
+    <string name="design_systems_frosted_glass_title">Frosted Glass</string>
+    <string name="design_systems_frosted_glass_description">Настоящее размытие фона через BlurView, плотный матовый оттенок, мягкая граница, светлые/тёмные ресурсы и готовые стили панелей и кнопок.</string>
+    <string name="design_systems_group_native_styles">НАТИВНЫЕ НАБОРЫ СТИЛЕЙ КОМПОНЕНТОВ</string>
+    <string name="design_systems_status_native_styles">Включена · нативные стили и ресурсы</string>
+
 </resources>

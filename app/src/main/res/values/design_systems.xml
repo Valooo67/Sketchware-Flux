@@ -47,4 +47,18 @@
     <string name="design_systems_compiler_activate_failed">The Compose compiler plug-in was downloaded but could not be activated. The design system has not been enabled.</string>
     <string name="design_systems_state_save_failed">Could not save design-system settings for this project.</string>
     <string name="design_systems_install">Install</string>
+
+    <string name="design_systems_neumorphism_title">Neumorphism</string>
+    <string name="design_systems_neumorphism_description">Soft raised and inset surfaces with paired light/dark shadows, adaptive light/dark tokens, and reusable button, surface and typography styles.</string>
+    <string name="design_systems_neo_brutalism_title">Neo-Brutalism</string>
+    <string name="design_systems_neo_brutalism_description">Bold flat color blocks, thick ink outlines, offset hard shadows and high-contrast typography. Ships as native Android drawable and style resources.</string>
+    <string name="design_systems_retro_synthwave_title">Retro / Synthwave</string>
+    <string name="design_systems_retro_synthwave_description">Neon gradients, cyan and pink outlines, dark retro surfaces and reusable button and headline styles.</string>
+    <string name="design_systems_glassmorphism_title">Glassmorphism</string>
+    <string name="design_systems_glassmorphism_description">Real backdrop blur through BlurView, translucent gradient surfaces, subtle glass borders and light/dark text tokens.</string>
+    <string name="design_systems_frosted_glass_title">Frosted Glass</string>
+    <string name="design_systems_frosted_glass_description">Real backdrop blur through BlurView with a denser frosted tint, soft border, light/dark resources and reusable panel and button styles.</string>
+    <string name="design_systems_group_native_styles">NATIVE COMPONENT STYLE PACKS</string>
+    <string name="design_systems_status_native_styles">Enabled · native styles and resources</string>
+
 </resources>
