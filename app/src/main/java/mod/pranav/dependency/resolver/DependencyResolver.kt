@@ -37,10 +37,12 @@ class DependencyResolver(
 ) {
     companion object {
         private const val GOOGLE_MAVEN_URL = "https://dl.google.com/dl/android/maven2"
+        private const val JITPACK_URL = "https://jitpack.io"
 
         private val DEFAULT_REPOS = """
           |[
           |    {"url": "$GOOGLE_MAVEN_URL", "name": "Google Maven"},
+          |    {"url": "$JITPACK_URL", "name": "JitPack"},
           |    {"url": "https://repo.hortonworks.com/content/repositories/releases", "name": "HortanWorks"},
           |    {"url": "https://maven.atlassian.com/content/repositories/atlassian-public", "name": "Atlassian"},
           |    {"url": "https://jcenter.bintray.com", "name": "JCenter"},
@@ -69,10 +71,20 @@ class DependencyResolver(
         }
         val configuredRepositories: ArrayList<HashMap<String, Any>> =
             Gson().fromJson(repositoriesJson.readText(), Helper.TYPE_MAP_LIST)
+        var repositoriesUpdated = false
         if (configuredRepositories.none { it["url"] == GOOGLE_MAVEN_URL }) {
             configuredRepositories.add(
                 hashMapOf("url" to GOOGLE_MAVEN_URL, "name" to "Google Maven")
             )
+            repositoriesUpdated = true
+        }
+        if (configuredRepositories.none { it["url"] == JITPACK_URL }) {
+            configuredRepositories.add(
+                hashMapOf("url" to JITPACK_URL, "name" to "JitPack")
+            )
+            repositoriesUpdated = true
+        }
+        if (repositoriesUpdated) {
             repositoriesJson.writeText(Gson().toJson(configuredRepositories))
         }
         configuredRepositories.forEach {
