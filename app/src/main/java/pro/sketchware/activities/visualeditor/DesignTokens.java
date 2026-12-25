@@ -511,7 +511,7 @@ public final class DesignTokens {
         int outline = resolveThemeColor(context,
                 com.google.android.material.R.attr.colorOutline, fallback.outline);
         int error = resolveThemeColor(context,
-                com.google.android.material.R.attr.colorError, fallback.error);
+                androidx.appcompat.R.attr.colorError, fallback.error);
         return new ColorRoles(primary, onPrimary, primaryContainer, onPrimaryContainer,
                 secondary, onSecondary, surface, surfaceContainer, surfaceVariant,
                 onSurface, onSurfaceVariant, outline, error, fallback.success, fallback.warning);
