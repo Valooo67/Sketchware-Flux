@@ -268,128 +268,25 @@ public final class ComponentRenderer {
             return createSourceChip(c, t, value, variant);
         }
         if ("Badge".equals(type)) {
-            TextView badge = text(c, t, value, 11, t.colors.onPrimary);
-            badge.setGravity(Gravity.CENTER);
-            badge.setPadding(dp(c, 8), 3, dp(c, 8), 3);
-            badge.setBackground(rounded(c,t.colors.primary, 20, 0, 0));
-            return badge;
+            return createSourceBadge(c, t, value);
         }
         if ("Avatar".equals(type)) {
-            TextView avatar = text(c, t, value == null ? "JD" : value, 14, t.colors.onPrimary);
-            avatar.setGravity(Gravity.CENTER);
-            avatar.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            int size = "Microsoft Fluent 2".equals(t.source) ? 32 : 40;
-            int radius = "IBM Carbon".equals(t.source) ? 4
-                    : "Microsoft Fluent 2".equals(t.source) ? 8 : size / 2;
-            int fill = "IBM Carbon".equals(t.source)
-                    ? t.colors.primary : t.colors.primary;
-            avatar.setMinWidth(dp(c, size));
-            avatar.setMinHeight(dp(c, size));
-            avatar.setBackground(rounded(c, fill, radius, 0, 0));
-            avatar.setContentDescription("Avatar " + value);
-            return avatar;
+            return createSourceAvatar(c, t, value);
         }
         if ("Progress".equals(type)) {
-            if ("Material 3".equals(t.source)) {
-                com.google.android.material.progressindicator.LinearProgressIndicator progress =
-                        new com.google.android.material.progressindicator.LinearProgressIndicator(c);
-                progress.setIndeterminate(false);
-                progress.setMax(100);
-                progress.setProgressCompat(progressValue, false);
-                progress.setIndicatorColor(t.colors.primary);
-                progress.setTrackColor(t.colors.surfaceVariant);
-                progress.setTrackThickness(dp(c, 4));
-                return progress;
-            }
-            ProgressBar progress = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
-            progress.setIndeterminate(false);
-            progress.setMax(100);
-            progress.setProgress(progressValue);
-            progress.setProgressTintList(ColorStateList.valueOf(t.colors.primary));
-            progress.setProgressBackgroundTintList(ColorStateList.valueOf(t.colors.surfaceVariant));
-            progress.setMinimumHeight(dp(c, 4));
-            return progress;
+            return createSourceLinearProgress(c, t, progressValue);
         }
         if ("Bottom App Bar".equals(type)) {
-            LinearLayout bar = new LinearLayout(c);
-            bar.setGravity(Gravity.CENTER);
-            bar.setBackgroundColor(t.colors.surface);
-            int[] actions = {R.drawable.ic_mtrl_home, R.drawable.ic_mtrl_add,
-                    R.drawable.ic_mtrl_search, R.drawable.ic_mtrl_more_vertical};
-            for (int action : actions) {
-                ImageView item = new ImageView(c);
-                item.setImageResource(action);
-                item.setColorFilter(t.colors.primary);
-                item.setContentDescription("Navigation action");
-                item.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-                bar.addView(item, new LinearLayout.LayoutParams(0, dp(c, 56), 1));
-            }
-            return bar;
+            return createSourceBottomAppBar(c, t);
         }
         if ("Navigation Rail".equals(type)) {
-            LinearLayout rail = new LinearLayout(c);
-            rail.setOrientation(LinearLayout.VERTICAL);
-            rail.setGravity(Gravity.CENTER);
-            rail.setPadding(dp(c, 4), dp(c, 8), dp(c, 4), dp(c, 8));
-            rail.setBackgroundColor(t.colors.surface);
-            int[] items = {R.drawable.ic_mtrl_home, R.drawable.ic_mtrl_search,
-                    R.drawable.ic_mtrl_grid, R.drawable.ic_mtrl_profile};
-            for (int i = 0; i < items.length; i++) {
-                ImageView item = new ImageView(c);
-                item.setImageResource(items[i]);
-                item.setColorFilter(i == 0 ? t.colors.primary : t.colors.onSurfaceVariant);
-                item.setContentDescription("Navigation destination");
-                item.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-                rail.addView(item, lpLocal(c, 56, 48));
-            }
-            return rail;
+            return createSourceNavigationRail(c, t);
         }
         if ("Accordion".equals(type)) {
-            LinearLayout accordion = new LinearLayout(c);
-            accordion.setOrientation(LinearLayout.VERTICAL);
-            accordion.setBackground(rounded(c, t.colors.surface, t.shapeScale.medium,
-                    t.colors.outline, t.shapeScale.stroke));
-            LinearLayout header = new LinearLayout(c);
-            header.setGravity(Gravity.CENTER_VERTICAL);
-            header.setPadding(dp(c, 14), 0, dp(c, 12), 0);
-            header.setMinimumHeight(dp(c, 48));
-            TextView headerTitle = text(c, t, value, t.bodyTextSize, t.colors.onSurface);
-            header.addView(headerTitle, new LinearLayout.LayoutParams(0, -1, 1));
-            ImageView expandIcon = materialIcon(c, t, "arrow_down", 20);
-            header.addView(expandIcon, lpLocal(c, 24, 24));
-            TextView body = text(c, t, "Supporting information and additional details.", 13,
-                    t.colors.onSurfaceVariant);
-            body.setPadding(dp(c, 14), dp(c, 8), dp(c, 14), dp(c, 14));
-            body.setVisibility("Expanded".equals(variant) ? View.VISIBLE : View.GONE);
-            accordion.addView(header);
-            accordion.addView(body);
-            header.setOnClickListener(v -> {
-                boolean show = body.getVisibility() != View.VISIBLE;
-                if (show) {
-                    body.setVisibility(View.VISIBLE);
-                    body.setAlpha(0f);
-                    body.setTranslationY(dp(c, -4));
-                    body.animate().alpha(1f).translationY(0f)
-                            .setDuration(t.motionScale.standard)
-                            .setInterpolator(t.motionScale.entranceEasing).start();
-                } else {
-                    body.animate().alpha(0f).translationY(dp(c, -4))
-                            .setDuration(t.motionScale.fast)
-                            .setInterpolator(t.motionScale.exitEasing)
-                            .withEndAction(() -> body.setVisibility(View.GONE)).start();
-                }
-                expandIcon.setImageResource(resolveIconResource(c, show ? "arrow_up" : "arrow_down"));
-            });
-            return accordion;
+            return createSourceAccordion(c, t, value, variant);
         }
         if ("Circular Progress".equals(type) || "Spinner".equals(type)) {
-            ProgressBar progress = new ProgressBar(c);
-            progress.setIndeterminate(true);
-            progress.setIndeterminateTintList(ColorStateList.valueOf(t.colors.primary));
-            progress.setMinimumWidth(dp(c, 40));
-            progress.setMinimumHeight(dp(c, 40));
-            progress.setContentDescription(value);
-            return progress;
+            return createSourceCircularProgress(c, t, value);
         }
         if ("Skeleton".equals(type)) {
             LinearLayout skeleton = new LinearLayout(c);
@@ -687,41 +584,10 @@ public final class ComponentRenderer {
             return divider;
         }
         if ("Top App Bar".equals(type)) {
-            LinearLayout bar = new LinearLayout(c);
-            bar.setOrientation(LinearLayout.HORIZONTAL);
-            bar.setGravity(Gravity.CENTER_VERTICAL);
-            bar.setPadding(dp(c, 12), 0, dp(c, 12), 0);
-            bar.setMinimumHeight(dp(c, 56));
-            bar.setBackgroundColor(t.colors.surface);
-            ImageView back = materialIcon(c, t, "arrow_left", 24);
-            bar.addView(back, new LinearLayout.LayoutParams(dp(c, 40), -1));
-            TextView title = text(c, t, value, t.titleTextSize, t.colors.onSurface);
-            title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-            ImageView actions = materialIcon(c, t, "more_vertical", 22);
-            bar.addView(actions, new LinearLayout.LayoutParams(dp(c, 36), -1));
-            return bar;
+            return createSourceTopAppBar(c, t, value);
         }
         if ("Bottom Navigation".equals(type)) {
-            LinearLayout nav = new LinearLayout(c);
-            nav.setOrientation(LinearLayout.HORIZONTAL);
-            nav.setGravity(Gravity.CENTER);
-            nav.setBackgroundColor(t.colors.surface);
-            String[] labels = {"Home", "Search", "Profile"};
-            for (int i = 0; i < labels.length; i++) {
-                LinearLayout item = new LinearLayout(c);
-                item.setGravity(Gravity.CENTER);
-                item.setOrientation(LinearLayout.VERTICAL);
-                ImageView icon = materialIcon(c, t,
-                        new String[]{"home", "search", "profile"}[i], 20);
-                icon.setColorFilter(i == 0 ? t.colors.primary : t.colors.onSurfaceVariant);
-                item.addView(icon, new LinearLayout.LayoutParams(-1, dp(c, 24)));
-                TextView label = text(c, t, labels[i], 10, i == 0 ? t.colors.primary : t.colors.onSurfaceVariant);
-                label.setGravity(Gravity.CENTER);
-                item.addView(label, new LinearLayout.LayoutParams(-1, dp(c, 18)));
-                nav.addView(item, new LinearLayout.LayoutParams(0, dp(c, 56), 1));
-            }
-            return nav;
+            return createSourceBottomNavigation(c, t);
         }
         if ("Image".equals(type)) {
             FrameLayout imageFrame = new FrameLayout(c);
@@ -782,6 +648,342 @@ public final class ComponentRenderer {
         TextView fallback = text(c, t, value, t.bodyTextSize, t.colors.onSurface);
         fallback.setPadding(dp(c, 8), dp(c, 8), dp(c, 8), dp(c, 8));
         return fallback;
+    }
+
+    private static View createSourceBadge(Context c, DesignTokens t, String value) {
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        boolean ant = "Ant Design".equals(t.source);
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        boolean m3 = "Material 3".equals(t.source);
+
+        int height = carbon ? 24 : ant || apple ? 20 : fluent ? 16 : m3 ? 16 : 18;
+        int radius = carbon ? 12 : ant || apple ? height / 2 : fluent ? 4 : height / 2;
+        int fill = carbon ? 0xff0f62fe : fluent ? 0xffd13438
+                : ant ? 0xffff4d4f : apple ? 0xffff3b30
+                : m3 ? t.colors.primary : 0xffb00020;
+        int textColor = Color.WHITE;
+        TextView badge = text(c, t, value, carbon ? 12 : fluent || ant ? 12 : 11, textColor);
+        badge.setGravity(Gravity.CENTER);
+        badge.setPadding(dp(c, carbon ? 8 : ant ? 7 : 6), 0,
+                dp(c, carbon ? 8 : ant ? 7 : 6), 0);
+        badge.setMinHeight(dp(c, height));
+        badge.setMinWidth(dp(c, ant ? 20 : 0));
+        badge.setBackground(rounded(c, fill, radius, 0, 0));
+        return badge;
+    }
+
+    private static View createSourceAvatar(Context c, DesignTokens t, String value) {
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        boolean ant = "Ant Design".equals(t.source);
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        boolean m3 = "Material 3".equals(t.source);
+        int size = carbon || fluent ? 32 : apple ? 36 : 40;
+        int radius = carbon ? 0 : fluent ? 8 : size / 2;
+        int fill = carbon ? 0xffe0e0e0 : fluent ? 0xfff0f0f0
+                : apple ? 0xffe5e5ea : m3 ? t.colors.primaryContainer
+                : ant ? 0xff1677ff : t.colors.primary;
+        int textColor = carbon || fluent || apple ? t.colors.onSurface
+                : m3 ? t.colors.onPrimaryContainer : Color.WHITE;
+        String initials = value == null ? "JD" : value;
+        TextView avatar = text(c, t, initials, carbon || fluent ? 13 : 14, textColor);
+        avatar.setGravity(Gravity.CENTER);
+        avatar.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        avatar.setMinWidth(dp(c, size));
+        avatar.setMinHeight(dp(c, size));
+        avatar.setBackground(rounded(c, fill, radius, 0, 0));
+        avatar.setContentDescription("Avatar " + initials);
+        return avatar;
+    }
+
+    private static View createSourceLinearProgress(Context c, DesignTokens t, int progressValue) {
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        boolean ant = "Ant Design".equals(t.source);
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        boolean m2 = "Material 2".equals(t.source);
+        int height = carbon ? 4 : fluent || m2 ? 2 : apple ? 4 : ant ? 6 : 4;
+        int radius = carbon ? 0 : height / 2;
+        int track = carbon ? 0xffe0e0e0
+                : fluent ? (t.darkMode ? 0xff3d3d3d : 0xffe0e0e0)
+                : ant ? 0xfff5f5f5 : t.colors.surfaceVariant;
+        int fill = t.colors.primary;
+
+        ProgressBar progress = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setIndeterminate(false);
+        progress.setMax(100);
+        progress.setProgress(progressValue);
+        GradientDrawable trackDrawable = rounded(c, track, radius, 0, 0);
+        GradientDrawable barDrawable = rounded(c, fill, radius, 0, 0);
+        ClipDrawable clipped = new ClipDrawable(barDrawable, Gravity.START, ClipDrawable.HORIZONTAL);
+        LayerDrawable layers = new LayerDrawable(new Drawable[] {trackDrawable, clipped});
+        layers.setId(0, android.R.id.background);
+        layers.setId(1, android.R.id.progress);
+        progress.setProgressDrawable(layers);
+        progress.setMinimumHeight(dp(c, height));
+        progress.setContentDescription("Progress " + progressValue + " percent");
+        return progress;
+    }
+
+    private static View createSourceCircularProgress(Context c, DesignTokens t, String description) {
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean ant = "Ant Design".equals(t.source);
+        boolean m2 = "Material 2".equals(t.source);
+        int size = apple ? 22 : ant ? 24 : fluent ? 32 : carbon ? 32 : 40;
+        int thickness = ant || fluent ? 3 : carbon ? 4 : m2 ? 4 : 4;
+
+        if ("Material 3".equals(t.source)) {
+            com.google.android.material.progressindicator.CircularProgressIndicator progress =
+                    new com.google.android.material.progressindicator.CircularProgressIndicator(c);
+            progress.setIndeterminate(true);
+            progress.setIndicatorSize(dp(c, 40));
+            progress.setTrackThickness(dp(c, 4));
+            progress.setIndicatorColor(t.colors.primary);
+            progress.setTrackColor(t.colors.surfaceVariant);
+            progress.setContentDescription(description);
+            return progress;
+        }
+        ProgressBar progress = new ProgressBar(c);
+        progress.setIndeterminate(true);
+        progress.setIndeterminateTintList(ColorStateList.valueOf(
+                apple ? t.colors.secondaryText : t.colors.primary));
+        progress.setMinimumWidth(dp(c, size));
+        progress.setMinimumHeight(dp(c, size));
+        progress.setContentDescription(description);
+        return progress;
+    }
+
+    private static View createSourceTopAppBar(Context c, DesignTokens t, String value) {
+        boolean m2 = "Material 2".equals(t.source);
+        boolean m3 = "Material 3".equals(t.source);
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean ant = "Ant Design".equals(t.source);
+        int height = apple ? 44 : fluent || carbon || ant ? 48 : m3 ? 64 : 56;
+        int padding = carbon ? 16 : 12;
+        int fill = carbon ? 0xfff4f4f4 : ant ? Color.WHITE : t.colors.surface;
+
+        LinearLayout bar = new LinearLayout(c);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(c, padding), 0, dp(c, padding), 0);
+        bar.setMinimumHeight(dp(c, height));
+        bar.setBackgroundColor(fill);
+        if (m2) bar.setElevation(dp(c, 4));
+        else if (ant || carbon || fluent) {
+            View separator = new View(c);
+            separator.setBackgroundColor(carbon ? 0xffe0e0e0 : 0xfff0f0f0);
+            bar.setForeground(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        }
+
+        ImageView back = materialIcon(c, t, "arrow_left", 20);
+        back.setColorFilter(carbon ? t.colors.onSurface : t.colors.onSurfaceVariant);
+        bar.addView(back, lpLocal(c, apple ? 32 : 40, -1));
+
+        TextView title = text(c, t, value, apple ? 17 : carbon ? 16 : m3 ? 22 : 20,
+                t.colors.onSurface);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setGravity(apple ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, -2, 1);
+        bar.addView(title, titleParams);
+
+        ImageView actions = materialIcon(c, t, "more_vertical", 20);
+        actions.setColorFilter(t.colors.onSurfaceVariant);
+        bar.addView(actions, lpLocal(c, apple ? 32 : 36, -1));
+        return bar;
+    }
+
+    private static View createSourceBottomAppBar(Context c, DesignTokens t) {
+        boolean m2 = "Material 2".equals(t.source);
+        boolean m3 = "Material 3".equals(t.source);
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean ant = "Ant Design".equals(t.source);
+        int height = m3 ? 80 : apple ? 50 : carbon || fluent || ant ? 48 : 56;
+        int fill = carbon ? 0xfff4f4f4 : ant ? Color.WHITE : t.colors.surface;
+        LinearLayout bar = new LinearLayout(c);
+        bar.setGravity(Gravity.CENTER);
+        bar.setBackgroundColor(fill);
+        bar.setMinimumHeight(dp(c, height));
+        if (m2) bar.setElevation(dp(c, 4));
+        int[] icons = {R.drawable.ic_mtrl_home, R.drawable.ic_mtrl_search,
+                R.drawable.ic_mtrl_add, R.drawable.ic_mtrl_more_vertical};
+        for (int i = 0; i < icons.length; i++) {
+            FrameLayout cell = new FrameLayout(c);
+            ImageView icon = new ImageView(c);
+            icon.setImageResource(icons[i]);
+            int selected = i == 0;
+            icon.setColorFilter(selected ? t.colors.primary : t.colors.onSurfaceVariant);
+            FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(dp(c, 24), dp(c, 24),
+                    Gravity.CENTER);
+            cell.addView(icon, ip);
+            if (m3 && selected) {
+                cell.setBackground(rounded(c, t.colors.secondaryContainer, 20, 0, 0));
+            } else if (carbon && selected) {
+                cell.setBackgroundColor(0xffe0e0e0);
+            }
+            bar.addView(cell, new LinearLayout.LayoutParams(0, dp(c, height), 1));
+        }
+        if (apple || ant) {
+            View divider = new View(c);
+            divider.setBackgroundColor(apple ? 0xffc6c6c8 : 0xfff0f0f0);
+            // The component preview is only the navigation bar surface; the line
+            // stays as a top-edge cue without changing the tap targets.
+            bar.setBackground(rounded(c, fill, 0, 0, 0));
+        }
+        return bar;
+    }
+
+    private static View createSourceBottomNavigation(Context c, DesignTokens t) {
+        boolean m2 = "Material 2".equals(t.source);
+        boolean m3 = "Material 3".equals(t.source);
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean ant = "Ant Design".equals(t.source);
+        int height = m3 ? 80 : apple ? 49 : carbon || fluent ? 56 : ant ? 56 : 56;
+        int iconSize = carbon || fluent || ant ? 20 : 24;
+        LinearLayout nav = new LinearLayout(c);
+        nav.setOrientation(LinearLayout.HORIZONTAL);
+        nav.setGravity(Gravity.CENTER);
+        nav.setBackgroundColor(ant ? Color.WHITE : t.colors.surface);
+        nav.setMinimumHeight(dp(c, height));
+        if (m2) nav.setElevation(dp(c, 8));
+        if (ant || apple) {
+            nav.setBackground(rounded(c, ant ? Color.WHITE : t.colors.surface, 0,
+                    ant ? 0xfff0f0f0 : 0xffc6c6c8, 1));
+        }
+
+        String[] labels = {"Home", "Search", "Profile"};
+        String[] names = {"home", "search", "profile"};
+        for (int i = 0; i < labels.length; i++) {
+            boolean selected = i == 0;
+            LinearLayout item = new LinearLayout(c);
+            item.setGravity(Gravity.CENTER);
+            item.setOrientation(LinearLayout.VERTICAL);
+            if (m3 && selected) {
+                item.setBackground(rounded(c, t.colors.secondaryContainer, 18, 0, 0));
+            } else if (ant && selected) {
+                item.setBackground(rounded(c, 0xffe6f4ff, 6, 0, 0));
+            } else if (carbon && selected) {
+                item.setBackgroundColor(0xffe0e0e0);
+            }
+            ImageView icon = materialIcon(c, t, names[i], iconSize);
+            icon.setColorFilter(selected ? t.colors.primary : t.colors.onSurfaceVariant);
+            item.addView(icon, new LinearLayout.LayoutParams(-1, dp(c, 24)));
+            if (m2 || m3 || apple || fluent || ant) {
+                TextView label = text(c, t, labels[i], apple ? 10 : 11,
+                        selected ? t.colors.primary : t.colors.onSurfaceVariant);
+                label.setGravity(Gravity.CENTER);
+                item.addView(label, new LinearLayout.LayoutParams(-1, dp(c, 18)));
+            }
+            nav.addView(item, new LinearLayout.LayoutParams(0, dp(c, height), 1));
+        }
+        return nav;
+    }
+
+    private static View createSourceNavigationRail(Context c, DesignTokens t) {
+        boolean m2 = "Material 2".equals(t.source);
+        boolean m3 = "Material 3".equals(t.source);
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean ant = "Ant Design".equals(t.source);
+        int width = m3 ? 80 : m2 ? 72 : fluent ? 56 : carbon ? 48 : ant ? 64 : 72;
+        LinearLayout rail = new LinearLayout(c);
+        rail.setOrientation(LinearLayout.VERTICAL);
+        rail.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        rail.setPadding(dp(c, 4), dp(c, 8), dp(c, 4), dp(c, 8));
+        rail.setBackgroundColor(carbon ? 0xfff4f4f4 : ant ? Color.WHITE : t.colors.surface);
+        rail.setMinimumWidth(dp(c, width));
+        String[] names = {"home", "search", "grid", "profile"};
+        String[] labels = {"Home", "Search", "Files", "Profile"};
+        for (int i = 0; i < names.length; i++) {
+            boolean selected = i == 0;
+            LinearLayout item = new LinearLayout(c);
+            item.setGravity(Gravity.CENTER);
+            item.setOrientation(LinearLayout.VERTICAL);
+            if (m3 && selected) {
+                item.setBackground(rounded(c, t.colors.secondaryContainer, 18, 0, 0));
+            } else if (ant && selected) {
+                item.setBackground(rounded(c, 0xffe6f4ff, 6, 0, 0));
+            } else if (apple && selected) {
+                item.setBackground(rounded(c, 0x2677aaff, 10, 0, 0));
+            } else if (carbon && selected) {
+                item.setBackground(rounded(c, 0xffe0e0e0, 0, 0xff0f62fe, 2));
+            }
+            ImageView icon = materialIcon(c, t, names[i], 22);
+            icon.setColorFilter(selected ? t.colors.primary : t.colors.onSurfaceVariant);
+            item.addView(icon, new LinearLayout.LayoutParams(-1, dp(c, 28)));
+            TextView label = text(c, t, labels[i], 10,
+                    selected ? t.colors.primary : t.colors.onSurfaceVariant);
+            label.setGravity(Gravity.CENTER);
+            item.addView(label, new LinearLayout.LayoutParams(-1, dp(c, 18)));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(c, width - 8), dp(c, 56));
+            params.bottomMargin = dp(c, 4);
+            rail.addView(item, params);
+        }
+        return rail;
+    }
+
+    private static View createSourceAccordion(Context c, DesignTokens t, String value, String variant) {
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean ant = "Ant Design".equals(t.source);
+        boolean m2 = "Material 2".equals(t.source);
+        int headerHeight = apple ? 44 : fluent ? 32 : carbon ? 48 : ant ? 40 : 48;
+        int radius = ant ? 6 : apple || carbon || fluent ? 0 : t.shapeScale.medium;
+        int stroke = ant ? (t.darkMode ? 0xff424242 : 0xffd9d9d9)
+                : carbon ? 0xffe0e0e0 : t.colors.outline;
+        LinearLayout accordion = new LinearLayout(c);
+        accordion.setOrientation(LinearLayout.VERTICAL);
+        accordion.setBackground(rounded(c, t.colors.surface, radius,
+                apple || fluent ? 0 : stroke, apple || fluent ? 0 : 1));
+        LinearLayout header = new LinearLayout(c);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(c, carbon ? 16 : 12), 0, dp(c, 12), 0);
+        TextView title = text(c, t, value, apple ? 17 : 14, t.colors.onSurface);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        header.addView(title, new LinearLayout.LayoutParams(0, -1, 1));
+        ImageView icon = materialIcon(c, t, "arrow_down", 18);
+        header.addView(icon, lpLocal(c, 24, 24));
+        accordion.addView(header, new LinearLayout.LayoutParams(-1, dp(c, headerHeight)));
+
+        TextView body = text(c, t, "Supporting information and additional details.", 13,
+                t.colors.onSurfaceVariant);
+        body.setPadding(dp(c, 12), dp(c, 8), dp(c, 12), dp(c, 14));
+        body.setVisibility("Expanded".equals(variant) ? View.VISIBLE : View.GONE);
+        accordion.addView(body);
+        if (carbon || fluent) {
+            View divider = new View(c);
+            divider.setBackgroundColor(stroke);
+            accordion.addView(divider, lpLocal(c, -1, 1));
+        }
+        header.setClickable(true);
+        header.setOnClickListener(v -> {
+            boolean show = body.getVisibility() != View.VISIBLE;
+            if (show) {
+                body.setVisibility(View.VISIBLE);
+                body.setAlpha(0f);
+                body.setTranslationY(dp(c, -4));
+                body.animate().alpha(1f).translationY(0f)
+                        .setDuration(t.motionScale.standard)
+                        .setInterpolator(t.motionScale.entranceEasing).start();
+            } else {
+                body.animate().alpha(0f).translationY(dp(c, -4))
+                        .setDuration(t.motionScale.fast)
+                        .setInterpolator(t.motionScale.exitEasing)
+                        .withEndAction(() -> body.setVisibility(View.GONE)).start();
+            }
+            icon.setImageResource(resolveIconResource(c, show ? "arrow_up" : "arrow_down"));
+        });
+        return accordion;
     }
 
     private static View createSourceButton(Context c, DesignTokens t, String value,
