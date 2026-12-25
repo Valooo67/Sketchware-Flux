@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="flux_visual_editor_title">Визуальный редактор</string>
+    <string name="flux_visual_editor_description">Проектирование интерфейса этого проекта</string>
+    <string name="flux_hierarchy_title">Иерархия</string>
+</resources>
