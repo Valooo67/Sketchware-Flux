@@ -1470,7 +1470,7 @@ public final class ComponentRenderer {
                 layout.setEndIconOnClickListener(v -> showOptions.run());
                 input.setOnClickListener(v -> showOptions.run());
             }
-            layout.addView(input, new ViewGroup.LayoutParams(-1, -2));
+            layout.addView(input, new LinearLayout.LayoutParams(-1, -2));
             return layout;
         }
 
