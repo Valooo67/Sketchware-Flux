@@ -32,6 +32,7 @@ import java.util.Comparator;
 
 import mod.hey.studios.util.Helper;
 import pro.sketchware.R;
+import pro.sketchware.activities.visualeditor.FluxComponentPicker;
 import pro.sketchware.utility.SketchwareUtil;
 import pro.sketchware.widgets.WidgetsCreatorManager;
 
@@ -356,6 +357,8 @@ public class ViewEditorFragment extends qA {
         viewEditor.addWidget(PaletteWidget.b.k, "", "CalendarView", "CalendarView");
         widgetsCreatorManager.addWidgetsByTitle("Date & Time");
         widgetsCreatorManager.addExtraClasses();
+        FluxComponentPicker.populatePalette(viewEditor, requireContext(),
+                sc_id, projectFileBean.getXmlName());
     }
 
     private void startAnimation() {
@@ -554,7 +557,10 @@ public class ViewEditorFragment extends qA {
         } else if (itemId == R.id.menu_view_undo) {
             onUndo();
         } else if (itemId == R.id.menu_view_visual_editor) {
-            ((DesignActivity) requireActivity()).toVisualEditor();
+            if (projectFileBean != null) {
+                FluxComponentPicker.show(requireActivity(), sc_id,
+                        projectFileBean.getXmlName(), this::e);
+            }
         } else if (itemId == R.id.menu_view_hierarchy) {
             ((DesignActivity) requireActivity()).toHierarchyEditor();
         }
