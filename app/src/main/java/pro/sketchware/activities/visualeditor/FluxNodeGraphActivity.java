@@ -1,5 +1,7 @@
 package pro.sketchware.activities.visualeditor;
 
+import pro.sketchware.R;
+
 import android.content.Intent;
 import android.content.ClipData;
 import android.content.SharedPreferences;

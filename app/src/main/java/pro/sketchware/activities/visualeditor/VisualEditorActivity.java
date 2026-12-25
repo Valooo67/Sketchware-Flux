@@ -1,5 +1,7 @@
 package pro.sketchware.activities.visualeditor;
 
+import pro.sketchware.R;
+
 import android.graphics.Color;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.ColorDrawable;

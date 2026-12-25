@@ -1,5 +1,7 @@
 package pro.sketchware.activities.visualeditor;
 
+import pro.sketchware.R;
+
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -1433,7 +1435,7 @@ public final class ComponentRenderer {
             button.setIconSize(dp(c, 24));
         } else {
             button.setText(value);
-            button.setTypeface(Typeface.DEFAULT, Typeface.MEDIUM);
+            button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         }
 
         int fill = t.colors.primary;
