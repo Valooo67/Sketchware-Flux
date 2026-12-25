@@ -255,6 +255,7 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
                         DependencyDownloadItem item = findOrCreateDependencyItem(dep);
                         item.setError(Helper.getResString(R.string.library_downloader_version_not_available));
                         dependencyAdapter.updateDependency(item);
+                        setDownloadState(false);
                     });
                 }
 
@@ -275,6 +276,9 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
                         DependencyDownloadItem item = findOrCreateDependencyItem(dep);
                         item.setError(Helper.getResString(R.string.library_downloader_dependencies_not_found));
                         dependencyAdapter.updateDependency(item);
+                        setDownloadState(false);
+                        SketchwareUtil.showAnErrorOccurredDialog(getActivity(),
+                                Helper.getResString(R.string.library_downloader_dependencies_not_found));
                     });
                 }
 
