@@ -48,7 +48,7 @@ public final class FluxPalette {
         map.put("name", className);
         map.put("componentText", defaultText(context, entry.type));
         map.put("type", ViewBean.getViewTypeByTypeName(className));
-        map.put("position", position);
+        map.put("position", -position - 1);
         map.put("inject", buildInject(entry.source, entry.type, variant, className));
         return map;
     }
