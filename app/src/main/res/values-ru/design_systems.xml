@@ -25,8 +25,6 @@
     <string name="design_systems_installed">Установлена</string>
     <string name="design_systems_installed_palette">Установлена · палитра</string>
     <string name="design_systems_installed_api">Установлена · через код</string>
-    <string name="design_systems_installed_palette">Установлена · доступна в палитре «Нативные UI»</string>
-    <string name="design_systems_installed_api">Установлена · используется через Java или Fragment</string>
     <string name="design_systems_palette_category">Нативные UI</string>
     <string name="design_systems_group_components">КОМПОНЕНТЫ ИНТЕРФЕЙСА</string>
     <string name="design_systems_group_effects">ВИЗУАЛЬНЫЕ ЭФФЕКТЫ</string>
