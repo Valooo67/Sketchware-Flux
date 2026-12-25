@@ -48,6 +48,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.radiobutton.MaterialRadioButton;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -254,10 +255,12 @@ public final class ComponentRenderer {
                     layout.setStartIconTintList(ColorStateList.valueOf(t.colors.onSurfaceVariant));
                 }
                 if ("Dropdown".equals(type) || "Select".equals(type) || "Combobox".equals(type)) {
-                    layout.setEndIconMode(TextInputLayout.END_ICON_DROPDOWN_MENU);
+                    layout.setEndIconMode(TextInputLayout.END_ICON_CUSTOM);
+                    layout.setEndIconDrawable(R.drawable.ic_mtrl_arrow_down);
+                    layout.setEndIconTintList(ColorStateList.valueOf(t.colors.onSurfaceVariant));
                     input.setFocusable(false);
-                    input.setClickable(false);
-                    input.setOnClickListener(v -> {
+                    input.setClickable(true);
+                    Runnable showOptions = () -> {
                         PopupMenu menu = new PopupMenu(c, input);
                         for (String option : new String[] {"Option 1", "Option 2", "Option 3"}) {
                             menu.getMenu().add(option).setOnMenuItemClickListener(item -> {
@@ -266,7 +269,9 @@ public final class ComponentRenderer {
                             });
                         }
                         menu.show();
-                    });
+                    };
+                    layout.setEndIconOnClickListener(v -> showOptions.run());
+                    input.setOnClickListener(v -> showOptions.run());
                 }
                 layout.addView(input, new ViewGroup.LayoutParams(-1, -2));
                 return layout;
@@ -1084,6 +1089,16 @@ public final class ComponentRenderer {
     }
 
     private static View createSwitch(Context c, DesignTokens t, boolean checked) {
+        if ("Material 3".equals(t.source)) {
+            MaterialSwitch materialSwitch = new MaterialSwitch(c);
+            materialSwitch.setChecked(checked);
+            materialSwitch.setText("Switch");
+            materialSwitch.setTextColor(t.colors.onSurface);
+            materialSwitch.setThumbTintList(ColorStateList.valueOf(t.colors.onPrimary));
+            materialSwitch.setTrackTintList(ColorStateList.valueOf(t.colors.primaryContainer));
+            materialSwitch.setMinHeight(dp(c, t.minimumTouchTarget));
+            return materialSwitch;
+        }
         boolean apple = "Apple HIG · iOS 18".equals(t.source);
         boolean fluent = "Microsoft Fluent 2".equals(t.source);
         int trackWidth = apple ? 51 : fluent ? 36 : 52;

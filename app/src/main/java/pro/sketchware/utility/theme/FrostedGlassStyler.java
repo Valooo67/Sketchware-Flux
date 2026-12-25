@@ -70,7 +70,10 @@ public final class FrostedGlassStyler {
         if (!(contentView instanceof ViewGroup)) return;
         ViewGroup content = (ViewGroup) contentView;
         BlurTarget target;
-        if (content.getChildCount() == 1 && content.getChildAt(0) instanceof BlurTarget) {
+        View explicitTarget = activity.findViewById(pro.sketchware.R.id.flux_blur_target);
+        if (explicitTarget instanceof BlurTarget) {
+            target = (BlurTarget) explicitTarget;
+        } else if (content.getChildCount() == 1 && content.getChildAt(0) instanceof BlurTarget) {
             target = (BlurTarget) content.getChildAt(0);
         } else {
             if (content.getChildCount() == 0) return;
@@ -80,14 +83,21 @@ public final class FrostedGlassStyler {
             target = new BlurTarget(activity);
             while (content.getChildCount() > 0) {
                 View child = content.getChildAt(0);
-                ViewGroup.LayoutParams params = child.getLayoutParams();
+                ViewGroup.LayoutParams sourceParams = child.getLayoutParams();
                 content.removeViewAt(0);
-                if (params == null) {
-                    params = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams frameParams;
+                if (sourceParams == null) {
+                    frameParams = new FrameLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT);
+                } else if (sourceParams instanceof FrameLayout.LayoutParams) {
+                    frameParams = (FrameLayout.LayoutParams) sourceParams;
+                } else {
+                    // The new parent is a FrameLayout. Convert the old root params
+                    // instead of handing Coordinator/Drawer/Constraint params to it.
+                    frameParams = new FrameLayout.LayoutParams(sourceParams);
                 }
-                target.addView(child, params);
+                target.addView(child, frameParams);
             }
             content.addView(target, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
