@@ -176,13 +176,18 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                     GROUP_NATIVE_STYLES,
                     false,
                     "https://en.wikipedia.org/wiki/Neumorphism",
-                    "XML — the project receives light/dark tokens, layered soft-shadow backgrounds and reusable styles:\n\n"
+                    "XML + Java — apply the component style, then attach the generated dual soft-shadow drawable:\n\n"
                             + "<Button\n"
+                            + "    android:id=\"@+id/neu_button\"\n"
                             + "    style=\"@style/Widget.Flux.Neumorphism.Button\"\n"
                             + "    android:layout_width=\"wrap_content\"\n"
                             + "    android:layout_height=\"wrap_content\"\n"
                             + "    android:text=\"Soft button\" />\n\n"
-                            + "Surface: @style/Widget.Flux.Neumorphism.Surface"
+                            + "Button button = findViewById(R.id.neu_button);\n"
+                            + "float d = getResources().getDisplayMetrics().density;\n"
+                            + "FluxNeumorphicBackground.apply(button, 0xffe7ebf2, 0xffb8c0cc, 0xffffffff, 14f*d, 8f*d, 3f*d);\n\n"
+                            + "The helper is installed in com.flux.design and draws both blurred shadow passes in software. " 
+                            + "Surface style: @style/Widget.Flux.Neumorphism.Surface"
             ),
             new DesignSystemDefinition(
                     DesignSystemProjectConfig.NEO_BRUTALISM,
