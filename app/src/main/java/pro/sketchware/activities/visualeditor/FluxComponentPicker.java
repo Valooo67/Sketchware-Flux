@@ -177,6 +177,28 @@ public final class FluxComponentPicker {
         }
     }
 
+    /** Offers removal for a Flux palette entry dragged to the native delete target. */
+    public static void showPaletteItemActions(FragmentActivity activity,
+            String projectId, String projectFileName, int positionTag, Runnable onPaletteChanged) {
+        int index = -positionTag - 1;
+        List<PaletteItem> items = readItems(activity, projectId, projectFileName);
+        if (positionTag >= 0 || index < 0 || index >= items.size()) return;
+        PaletteItem item = items.get(index);
+        String title = localComponent(activity, item.type) + " · "
+                + shortSource(activity, item.source) + " · "
+                + localVariant(activity, item.variant);
+        new MaterialAlertDialogBuilder(activity)
+                .setTitle(title)
+                .setMessage(R.string.flux_component_remove_hint)
+                .setNegativeButton(R.string.common_word_cancel, null)
+                .setPositiveButton(R.string.flux_component_remove, (dialog, which) -> {
+                    items.remove(index);
+                    writeItems(activity, projectId, projectFileName, items);
+                    if (onPaletteChanged != null) onPaletteChanged.run();
+                })
+                .show();
+    }
+
     private static void populateList(FragmentActivity activity, LinearLayout list,
             String source, String query, String projectId, String projectFileName,
             BottomSheetDialog dialog, Runnable onPaletteChanged) {
@@ -289,6 +311,11 @@ public final class FluxComponentPicker {
         }
         if (items.size() >= MAX_SAVED_ITEMS) return;
         items.add(item);
+        writeItems(context, projectId, projectFileName, items);
+    }
+
+    private static void writeItems(Context context, String projectId,
+            String projectFileName, List<PaletteItem> items) {
         JSONArray array = new JSONArray();
         for (PaletteItem value : items) {
             JSONObject object = new JSONObject();
