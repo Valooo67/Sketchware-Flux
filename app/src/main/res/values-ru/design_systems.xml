@@ -27,4 +27,8 @@
     <string name="design_systems_group_effects">ВИЗУАЛЬНЫЕ ЭФФЕКТЫ</string>
     <string name="design_systems_note">Библиотеки добавляются в собираемое приложение. Используйте их View-классы в разметке экрана или Java-коде. Автоматически в палитре перетаскиваемых виджетов они не появляются.</string>
     <string name="design_systems_examples_unavailable">Для этой библиотеки пока нет проверенного встроенного примера. Перед использованием откройте документацию.</string>
+    <string name="design_systems_docs">GitHub</string>
+    <string name="design_systems_example_copied">Пример скопирован</string>
+    <string name="design_systems_docs_unavailable">Не удалось открыть документацию</string>
+    <string name="design_systems_close">Закрыть</string>
 </resources>
