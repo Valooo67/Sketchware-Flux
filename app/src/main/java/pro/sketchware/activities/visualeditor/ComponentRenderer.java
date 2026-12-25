@@ -20,6 +20,8 @@ import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.ClipDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.content.res.Configuration;
@@ -142,14 +144,7 @@ public final class ComponentRenderer {
                 check.setMinHeight(dp(c, t.minimumTouchTarget));
                 return check;
             }
-            CheckBox check = new CheckBox(c);
-            check.setText(value);
-            check.setTextSize(t.bodyTextSize);
-            check.setTextColor(t.colors.onSurface);
-            check.setChecked(checked);
-            check.setButtonTintList(ColorStateList.valueOf(t.colors.primary));
-            check.setMinHeight(dp(c, t.minimumTouchTarget));
-            return check;
+            return createCheckbox(c, t, value, checked);
         }
         if ("Radio Button".equals(type)) {
             if ("Material 3".equals(t.source)) {
@@ -162,14 +157,7 @@ public final class ComponentRenderer {
                 radio.setMinHeight(dp(c, t.minimumTouchTarget));
                 return radio;
             }
-            RadioButton radio = new RadioButton(c);
-            radio.setText(value);
-            radio.setTextSize(t.bodyTextSize);
-            radio.setTextColor(t.colors.onSurface);
-            radio.setChecked(checked);
-            radio.setButtonTintList(ColorStateList.valueOf(t.colors.primary));
-            radio.setMinHeight(dp(c, t.minimumTouchTarget));
-            return radio;
+            return createRadio(c, t, value, checked);
         }
         if ("Slider".equals(type)) {
             if ("Material 3".equals(t.source)) {
@@ -197,9 +185,33 @@ public final class ComponentRenderer {
             SeekBar slider = new SeekBar(c);
             slider.setMax(100);
             slider.setProgress(progressValue);
-            slider.setProgressTintList(ColorStateList.valueOf(t.colors.primary));
-            slider.setThumbTintList(ColorStateList.valueOf(t.colors.primary));
             slider.setMinHeight(dp(c, t.minimumTouchTarget));
+            slider.setPadding(dp(c, 8), 0, dp(c, 8), 0);
+            boolean carbonSlider = "IBM Carbon".equals(t.source);
+            boolean appleSlider = "Apple HIG · iOS 18".equals(t.source);
+            int trackHeight = appleSlider ? 4 : carbonSlider ? 2
+                    : "Material 2".equals(t.source) ? 2 : 4;
+            int thumbSize = appleSlider ? 28 : carbonSlider ? 12
+                    : "Material 2".equals(t.source) ? 12 : 18;
+            int trackRadius = carbonSlider ? 0 : trackHeight / 2;
+            GradientDrawable trackBackground = rounded(c, t.colors.surfaceVariant,
+                    trackRadius, 0, 0);
+            GradientDrawable trackProgress = rounded(c, t.colors.primary,
+                    trackRadius, 0, 0);
+            ClipDrawable clippedProgress = new ClipDrawable(trackProgress,
+                    Gravity.START, ClipDrawable.HORIZONTAL);
+            LayerDrawable progressLayers = new LayerDrawable(
+                    new Drawable[] {trackBackground, clippedProgress});
+            progressLayers.setId(0, android.R.id.background);
+            progressLayers.setId(1, android.R.id.progress);
+            slider.setProgressDrawable(progressLayers);
+            GradientDrawable thumb = new GradientDrawable();
+            thumb.setShape(carbonSlider ? GradientDrawable.RECTANGLE : GradientDrawable.OVAL);
+            thumb.setColor(appleSlider ? Color.WHITE : t.colors.surface);
+            thumb.setStroke(dp(c, carbonSlider ? 1 : 2), t.colors.primary);
+            thumb.setSize(dp(c, thumbSize), dp(c, thumbSize));
+            slider.setThumb(thumb);
+            slider.setThumbOffset(dp(c, thumbSize / 2));
             wrap.addView(slider, new LinearLayout.LayoutParams(-1, dp(c, t.minimumTouchTarget)));
             return wrap;
         }
@@ -1088,6 +1100,89 @@ public final class ComponentRenderer {
         return input;
     }
 
+    private static View createCheckbox(Context c, DesignTokens t, String labelText,
+            boolean initiallyChecked) {
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean material2 = "Material 2".equals(t.source);
+        int size = apple ? 22 : carbon ? 16 : material2 ? 18 : fluent ? 18 : 18;
+        int radius = apple ? 5 : carbon ? 0 : material2 ? 2 : fluent ? 4 : 3;
+
+        LinearLayout row = new LinearLayout(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setMinimumHeight(dp(c, t.minimumTouchTarget));
+        FrameLayout box = new FrameLayout(c);
+        box.setBackground(rounded(c, initiallyChecked ? t.colors.primary : t.colors.surface,
+                radius, initiallyChecked ? t.colors.primary : t.colors.outline,
+                dp(c, material2 ? 1 : 1)));
+        ImageView check = materialIcon(c, t, "check", size - 4);
+        check.setColorFilter(Color.WHITE);
+        check.setVisibility(initiallyChecked ? View.VISIBLE : View.GONE);
+        box.addView(check, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        row.addView(box, new LinearLayout.LayoutParams(dp(c, size), dp(c, size)));
+        TextView caption = text(c, t, labelText, t.bodyTextSize, t.colors.onSurface);
+        LinearLayout.LayoutParams captionParams = new LinearLayout.LayoutParams(0, -2, 1);
+        captionParams.leftMargin = dp(c, t.spacingScale.get(2));
+        row.addView(caption, captionParams);
+        row.setTag(initiallyChecked);
+        row.setContentDescription(labelText);
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setOnClickListener(v -> {
+            boolean next = !Boolean.TRUE.equals(row.getTag());
+            row.setTag(next);
+            box.setBackground(rounded(c, next ? t.colors.primary : t.colors.surface,
+                    radius, next ? t.colors.primary : t.colors.outline, 1));
+            check.setVisibility(next ? View.VISIBLE : View.GONE);
+        });
+        return row;
+    }
+
+    private static View createRadio(Context c, DesignTokens t, String labelText,
+            boolean initiallyChecked) {
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        int size = apple ? 22 : carbon ? 16 : fluent ? 18 : 20;
+        int dotSize = apple ? 10 : 8;
+
+        LinearLayout row = new LinearLayout(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setMinimumHeight(dp(c, t.minimumTouchTarget));
+        FrameLayout ring = new FrameLayout(c);
+        GradientDrawable ringShape = new GradientDrawable();
+        ringShape.setShape(GradientDrawable.OVAL);
+        ringShape.setColor(Color.TRANSPARENT);
+        ringShape.setStroke(dp(c, 2), initiallyChecked ? t.colors.primary : t.colors.outline);
+        ring.setBackground(ringShape);
+        View dot = new View(c);
+        GradientDrawable dotShape = new GradientDrawable();
+        dotShape.setShape(GradientDrawable.OVAL);
+        dotShape.setColor(t.colors.primary);
+        dot.setBackground(dotShape);
+        dot.setVisibility(initiallyChecked ? View.VISIBLE : View.GONE);
+        ring.addView(dot, new FrameLayout.LayoutParams(dp(c, dotSize), dp(c, dotSize), Gravity.CENTER));
+        row.addView(ring, new LinearLayout.LayoutParams(dp(c, size), dp(c, size)));
+        TextView caption = text(c, t, labelText, t.bodyTextSize, t.colors.onSurface);
+        LinearLayout.LayoutParams captionParams = new LinearLayout.LayoutParams(0, -2, 1);
+        captionParams.leftMargin = dp(c, t.spacingScale.get(2));
+        row.addView(caption, captionParams);
+        row.setTag(initiallyChecked);
+        row.setContentDescription(labelText);
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setOnClickListener(v -> {
+            boolean next = !Boolean.TRUE.equals(row.getTag());
+            row.setTag(next);
+            ringShape.setStroke(dp(c, 2), next ? t.colors.primary : t.colors.outline);
+            dot.setVisibility(next ? View.VISIBLE : View.GONE);
+        });
+        return row;
+    }
+
     private static View createSwitch(Context c, DesignTokens t, boolean checked) {
         if ("Material 3".equals(t.source)) {
             MaterialSwitch materialSwitch = new MaterialSwitch(c);
@@ -1101,10 +1196,17 @@ public final class ComponentRenderer {
         }
         boolean apple = "Apple HIG · iOS 18".equals(t.source);
         boolean fluent = "Microsoft Fluent 2".equals(t.source);
-        int trackWidth = apple ? 51 : fluent ? 36 : 52;
-        int trackHeight = apple ? 31 : fluent ? 20 : 32;
-        int thumbSize = apple ? 27 : fluent ? 16 : 24;
-        int thumbInset = apple ? 2 : fluent ? 2 : 4;
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean material2 = "Material 2".equals(t.source);
+        boolean ant = "Ant Design".equals(t.source);
+        int trackWidth = apple ? 51 : fluent ? 36 : carbon ? 40 : material2 ? 34 : ant ? 36 : 52;
+        int trackHeight = apple ? 31 : fluent ? 20 : carbon ? 24 : material2 ? 14 : ant ? 20 : 32;
+        int thumbSize = apple ? 27 : fluent ? 16 : carbon ? 16 : material2 ? 20 : ant ? 16 : 24;
+        int thumbInset = apple ? 2 : fluent ? 2 : carbon ? 2 : material2 ? 0 : ant ? 2 : 4;
+        int trackRadius = apple ? trackHeight / 2 : fluent ? 4 : carbon ? 0
+                : material2 ? 7 : ant ? 10 : trackHeight / 2;
+        int thumbRadius = apple || material2 ? thumbSize / 2
+                : carbon ? 0 : fluent || ant ? 4 : thumbSize / 2;
         int activeTrack = apple ? t.colors.success : t.colors.primary;
         int inactiveTrack = apple ? (t.darkMode ? 0xff39393d : 0xffe9e9eb)
                 : t.colors.surfaceVariant;
@@ -1119,7 +1221,7 @@ public final class ComponentRenderer {
 
         FrameLayout track = new FrameLayout(c);
         track.setBackground(rounded(c, checked ? activeTrack : inactiveTrack,
-                trackHeight / 2, t.colors.outline, t.shapeScale.stroke));
+                trackRadius, t.colors.outline, material2 ? 1 : t.shapeScale.stroke));
         FrameLayout.LayoutParams trackParams =
                 new FrameLayout.LayoutParams(dp(c, trackWidth), dp(c, trackHeight), Gravity.CENTER);
         hitTarget.addView(track, trackParams);
@@ -1128,7 +1230,7 @@ public final class ComponentRenderer {
         FrameLayout.LayoutParams thumbParams = new FrameLayout.LayoutParams(
                 dp(c, thumbSize), dp(c, thumbSize), Gravity.CENTER_VERTICAL | Gravity.START);
         thumbParams.leftMargin = dp(c, thumbInset);
-        thumb.setBackground(rounded(c, Color.WHITE, thumbSize / 2, 0, 0));
+        thumb.setBackground(rounded(c, Color.WHITE, thumbRadius, 0, 0));
         thumb.setElevation(dp(c, 1));
         track.addView(thumb, thumbParams);
 
@@ -1139,7 +1241,7 @@ public final class ComponentRenderer {
             boolean next = !Boolean.TRUE.equals(hitTarget.getTag());
             hitTarget.setTag(next);
             track.setBackground(rounded(c, next ? activeTrack : inactiveTrack,
-                    trackHeight / 2, t.colors.outline, t.shapeScale.stroke));
+                    trackRadius, t.colors.outline, material2 ? 1 : t.shapeScale.stroke));
             thumb.animate().translationX(next ? dp(c, travel) : 0)
                     .setDuration(t.motionScale.standard)
                     .setInterpolator(t.motionScale.standardEasing).start();
