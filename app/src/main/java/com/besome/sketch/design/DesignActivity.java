@@ -1116,6 +1116,18 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
     }
 
     /**
+     * Opens the Flux visual designer for the currently selected project layout.
+     */
+    void toVisualEditor() {
+        if (projectFile == null) projectFile = getDefaultProjectFile();
+        Intent intent = new Intent(this, pro.sketchware.activities.visualeditor.VisualEditorActivity.class);
+        intent.putExtra("sc_id", sc_id);
+        intent.putExtra("project_file_name", projectFile == null
+                ? ProjectFileBean.DEFAULT_XML_NAME : projectFile.getXmlName());
+        startActivity(intent);
+    }
+
+    /**
      * Opens {@link ManageImageActivity}.
      */
     void toImageManager() {
