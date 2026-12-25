@@ -16,7 +16,7 @@ public final class ComponentCatalog {
 
     public static final String[] BROWSE_FILTERS = {
             "All", "Material 2", "Material 3", "Apple HIG · iOS 18",
-            "Microsoft Fluent 2", "IBM Carbon", "Ant Design",
+            "Apple Liquid Glass · iOS 27", "Microsoft Fluent 2", "IBM Carbon", "Ant Design",
             "Layout primitives"
     };
 
@@ -24,6 +24,7 @@ public final class ComponentCatalog {
             "Material 2",
             "Material 3",
             "Apple HIG · iOS 18",
+            "Apple Liquid Glass · iOS 27",
             "Microsoft Fluent 2",
             "IBM Carbon",
             "Ant Design",
@@ -291,7 +292,9 @@ public final class ComponentCatalog {
         List<String> values = new ArrayList<>();
         if ("Button".equals(type) || "Icon Button".equals(type)
                 || "Floating Action Button".equals(type)) {
-            if ("Apple HIG · iOS 18".equals(source)) {
+            if ("Apple Liquid Glass · iOS 27".equals(source)) {
+                Collections.addAll(values, "Glass", "Prominent Glass", "Clear Glass", "Tinted");
+            } else if ("Apple HIG · iOS 18".equals(source)) {
                 Collections.addAll(values, "Filled", "Gray", "Tinted", "Plain");
             } else if ("Microsoft Fluent 2".equals(source)) {
                 Collections.addAll(values, "Primary", "Secondary", "Subtle", "Transparent");
@@ -305,7 +308,9 @@ public final class ComponentCatalog {
                 Collections.addAll(values, "Filled", "Tonal", "Outlined", "Text", "Elevated");
             }
         } else if ("Card".equals(type)) {
-            if ("Apple HIG · iOS 18".equals(source)) {
+            if ("Apple Liquid Glass · iOS 27".equals(source)) {
+                Collections.addAll(values, "Glass", "Clear Glass", "Inset");
+            } else if ("Apple HIG · iOS 18".equals(source)) {
                 Collections.addAll(values, "Grouped", "Inset", "Plain");
             } else if ("Microsoft Fluent 2".equals(source)) {
                 Collections.addAll(values, "Filled", "Elevated", "Outline");
@@ -319,7 +324,9 @@ public final class ComponentCatalog {
         } else if ("Text Field".equals(type) || "Search Field".equals(type)
                 || "Dropdown".equals(type) || "Select".equals(type)
                 || "Combobox".equals(type)) {
-            if ("Apple HIG · iOS 18".equals(source)) {
+            if ("Apple Liquid Glass · iOS 27".equals(source)) {
+                Collections.addAll(values, "Glass", "Clear Glass", "Tinted");
+            } else if ("Apple HIG · iOS 18".equals(source)) {
                 Collections.addAll(values, "Rounded", "Filled", "Underlined");
             } else if ("Microsoft Fluent 2".equals(source)) {
                 Collections.addAll(values, "Outline", "Filled", "Underlined");
@@ -332,7 +339,9 @@ public final class ComponentCatalog {
             }
         } else if ("Tabs".equals(type) || "Segmented Control".equals(type)
                 || "Bottom Navigation".equals(type)) {
-            if ("Apple HIG · iOS 18".equals(source)) {
+            if ("Apple Liquid Glass · iOS 27".equals(source)) {
+                Collections.addAll(values, "Glass", "Floating", "Compact");
+            } else if ("Apple HIG · iOS 18".equals(source)) {
                 Collections.addAll(values, "Segmented", "Underline", "Plain");
             } else if ("IBM Carbon".equals(source)) {
                 Collections.addAll(values, "Contained", "Line", "Plain");
