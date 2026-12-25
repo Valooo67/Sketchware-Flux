@@ -749,7 +749,7 @@ public final class ComponentRenderer {
         ProgressBar progress = new ProgressBar(c);
         progress.setIndeterminate(true);
         progress.setIndeterminateTintList(ColorStateList.valueOf(
-                apple ? t.colors.secondaryText : t.colors.primary));
+                apple ? t.colors.onSurfaceVariant : t.colors.primary));
         progress.setMinimumWidth(dp(c, size));
         progress.setMinimumHeight(dp(c, size));
         progress.setContentDescription(description);
@@ -823,7 +823,7 @@ public final class ComponentRenderer {
                     Gravity.CENTER);
             cell.addView(icon, ip);
             if (m3 && selected) {
-                cell.setBackground(rounded(c, t.colors.secondaryContainer, 20, 0, 0));
+                cell.setBackground(rounded(c, t.colors.primaryContainer, 20, 0, 0));
             } else if (carbon && selected) {
                 cell.setBackgroundColor(0xffe0e0e0);
             }
@@ -867,7 +867,7 @@ public final class ComponentRenderer {
             item.setGravity(Gravity.CENTER);
             item.setOrientation(LinearLayout.VERTICAL);
             if (m3 && selected) {
-                item.setBackground(rounded(c, t.colors.secondaryContainer, 18, 0, 0));
+                item.setBackground(rounded(c, t.colors.primaryContainer, 18, 0, 0));
             } else if (ant && selected) {
                 item.setBackground(rounded(c, 0xffe6f4ff, 6, 0, 0));
             } else if (carbon && selected) {
@@ -909,7 +909,7 @@ public final class ComponentRenderer {
             item.setGravity(Gravity.CENTER);
             item.setOrientation(LinearLayout.VERTICAL);
             if (m3 && selected) {
-                item.setBackground(rounded(c, t.colors.secondaryContainer, 18, 0, 0));
+                item.setBackground(rounded(c, t.colors.primaryContainer, 18, 0, 0));
             } else if (ant && selected) {
                 item.setBackground(rounded(c, 0xffe6f4ff, 6, 0, 0));
             } else if (apple && selected) {
