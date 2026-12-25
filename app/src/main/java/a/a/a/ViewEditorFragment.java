@@ -80,6 +80,12 @@ public class ViewEditorFragment extends qA {
                         projectFileBean.getXmlName(), positionTag, this::e);
             }
         });
+        viewEditor.setFluxPaletteActionsListener(positionTag -> {
+            if (projectFileBean != null) {
+                FluxComponentPicker.showPaletteItemActions(requireActivity(), sc_id,
+                        projectFileBean.getXmlName(), positionTag, this::e);
+            }
+        });
         viewEditor.setScreenType(getResources().getConfiguration().orientation);
         widgetsCreatorManager = new WidgetsCreatorManager(this);
         viewEditor.widgetsCreatorManager = widgetsCreatorManager;
