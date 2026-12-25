@@ -1,0 +1,256 @@
+package pro.sketchware.activities.visualeditor;
+
+import android.content.Context;
+import android.graphics.Color;
+import android.os.Build;
+
+import com.besome.sketch.beans.ViewBean;
+import com.besome.sketch.editor.view.ViewEditor;
+
+import java.util.HashMap;
+import java.util.List;
+
+/**
+ * Adds non-Material design-system widgets directly to Sketchware's existing
+ * View palette. There is deliberately no second editor or picker screen.
+ */
+public final class FluxPalette {
+    private FluxPalette() {}
+
+    public static void populatePalette(ViewEditor editor, Context context) {
+        String[] sources = {
+                "Apple HIG · iOS 18",
+                "Apple Liquid Glass · iOS 27",
+                "Microsoft Fluent 2",
+                "IBM Carbon",
+                "Ant Design",
+                "Layout primitives"
+        };
+        int position = 0;
+        for (String source : sources) {
+            editor.paletteWidget.extraTitle(localSource(context, source), 1);
+            List<ComponentCatalog.Entry> entries = ComponentCatalog.getEntries(source, "");
+            for (ComponentCatalog.Entry entry : entries) {
+                List<String> variants = ComponentCatalog.getVariants(source, entry.type);
+                String variant = variants.isEmpty() ? "Default" : variants.get(0);
+                editor.createCustomWidget(createWidget(context, entry, variant, position++));
+            }
+        }
+    }
+
+    private static HashMap<String, Object> createWidget(Context context,
+            ComponentCatalog.Entry entry, String variant, int position) {
+        String className = viewClassFor(entry.source, entry.type);
+        HashMap<String, Object> map = new HashMap<>();
+        map.put("Class", "Flux Design Systems");
+        map.put("title", localComponent(context, entry.type) + " · "
+                + localSource(context, entry.source));
+        map.put("name", className);
+        map.put("componentText", defaultText(context, entry.type));
+        map.put("type", ViewBean.getViewTypeByTypeName(className));
+        map.put("position", position);
+        map.put("inject", buildInject(entry.source, entry.type, variant, className));
+        return map;
+    }
+
+    private static String viewClassFor(String source, String component) {
+        boolean material = "Material 2".equals(source) || "Material 3".equals(source);
+        switch (component) {
+            case "Text": case "Heading": case "List Item": case "Badge":
+            case "Alert": case "Tooltip": case "Toast": case "Skeleton":
+            case "Divider": case "Breadcrumb": case "Pagination":
+                return "TextView";
+            case "Icon": case "Image": case "Avatar":
+                return "ImageView";
+            case "Button": case "Icon Button": case "Floating Action Button":
+                return material ? "MaterialButton" : "Button";
+            case "Menu": case "File Upload": case "Dialog": case "Bottom Sheet":
+                return material ? "MaterialButton" : "Button";
+            case "Text Field": case "Text Area": case "Password Field":
+            case "Number Input": case "Search Field": case "Time Picker":
+                return "EditText";
+            case "Dropdown": case "Select": case "Combobox":
+                return "Spinner";
+            case "Switch": return "Switch";
+            case "Checkbox": return "CheckBox";
+            case "Radio Button": return "RadioButton";
+            case "Slider": return "SeekBar";
+            case "Card": case "Accordion": return "CardView";
+            case "Tabs": case "Segmented Control": return "TabLayout";
+            case "Bottom Navigation": case "Bottom App Bar":
+            case "Navigation Rail": case "Top App Bar":
+                return "BottomNavigationView";
+            case "Date Picker": case "Calendar": return "CalendarView";
+            case "Progress": case "Circular Progress": case "Spinner":
+                return "ProgressBar";
+            case "Carousel": case "Table": case "Tree":
+                return "RecyclerView";
+            case "Row": case "Column": case "Container": case "Spacer":
+            case "Stepper":
+                return "LinearLayout";
+            default:
+                return "TextView";
+        }
+    }
+
+    private static String buildInject(String source, String type, String variant, String className) {
+        StringBuilder out = new StringBuilder();
+        append(out, "android:tag", "flux|" + source + "|" + type + "|" + variant);
+        boolean ios = source.startsWith("Apple");
+        boolean liquid = "Apple Liquid Glass · iOS 27".equals(source);
+        boolean fluent = "Microsoft Fluent 2".equals(source);
+        boolean carbon = "IBM Carbon".equals(source);
+        boolean ant = "Ant Design".equals(source);
+        String accent = liquid ? "#4C91E8" : ios ? "#007AFF"
+                : fluent ? "#0F6CBD" : carbon ? "#0F62FE"
+                : ant ? "#1677FF" : "#6750A4";
+
+        if ("Button".equals(className) || "MaterialButton".equals(className)) {
+            int height = liquid ? 48 : ios ? 44 : carbon ? 48 : fluent || ant ? 32 : 40;
+            append(out, "android:minHeight", height + "dp");
+            append(out, "android:insetTop", "0dp");
+            append(out, "android:insetBottom", "0dp");
+            append(out, "android:textAllCaps", "false");
+            append(out, "android:backgroundTint", liquid ? "#DDEAF7FF"
+                    : ios ? "#FF007AFF" : accent);
+            if ("MaterialButton".equals(className)) {
+                append(out, "app:cornerRadius", (liquid ? "26" : ios ? "12" : carbon ? "0" : fluent ? "4" : "6") + "dp");
+            }
+        } else if ("EditText".equals(className)) {
+            int height = liquid ? 50 : ios ? 44 : fluent || ant ? 32 : carbon ? 40 : 56;
+            append(out, "android:minHeight", height + "dp");
+            append(out, "android:paddingLeft", "12dp");
+            append(out, "android:paddingRight", "12dp");
+            append(out, "android:backgroundTint", liquid ? "#B7D7F5" : accent);
+        } else if ("Switch".equals(className) || "CheckBox".equals(className)
+                || "RadioButton".equals(className)) {
+            append(out, "android:minHeight", ios ? "44dp" : "48dp");
+            append(out, "android:buttonTint", accent);
+            if (liquid && "Switch".equals(className)) {
+                append(out, "android:thumbTint", "#F2FFFFFF");
+                append(out, "android:trackTint", "#8FAED0");
+            }
+        } else if ("SeekBar".equals(className)) {
+            append(out, "android:minHeight", liquid ? "48dp" : ios ? "44dp" : "48dp");
+            append(out, "android:progressTint", liquid ? "#4C91E8" : accent);
+            append(out, "android:secondaryProgressTint", liquid ? "#80B8ED" : accent);
+            append(out, "android:thumbTint", liquid ? "#F7FFFFFF" : ios ? "#FFFFFFFF" : accent);
+        } else if ("CardView".equals(className)) {
+            int radius = liquid ? 24 : ios ? 14 : carbon ? 0 : 8;
+            append(out, "app:cardCornerRadius", radius + "dp");
+            append(out, "app:cardElevation", liquid ? "1dp" : ios ? "0dp" : "2dp");
+        } else if ("TextView".equals(className)) {
+            append(out, "android:textSize", ios ? "17sp" : "14sp");
+        } else if ("ImageView".equals(className)) {
+            append(out, "android:contentDescription", type);
+            append(out, "android:scaleType", "centerInside");
+        } else if ("ProgressBar".equals(className)) {
+            append(out, "android:indeterminateTint", accent);
+            append(out, "android:progressTint", accent);
+        }
+        return out.toString();
+    }
+
+    private static void append(StringBuilder out, String name, String value) {
+        if (out.length() > 0) out.append(' ');
+        out.append(name).append("=\"")
+                .append(value.replace("&", "&amp;").replace("\"", "&quot;"))
+                .append("\"");
+    }
+
+    private static String localSource(Context c, String source) {
+        if ("Apple Liquid Glass · iOS 27".equals(source)) return "iOS 27 · Liquid Glass";
+        if ("Apple HIG · iOS 18".equals(source)) return "iOS 18";
+        if ("Microsoft Fluent 2".equals(source)) return "Fluent 2";
+        if ("Layout primitives".equals(source)) return "Макет";
+        return source;
+    }
+
+    private static String defaultText(Context c, String type) {
+        if (!"ru".equals(c.getResources().getConfiguration().getLocales().get(0).getLanguage()))
+            return ComponentCatalog.defaultText(type);
+        switch (type) {
+            case "Text": return "Ваш текст";
+            case "Heading": return "Заголовок";
+            case "Button": return "Продолжить";
+            case "Text Field": return "Введите текст";
+            case "Text Area": return "Напишите сообщение";
+            case "Password Field": return "Пароль";
+            case "Number Input": return "0";
+            case "Search Field": return "Поиск";
+            case "Switch": return "Переключатель";
+            case "Checkbox": return "Флажок";
+            case "Radio Button": return "Вариант";
+            case "Slider": return "Ползунок";
+            case "Stepper": return "1";
+            case "Tabs": return "Главная";
+            case "Card": return "Карточка";
+            case "Image": return "Изображение";
+            default: return ComponentCatalog.defaultText(type);
+        }
+    }
+
+    private static String localComponent(Context c, String type) {
+        if (!"ru".equals(c.getResources().getConfiguration().getLocales().get(0).getLanguage()))
+            return type;
+        switch (type) {
+            case "Text": return "Текст";
+            case "Heading": return "Заголовок";
+            case "Icon": return "Значок";
+            case "Button": return "Кнопка";
+            case "Icon Button": return "Кнопка со значком";
+            case "Floating Action Button": return "Плавающая кнопка";
+            case "Text Field": return "Текстовое поле";
+            case "Text Area": return "Многострочное поле";
+            case "Password Field": return "Поле пароля";
+            case "Number Input": return "Числовое поле";
+            case "Search Field": return "Поиск";
+            case "Dropdown": return "Выпадающий список";
+            case "Select": return "Выбор";
+            case "Combobox": return "Комбинированный список";
+            case "Switch": return "Переключатель";
+            case "Checkbox": return "Флажок";
+            case "Radio Button": return "Радиокнопка";
+            case "Slider": return "Ползунок";
+            case "Stepper": return "Счётчик";
+            case "Segmented Control": return "Сегментированный переключатель";
+            case "Tabs": return "Вкладки";
+            case "Card": return "Карточка";
+            case "List Item": return "Элемент списка";
+            case "Accordion": return "Аккордеон";
+            case "Chip": return "Чип";
+            case "Badge": return "Метка";
+            case "Avatar": return "Аватар";
+            case "Progress": return "Прогресс";
+            case "Circular Progress": return "Круговой индикатор";
+            case "Spinner": return "Загрузка";
+            case "Skeleton": return "Скелетон";
+            case "Divider": return "Разделитель";
+            case "Top App Bar": return "Верхняя панель";
+            case "Bottom App Bar": return "Нижняя панель";
+            case "Bottom Navigation": return "Нижняя навигация";
+            case "Navigation Rail": return "Боковая навигация";
+            case "Dialog": return "Диалог";
+            case "Bottom Sheet": return "Нижняя панель";
+            case "Alert": return "Уведомление";
+            case "Toast": return "Сообщение";
+            case "Tooltip": return "Подсказка";
+            case "Menu": return "Меню";
+            case "Breadcrumb": return "Навигационная цепочка";
+            case "Pagination": return "Пагинация";
+            case "Table": return "Таблица";
+            case "Date Picker": return "Выбор даты";
+            case "Time Picker": return "Выбор времени";
+            case "Calendar": return "Календарь";
+            case "Image": return "Изображение";
+            case "Carousel": return "Карусель";
+            case "File Upload": return "Загрузка файла";
+            case "Tree": return "Дерево";
+            case "Row": return "Строка";
+            case "Column": return "Столбец";
+            case "Container": return "Контейнер";
+            case "Spacer": return "Пустое пространство";
+            default: return type;
+        }
+    }
+}
