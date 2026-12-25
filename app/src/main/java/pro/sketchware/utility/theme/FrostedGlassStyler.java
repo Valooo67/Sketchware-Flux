@@ -16,8 +16,11 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
+import android.widget.RelativeLayout;
+import android.widget.LinearLayout;
 
 import androidx.appcompat.widget.SwitchCompat;
+import androidx.appcompat.widget.LinearLayoutCompat;
 import androidx.appcompat.widget.ActionMenuView;
 
 import com.google.android.material.appbar.AppBarLayout;
@@ -128,10 +131,9 @@ public final class FrostedGlassStyler {
 
         if (view instanceof MaterialCardView) decorateCard(activity, target, (MaterialCardView) view);
         if (decorated.put(view, Boolean.TRUE) == null) {
-            // Do not reparent live controls to add blur. Many legacy screens use
-            // custom LayoutParams and rely on their original parent for measurement,
-            // touch dispatch and accessibility. Reparenting them at runtime can crash
-            // the activity or corrupt its layout. Blur is applied only to safe surfaces.
+            if (isBlurControl(view)) {
+                wrapControlWithBlur(activity, target, view);
+            }
             decorateSurface(activity, view);
         }
 
@@ -165,6 +167,87 @@ public final class FrostedGlassStyler {
             if (group.getChildAt(i) instanceof BlurView) return true;
         }
         return false;
+    }
+
+    /**
+     * Only controls with a simple, well-defined parent can be wrapped.
+     * Complex containers such as RecyclerView, Toolbar, and choice groups are
+     * deliberately excluded so their internal layout contracts remain intact.
+     */
+    private boolean isBlurControl(View view) {
+        if (view instanceof EditText && view.getParent() instanceof TextInputLayout) return false;
+        if (view instanceof RadioButton && view.getParent() instanceof RadioGroup) return false;
+        if (view instanceof MaterialButton && view.getParent() instanceof MaterialButtonToggleGroup) return false;
+        if (view instanceof Chip && view.getParent() instanceof ChipGroup) return false;
+        if (view instanceof TextView && view.getParent() instanceof ActionMenuView) return false;
+
+        return view instanceof MaterialButton
+                || view instanceof TextInputLayout
+                || view instanceof Chip
+                || view instanceof SwitchCompat
+                || view instanceof CompoundButton
+                || view instanceof Slider
+                || view instanceof EditText
+                || view instanceof ImageButton
+                || (view instanceof TextView && view.isClickable());
+    }
+
+    private boolean hasSafeBlurParent(ViewGroup parent) {
+        return parent instanceof LinearLayout
+                || parent instanceof LinearLayoutCompat
+                || parent instanceof FrameLayout
+                || parent instanceof RelativeLayout;
+    }
+
+    /**
+     * Adds the blur in a wrapper only for common linear/frame/relative parents.
+     * The wrapper receives the original parent LayoutParams; the control receives
+     * FrameLayout params. Complex parents are left untouched rather than risking
+     * measurement, touch, or accessibility regressions.
+     */
+    private void wrapControlWithBlur(Activity activity, BlurTarget target, View control) {
+        if (!(control.getParent() instanceof ViewGroup)) return;
+        ViewGroup parent = (ViewGroup) control.getParent();
+        if (!hasSafeBlurParent(parent)) return;
+
+        int index = parent.indexOfChild(control);
+        ViewGroup.LayoutParams originalParams = control.getLayoutParams();
+        if (index < 0 || originalParams == null) return;
+
+        boolean dark = isDark(activity);
+        FrameLayout wrapper = new FrameLayout(activity);
+        wrapper.setFocusable(false);
+        wrapper.setClickable(false);
+        wrapper.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+
+        int radius = control instanceof MaterialButton
+                ? ((MaterialButton) control).getCornerRadius()
+                : control instanceof Chip ? ((Chip) control).getChipCornerRadius()
+                : control instanceof SwitchCompat || control instanceof CompoundButton
+                    ? dp(activity, 24) : dp(activity, 12);
+        if (radius <= 0) radius = dp(activity, 12);
+
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(dark ? 0x55313b49 : 0x55f4f8ff);
+        surface.setCornerRadius(radius);
+        surface.setStroke(dp(activity, 1),
+                dark ? 0x667b8da4 : 0x6690a7c2);
+        wrapper.setBackground(surface);
+        wrapper.setClipToOutline(true);
+
+        BlurView blur = new BlurView(activity);
+        blur.setOverlayColor(dark ? 0x55313b49 : 0x55f4f8ff);
+        blur.setBackgroundColor(Color.TRANSPARENT);
+        blur.setupWith(target).setBlurRadius(12f);
+        wrapper.addView(blur, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        parent.removeViewAt(index);
+        control.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        wrapper.addView(control, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        parent.addView(wrapper, index, originalParams);
     }
 
     private void decorateSurface(Activity activity, View view) {
