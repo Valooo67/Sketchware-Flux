@@ -535,16 +535,21 @@ public class ViewEditorFragment extends qA {
         }
     }
 
+    public String getProjectId() {
+        return sc_id;
+    }
+
     @Override
     public View onCreateView(LayoutInflater layoutInflater, ViewGroup parent, Bundle bundle) {
         ViewGroup viewGroup = (ViewGroup) layoutInflater.inflate(R.layout.fr_graphic_editor, parent, false);
-        initialize(viewGroup);
+        // The widget manager loads project-scoped libraries during initialization,
+        // so the project ID must be available before constructing it.
         if (bundle != null) {
             sc_id = bundle.getString("sc_id");
         } else {
             sc_id = requireActivity().getIntent().getStringExtra("sc_id");
         }
-
+        initialize(viewGroup);
         return viewGroup;
     }
 
