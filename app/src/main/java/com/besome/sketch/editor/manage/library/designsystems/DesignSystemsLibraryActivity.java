@@ -110,7 +110,7 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
             ),
             new DesignSystemDefinition(
                     DesignSystemProjectConfig.FLUENT_UI,
-                    "io.github.compose-fluent:fluent-android:0.1.0",
+                    "io.github.compose-fluent:fluent-android:v0.1.0",
                     R.string.design_systems_fluent_title,
                     R.string.design_systems_fluent_description,
                     R.drawable.ic_mtrl_tune,
