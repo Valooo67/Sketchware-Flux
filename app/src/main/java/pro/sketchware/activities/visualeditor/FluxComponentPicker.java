@@ -170,7 +170,7 @@ public final class FluxComponentPicker {
                 activeSource = item.source;
                 editor.paletteWidget.extraTitle(shortSource(activeSource), 1);
             }
-            HashMap<String, Object> map = toWidgetMap(item, position++);
+            HashMap<String, Object> map = toWidgetMap(context, item, position++);
             editor.createCustomWidget(map);
         }
     }
@@ -254,10 +254,14 @@ public final class FluxComponentPicker {
             BottomSheetDialog dialog, Runnable onPaletteChanged) {
         List<String> variants = ComponentCatalog.getVariants(entry.source, entry.type);
         String[] options = variants.toArray(new String[0]);
+        if ("ru".equals(activity.getResources().getConfiguration().getLocales().get(0).getLanguage())) {
+            for (int i = 0; i < options.length; i++) options[i] = localVariant(activity, options[i]);
+        }
         new MaterialAlertDialogBuilder(activity)
                 .setTitle(localComponent(activity, entry.type))
                 .setItems(options, (d, which) -> {
-                    PaletteItem item = new PaletteItem(entry.source, entry.type, options[which]);
+                    String selectedVariant = variants.get(which);
+                    PaletteItem item = new PaletteItem(entry.source, entry.type, selectedVariant);
                     addItem(activity, projectId, projectFileName, item);
                     if (onPaletteChanged != null) onPaletteChanged.run();
                     dialog.dismiss();
@@ -311,13 +315,13 @@ public final class FluxComponentPicker {
         return result;
     }
 
-    private static HashMap<String, Object> toWidgetMap(PaletteItem item, int position) {
+    private static HashMap<String, Object> toWidgetMap(Context context, PaletteItem item, int position) {
         String className = viewClassFor(item.type);
         int type = ViewBean.getViewTypeByTypeName(className);
         HashMap<String, Object> map = new HashMap<>();
         map.put("Class", "Flux Components");
-        map.put("title", item.type + " · " + shortSource(item.source)
-                + " · " + item.variant);
+        map.put("title", localComponent(context, item.type) + " · " + shortSource(item.source)
+                + " · " + localVariant(context, item.variant));
         map.put("name", className);
         map.put("componentText", ComponentCatalog.defaultText(item.type));
         map.put("type", type);
@@ -533,6 +537,66 @@ public final class FluxComponentPicker {
             case "Container": return "Контейнер";
             case "Spacer": return "Пустое пространство";
             default: return component;
+        }
+    }
+
+    private static String localVariant(Context context, String variant) {
+        if (!"ru".equals(context.getResources().getConfiguration().getLocales().get(0).getLanguage())) {
+            return variant;
+        }
+        switch (variant) {
+            case "Default": return "По умолчанию";
+            case "Filled": return "Залитый";
+            case "Outlined": return "Контурный";
+            case "Underlined": case "Underline": return "Подчёркнутый";
+            case "Rounded": return "Скруглённый";
+            case "Gray": return "Серый";
+            case "Tinted": return "Тонированный";
+            case "Plain": return "Простой";
+            case "Primary": return "Основной";
+            case "Secondary": return "Дополнительный";
+            case "Subtle": return "Ненавязчивый";
+            case "Transparent": return "Прозрачный";
+            case "Tertiary": return "Третичный";
+            case "Ghost": return "Призрачный";
+            case "Danger": return "Опасный";
+            case "Dashed": return "Пунктирный";
+            case "Text": return "Текстовый";
+            case "Link": return "Ссылка";
+            case "Elevated": return "Приподнятый";
+            case "Tonal": return "Тональный";
+            case "Inset": return "Встроенный";
+            case "Outline": return "Контур";
+            case "Fluid": return "Плавный";
+            case "Borderless": return "Без границ";
+            case "Line": return "Линия";
+            case "Pill": return "Капсула";
+            case "Segmented": return "Сегментированный";
+            case "Grouped": return "Сгруппированный";
+            case "Hoverable": return "С наведением";
+            case "Checkable": return "Выбираемый";
+            case "Closable": return "Закрываемый";
+            case "Action": return "Действие";
+            case "Filter": return "Фильтр";
+            case "Choice": return "Вариант выбора";
+            case "Input": return "Ввод";
+            case "Tag": return "Тег";
+            case "Selection": return "Выбор";
+            case "Suggestion": return "Предложение";
+            case "Single line": return "Одна строка";
+            case "Two lines": return "Две строки";
+            case "Three lines": return "Три строки";
+            case "One line": return "Одна строка";
+            case "Meta": return "Метаданные";
+            case "Actions": return "Действия";
+            case "Selectable": return "Выбираемый";
+            case "Crop": return "Обрезка";
+            case "Fit": return "Вписать";
+            case "Center": return "По центру";
+            case "Stretch": return "Растянуть";
+            case "Collapsed": return "Свернутый";
+            case "Expanded": return "Развернутый";
+            default: return variant;
         }
     }
 
