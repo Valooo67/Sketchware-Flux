@@ -942,7 +942,7 @@ public class VisualEditorActivity extends AppCompatActivity {
             dialog.dismiss();
         });
 
-        android.widget.Switch enabledSwitch = new android.widget.Switch(this);
+        com.google.android.material.materialswitch.MaterialSwitch enabledSwitch = new android.widget.Switch(this);
         enabledSwitch.setText("Enabled");
         enabledSwitch.setChecked(node.enabled);
         if (supportsEnabledState(node.type)) panel.addView(enabledSwitch, lp(-1, 48));

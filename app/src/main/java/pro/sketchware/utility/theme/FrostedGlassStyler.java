@@ -8,7 +8,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
-import android.view.ViewParent;
 import android.widget.CompoundButton;
 import android.widget.ImageButton;
 import android.widget.TextView;
@@ -166,85 +165,6 @@ public final class FrostedGlassStyler {
             if (group.getChildAt(i) instanceof BlurView) return true;
         }
         return false;
-    }
-
-    private boolean isBlurControl(View view) {
-        if (view instanceof EditText && hasAncestor(view, TextInputLayout.class)) return false;
-        if (view instanceof RadioButton && view.getParent() instanceof RadioGroup) return false;
-        if (view instanceof MaterialButton
-                && view.getParent() instanceof MaterialButtonToggleGroup) return false;
-        if (view instanceof Chip && view.getParent() instanceof ChipGroup) return false;
-        if (view instanceof TextView && view.getParent() instanceof ActionMenuView) return false;
-
-        return view instanceof MaterialButton
-                || view instanceof TextInputLayout
-                || view instanceof Chip
-                || view instanceof SwitchCompat
-                || view instanceof CompoundButton
-                || view instanceof Slider
-                || view instanceof EditText
-                || view instanceof ImageButton
-                || (view instanceof TextView && view.isClickable());
-    }
-
-    private boolean hasAncestor(View view, Class<? extends View> ancestorType) {
-        ViewParent parent = view.getParent();
-        while (parent instanceof View) {
-            if (ancestorType.isInstance(parent)) return true;
-            parent = ((View) parent).getParent();
-        }
-        return false;
-    }
-
-    /**
-     * Adds a transparent blur backing without changing the layout parameters
-     * assigned by LinearLayout, ConstraintLayout, FrameLayout, or RecyclerView.
-     * The original control remains the touch and accessibility target.
-     */
-    private void wrapControlWithBlur(Activity activity, BlurTarget target, View control) {
-        if (!(control.getParent() instanceof ViewGroup)) return;
-        ViewGroup parent = (ViewGroup) control.getParent();
-        int index = parent.indexOfChild(control);
-        if (index < 0) return;
-
-        ViewGroup.LayoutParams originalParams = control.getLayoutParams();
-        if (originalParams == null) {
-            originalParams = new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
-
-        boolean dark = isDark(activity);
-        FrameLayout wrapper = new FrameLayout(activity);
-        wrapper.setFocusable(false);
-        wrapper.setClickable(false);
-        wrapper.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        float radius = control instanceof MaterialButton
-                ? ((MaterialButton) control).getCornerRadius()
-                : control instanceof Chip ? ((Chip) control).getChipCornerRadius()
-                : control instanceof SwitchCompat || control instanceof CompoundButton
-                    ? dp(activity, 24) : dp(activity, 14);
-        if (radius <= 0f) radius = dp(activity, 12);
-        GradientDrawable surface = new GradientDrawable();
-        surface.setColor(dark ? 0x55313b49 : 0x55f4f8ff);
-        surface.setCornerRadius(radius);
-        surface.setStroke(dp(activity, 1),
-                dark ? 0x667b8da4 : 0x6690a7c2);
-        wrapper.setBackground(surface);
-        wrapper.setClipToOutline(true);
-
-        BlurView blur = new BlurView(activity);
-        blur.setOverlayColor(dark ? 0x55313b49 : 0x55f4f8ff);
-        blur.setBackgroundColor(Color.TRANSPARENT);
-        blur.setupWith(target).setBlurRadius(12f);
-        wrapper.addView(blur, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        parent.removeViewAt(index);
-        control.setLayoutParams(new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        wrapper.addView(control, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        parent.addView(wrapper, index, originalParams);
     }
 
     private void decorateSurface(Activity activity, View view) {
