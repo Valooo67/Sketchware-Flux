@@ -233,7 +233,7 @@ public class VisualEditorActivity extends AppCompatActivity {
         uiSurfaceVariant = themeColor(com.google.android.material.R.attr.colorSurfaceVariant, 0xffeef1f6);
         uiOnSurface = themeColor(com.google.android.material.R.attr.colorOnSurface, 0xff20242c);
         uiOnSurfaceVariant = themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant, 0xff68758a);
-        uiPrimary = themeColor(com.google.android.material.R.attr.colorPrimary, 0xff315f9d);
+        uiPrimary = themeColor(androidx.appcompat.R.attr.colorPrimary, 0xff315f9d);
         uiOutline = themeColor(com.google.android.material.R.attr.colorOutline, 0xffdce2eb);
         uiError = 0xffb3261e;
     }
