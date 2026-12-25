@@ -3,11 +3,11 @@
     <string name="design_systems_library_description">Optional Android UI components and effects for this project.</string>
     <string name="design_systems_activity_title">Native UI libraries</string>
     <string name="design_systems_blur_view_title">BlurView</string>
-    <string name="design_systems_blur_view_description">Live blur behind Android Views. Apache-2.0. Requires Android API 18+.</string>
+    <string name="design_systems_blur_view_description">Live blur behind Android Views. Requires Android API 18 or newer. Apache 2.0.</string>
     <string name="design_systems_charts_title">MPAndroidChart</string>
-    <string name="design_systems_charts_description">Line, bar, pie, radar, bubble and candlestick charts. Apache-2.0.</string>
+    <string name="design_systems_charts_description">Line, bar, pie, radar, bubble and candlestick charts. Apache 2.0.</string>
     <string name="design_systems_photo_view_title">PhotoView</string>
-    <string name="design_systems_photo_view_description">Zoomable ImageView with pinch and double-tap gestures. Apache-2.0.</string>
+    <string name="design_systems_photo_view_description">Zoomable ImageView with pinch and double-tap gestures. Apache 2.0.</string>
     <string name="design_systems_folding_cell_title">FoldingCell</string>
     <string name="design_systems_folding_cell_description">Animated folding and expanding card layouts. MIT.</string>
     <string name="design_systems_circle_menu_title">CircleMenu</string>
@@ -16,10 +16,15 @@
     <string name="design_systems_paper_onboarding_description">Animated onboarding screens and page transitions. MIT.</string>
     <string name="design_systems_enable_title">Add library to this project?</string>
     <string name="design_systems_disable_title">Remove library from this project?</string>
-    <string name="design_systems_disable_message">The dependency will be removed from this project's build configuration. Downloaded files will remain in shared library storage.</string>
-    <string name="design_systems_enabled">Enabled</string>
-    <string name="design_systems_disabled">Disabled</string>
+    <string name="design_systems_disable_message">The library will be removed from this project. Downloaded files will remain in shared library storage.</string>
     <string name="design_systems_install">Install</string>
     <string name="design_systems_remove">Remove</string>
-    <string name="design_systems_no_libraries">No native UI libraries are enabled for this project.</string>
+    <string name="design_systems_usage">Usage example</string>
+    <string name="design_systems_copy_example">Copy example</string>
+    <string name="design_systems_not_installed">Not installed</string>
+    <string name="design_systems_installed">Installed</string>
+    <string name="design_systems_group_components">UI COMPONENTS</string>
+    <string name="design_systems_group_effects">VISUAL EFFECTS</string>
+    <string name="design_systems_note">Libraries are added to the generated app. Use their View classes in your screen layout or Java code. They do not appear as drag-and-drop widgets automatically.</string>
+    <string name="design_systems_examples_unavailable">This library does not have a verified inline example yet. Open its documentation before using it.</string>
 </resources>
