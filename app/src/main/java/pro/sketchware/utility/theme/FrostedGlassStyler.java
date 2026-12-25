@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.util.Log;
 import android.widget.CompoundButton;
 import android.widget.ImageButton;
 import android.widget.TextView;
@@ -129,19 +130,36 @@ public final class FrostedGlassStyler {
         BlurTarget target = targetRef.get();
         if (activity == null || target == null) return;
 
-        if (view instanceof MaterialCardView) decorateCard(activity, target, (MaterialCardView) view);
-        if (decorated.put(view, Boolean.TRUE) == null) {
-            if (isBlurControl(view)) {
-                wrapControlWithBlur(activity, target, view);
+        try {
+            if (view instanceof MaterialCardView) {
+                decorateCard(activity, target, (MaterialCardView) view);
             }
-            decorateSurface(activity, view);
-        }
+            if (decorated.put(view, Boolean.TRUE) == null) {
+                if (isBlurControl(view)) {
+                    wrapControlWithBlur(activity, target, view);
+                }
+                decorateSurface(activity, view);
+            }
 
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                scan(group.getChildAt(i));
+            // Wrapping a control changes its parent's child list. Walk a stable
+            // snapshot so a live hierarchy mutation cannot skip or revisit nodes.
+            if (view instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) view;
+                View[] children = new View[group.getChildCount()];
+                for (int i = 0; i < children.length; i++) {
+                    children[i] = group.getChildAt(i);
+                }
+                for (View child : children) {
+                    if (child != null && child.getParent() == group) {
+                        scan(child);
+                    }
+                }
             }
+        } catch (RuntimeException error) {
+            // Glass is an optional appearance layer. A widget with a custom
+            // ViewGroup contract must never take down the editor or the app.
+            Log.w("FrostedGlassStyler",
+                    "Skipped unsupported glass decoration for " + view.getClass().getName(), error);
         }
     }
 
