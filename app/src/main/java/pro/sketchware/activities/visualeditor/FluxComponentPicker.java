@@ -99,7 +99,7 @@ public final class FluxComponentPicker {
                 dialog, onPaletteChanged);
 
         for (String source : ComponentCatalog.BROWSE_FILTERS) {
-            TextView chip = label(activity, shortSource(source), 11,
+            TextView chip = label(activity, shortSource(activity, source), 11,
                     source.equals(activeSource[0]) ? Color.WHITE
                             : colorAttr(activity,
                                     com.google.android.material.R.attr.colorOnSurface,
@@ -121,7 +121,7 @@ public final class FluxComponentPicker {
                 activeSource[0] = source;
                 for (int i = 0; i < filterRow.getChildCount(); i++) {
                     TextView child = (TextView) filterRow.getChildAt(i);
-                    boolean selected = shortSource(source).equals(child.getText().toString());
+                    boolean selected = shortSource(activity, source).equals(child.getText().toString());
                     child.setTextColor(selected ? Color.WHITE
                             : colorAttr(activity,
                                     com.google.android.material.R.attr.colorOnSurface,
@@ -170,7 +170,7 @@ public final class FluxComponentPicker {
         for (PaletteItem item : items) {
             if (!item.source.equals(activeSource)) {
                 activeSource = item.source;
-                editor.paletteWidget.extraTitle(shortSource(activeSource), 1);
+                editor.paletteWidget.extraTitle(shortSource(context, activeSource), 1);
             }
             HashMap<String, Object> map = toWidgetMap(context, item, position++);
             editor.createCustomWidget(map);
@@ -232,7 +232,7 @@ public final class FluxComponentPicker {
                             0xff20242c));
             name.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
             copy.addView(name, lp(activity, -1, 24));
-            copy.addView(label(activity, shortSource(entry.source), 10,
+            copy.addView(label(activity, shortSource(activity, entry.source), 10,
                     colorAttr(activity,
                             com.google.android.material.R.attr.colorOnSurfaceVariant,
                             0xff68758a)), lp(activity, -1, 18));
@@ -331,7 +331,7 @@ public final class FluxComponentPicker {
         int type = ViewBean.getViewTypeByTypeName(className);
         HashMap<String, Object> map = new HashMap<>();
         map.put("Class", "Flux Components");
-        map.put("title", localComponent(context, item.type) + " · " + shortSource(item.source)
+        map.put("title", localComponent(context, item.type) + " · " + shortSource(context, item.source)
                 + " · " + localVariant(context, item.variant));
         map.put("name", className);
         map.put("componentText", ComponentCatalog.defaultText(item.type));
@@ -463,9 +463,13 @@ public final class FluxComponentPicker {
         return "palette:" + String.valueOf(projectId) + ":" + String.valueOf(fileName);
     }
 
-    private static String shortSource(String source) {
+    private static String shortSource(Context context, String source) {
         if ("Apple HIG · iOS 18".equals(source)) return "iOS 18";
         if ("Microsoft Fluent 2".equals(source)) return "Fluent 2";
+        if ("Layout primitives".equals(source)
+                && "ru".equals(context.getResources().getConfiguration().getLocales().get(0).getLanguage())) {
+            return "Макет";
+        }
         if ("Layout primitives".equals(source)) return "Layout";
         return source;
     }
@@ -612,7 +616,7 @@ public final class FluxComponentPicker {
     }
 
     private static String localFilter(Context context, String source) {
-        return shortSource(source);
+        return shortSource(activity, source);
     }
 
     private static int colorAttr(Context context, int attribute, int fallback) {
