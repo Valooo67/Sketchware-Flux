@@ -13,6 +13,10 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Iterator;
+import java.util.Map;
 import java.util.List;
 import java.util.Map;
 
@@ -116,4 +120,131 @@ public class LocalLibrariesUtil {
         }
         return localLibrary;
     }
+    /**
+     * Registers the resolved artifacts of a root dependency while retaining
+     * shared transitive artifacts for every enabled root that needs them.
+     * Each physical artifact is represented only once in the project manifest,
+     * so D8 does not receive duplicate copies of the same classes.dex.
+     */
+    public static void registerDependencyGroup(String localLibFile, String dependency,
+                                                List<String> resolvedLibraryNames) {
+        String content = readFile(localLibFile);
+        ArrayList<HashMap<String, Object>> current =
+                content == null || content.trim().isEmpty()
+                        ? new ArrayList<>()
+                        : new Gson().fromJson(content, Helper.TYPE_MAP_LIST);
+        if (current == null) current = new ArrayList<>();
+
+        LinkedHashMap<String, HashMap<String, Object>> byName = new LinkedHashMap<>();
+
+        // Merge duplicate entries left by older versions of the dependency manager.
+        for (HashMap<String, Object> library : current) {
+            Object value = library.get("name");
+            if (!(value instanceof String)) continue;
+            String name = value.toString();
+
+            LinkedHashSet<String> owners = getDependencyOwners(library);
+            if (owners.isEmpty()) {
+                library.put("manual", true);
+            }
+
+            HashMap<String, Object> existing = byName.get(name);
+            if (existing == null) {
+                byName.put(name, library);
+            } else {
+                LinkedHashSet<String> merged = getDependencyOwners(existing);
+                merged.addAll(owners);
+                if (Boolean.TRUE.equals(library.get("manual"))
+                        || Boolean.TRUE.equals(existing.get("manual"))) {
+                    existing.put("manual", true);
+                }
+                setDependencyOwners(existing, merged);
+            }
+        }
+
+        // Reinstalling a root replaces its previous ownership, not the shared
+        // physical library entries still needed by other enabled roots.
+        for (HashMap<String, Object> library : byName.values()) {
+            LinkedHashSet<String> owners = getDependencyOwners(library);
+            if (owners.remove(dependency)) {
+                setDependencyOwners(library, owners);
+            }
+        }
+        byName.values().removeIf(library ->
+                getDependencyOwners(library).isEmpty()
+                        && !Boolean.TRUE.equals(library.get("manual")));
+
+        for (String name : resolvedLibraryNames) {
+            if (name == null || name.trim().isEmpty()) continue;
+            HashMap<String, Object> library = byName.get(name);
+            if (library == null) {
+                library = createLibraryMap(name, dependency);
+                LinkedHashSet<String> owners = new LinkedHashSet<>();
+                owners.add(dependency);
+                setDependencyOwners(library, owners);
+                byName.put(name, library);
+            } else {
+                LinkedHashSet<String> owners = getDependencyOwners(library);
+                owners.add(dependency);
+                setDependencyOwners(library, owners);
+            }
+        }
+
+        writeFile(localLibFile, new Gson().toJson(new ArrayList<>(byName.values())));
+    }
+
+    /**
+     * Removes one root dependency without removing transitive artifacts that
+     * are still referenced by another enabled root dependency.
+     */
+    public static void removeDependencyGroup(String scId, String dependency) {
+        if (dependency == null || dependency.trim().isEmpty()) return;
+        ArrayList<HashMap<String, Object>> libraries = getLocalLibraries(scId);
+        Iterator<HashMap<String, Object>> iterator = libraries.iterator();
+        while (iterator.hasNext()) {
+            HashMap<String, Object> library = iterator.next();
+            LinkedHashSet<String> owners = getDependencyOwners(library);
+            if (!owners.remove(dependency)) continue;
+
+            if (owners.isEmpty()) {
+                setDependencyOwners(library, owners);
+                if (!Boolean.TRUE.equals(library.get("manual"))) {
+                    iterator.remove();
+                }
+            } else {
+                setDependencyOwners(library, owners);
+            }
+        }
+        rewriteLocalLibFile(scId, new Gson().toJson(libraries));
+    }
+
+    private static LinkedHashSet<String> getDependencyOwners(Map<String, Object> library) {
+        LinkedHashSet<String> owners = new LinkedHashSet<>();
+        Object primary = library.get("dependency");
+        if (primary instanceof String && !((String) primary).isEmpty()) {
+            owners.add((String) primary);
+        }
+        Object values = library.get("dependencies");
+        if (values instanceof Iterable<?>) {
+            for (Object value : (Iterable<?>) values) {
+                if (value instanceof String && !((String) value).isEmpty()) {
+                    owners.add((String) value);
+                }
+            }
+        }
+        return owners;
+    }
+
+    private static void setDependencyOwners(Map<String, Object> library,
+                                             LinkedHashSet<String> owners) {
+        if (owners.isEmpty()) {
+            library.remove("dependency");
+            library.remove("dependencies");
+            return;
+        }
+        ArrayList<String> values = new ArrayList<>(owners);
+        library.put("dependency", values.get(0));
+        library.put("dependencies", values);
+    }
+
 }

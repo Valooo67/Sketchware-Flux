@@ -380,18 +380,6 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
                         if (!isAdded() || binding == null || getActivity() == null) return;
                         try {
                             if (!notAssociatedWithProject) {
-                                String fileContent = FileUtil.readFile(localLibFile);
-                                ArrayList<java.util.HashMap<String, Object>> enabledLibs =
-                                        fileContent == null || fileContent.trim().isEmpty()
-                                                ? new ArrayList<>()
-                                                : gson.fromJson(fileContent, Helper.TYPE_MAP_LIST);
-                                if (enabledLibs == null) enabledLibs = new ArrayList<>();
-
-                                // Replace this dependency group atomically in the project manifest.
-                                // This keeps repeated installs from creating duplicate DEX/resource entries.
-                                enabledLibs.removeIf(library ->
-                                        dependencyName.equals(library.get("dependency")));
-
                                 java.util.LinkedHashSet<String> resolvedLibraries =
                                         new java.util.LinkedHashSet<>(dependencies);
                                 String[] coordinateParts = dependencyName.split(":");
@@ -401,10 +389,9 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
                                     resolvedLibraries.add(rootLibraryName);
                                 }
 
-                                enabledLibs.addAll(resolvedLibraries.stream()
-                                        .map(name -> createLibraryMap(name, dependencyName))
-                                        .toList());
-                                FileUtil.writeFile(localLibFile, gson.toJson(enabledLibs));
+                                LocalLibrariesUtil.registerDependencyGroup(
+                                        localLibFile, dependencyName,
+                                        new ArrayList<>(resolvedLibraries));
                             }
                         } catch (Exception e) {
                             setDownloadState(false);

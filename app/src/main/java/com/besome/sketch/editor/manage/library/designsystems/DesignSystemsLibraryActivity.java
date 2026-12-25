@@ -540,10 +540,7 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
     }
 
     private void removeDependencyGroup(String coordinate) {
-        if (coordinate == null) return;
-        ArrayList<HashMap<String, Object>> libraries = LocalLibrariesUtil.getLocalLibraries(scId);
-        libraries.removeIf(library -> coordinate.equals(library.get("dependency")));
-        LocalLibrariesUtil.rewriteLocalLibFile(scId, new Gson().toJson(libraries));
+        LocalLibrariesUtil.removeDependencyGroup(scId, coordinate);
     }
 
     private void showUsageDialog(DesignSystemDefinition definition) {
