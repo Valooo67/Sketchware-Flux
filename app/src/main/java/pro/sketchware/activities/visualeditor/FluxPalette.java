@@ -13,11 +13,11 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.SeekBar;
-import android.widget.Switch;
 import android.widget.CompoundButton;
 import android.widget.TextView;
 import com.google.android.material.tabs.TabLayout;
 import androidx.cardview.widget.CardView;
+import androidx.appcompat.widget.SwitchCompat;
 
 import com.besome.sketch.beans.ViewBean;
 import com.besome.sketch.editor.view.ViewEditor;
@@ -252,7 +252,7 @@ public final class FluxPalette {
             return;
         }
 
-        if (view instanceof Switch switchView) {
+        if (view instanceof SwitchCompat switchView) {
             int trackColor = ios ? 0xFFE5E5EA : fluent ? 0xFFF0F0F0
                     : carbon ? 0xFF8D8D8D : ant ? 0xFFBFBFBF : 0xFFCAC4D0;
             GradientDrawable track = new GradientDrawable();
