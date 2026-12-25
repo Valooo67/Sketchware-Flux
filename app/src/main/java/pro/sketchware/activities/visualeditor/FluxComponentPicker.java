@@ -241,7 +241,7 @@ public final class FluxComponentPicker {
             if (!"All".equals(source) && entry.hasPreview) {
                 String variant = ComponentCatalog.getVariants(entry.source, entry.type).get(0);
                 View preview = ComponentRenderer.render(activity, entry.source, entry.type,
-                        ComponentCatalog.defaultText(entry.type), variant, "None", null);
+                        defaultText(activity, entry.type), variant, "None", null);
                 preview.setClickable(false);
                 preview.setFocusable(false);
                 FrameLayout previewHost = new FrameLayout(activity);
@@ -334,7 +334,7 @@ public final class FluxComponentPicker {
         map.put("title", localComponent(context, item.type) + " · " + shortSource(context, item.source)
                 + " · " + localVariant(context, item.variant));
         map.put("name", className);
-        map.put("componentText", ComponentCatalog.defaultText(item.type));
+        map.put("componentText", defaultText(context, item.type));
         map.put("type", type);
         map.put("position", -position - 1);
         map.put("inject", buildInject(item, className));
@@ -472,6 +472,65 @@ public final class FluxComponentPicker {
         }
         if ("Layout primitives".equals(source)) return "Layout";
         return source;
+    }
+
+    private static String defaultText(Context context, String type) {
+        if (!"ru".equals(context.getResources().getConfiguration().getLocales().get(0).getLanguage())) {
+            return ComponentCatalog.defaultText(type);
+        }
+        switch (type) {
+            case "Text": return "Ваш текст";
+            case "Heading": return "Заголовок раздела";
+            case "Button": return "Продолжить";
+            case "Icon Button": case "Floating Action Button": return "Добавить";
+            case "Text Field": return "Введите текст";
+            case "Text Area": return "Напишите сообщение";
+            case "Password Field": return "Пароль";
+            case "Number Input": return "0";
+            case "Search Field": return "Поиск";
+            case "Dropdown": case "Select": case "Combobox": return "Выберите вариант";
+            case "Switch": return "Переключатель";
+            case "Checkbox": return "Флажок";
+            case "Radio Button": return "Вариант";
+            case "Slider": return "Ползунок";
+            case "Stepper": return "1";
+            case "Segmented Control": return "День";
+            case "Tabs": return "Главная";
+            case "Card": return "Заголовок карточки";
+            case "List Item": return "Элемент списка";
+            case "Accordion": return "Дополнительная информация";
+            case "Chip": return "Фильтр";
+            case "Badge": return "Новое";
+            case "Avatar": return "АВ";
+            case "Progress": return "Прогресс";
+            case "Circular Progress": case "Spinner": return "Загрузка";
+            case "Skeleton": return "Загрузка содержимого";
+            case "Alert": return "Важная информация";
+            case "Dialog": return "Открыть диалог";
+            case "Bottom Sheet": return "Открыть нижнюю панель";
+            case "Toast": return "Изменения сохранены";
+            case "Tooltip": return "Подробнее";
+            case "Menu": return "Меню";
+            case "Breadcrumb": return "Главная";
+            case "Pagination": return "1";
+            case "Table": return "Таблица";
+            case "Date Picker": return "Выбрать дату";
+            case "Time Picker": return "Выбрать время";
+            case "Calendar": return "Открыть календарь";
+            case "Image": return "Изображение";
+            case "Carousel": return "Рекомендуемое";
+            case "File Upload": return "Выбрать файл";
+            case "Tree": return "Корневой элемент";
+            case "Row": return "Строка";
+            case "Column": return "Столбец";
+            case "Container": return "Контейнер";
+            case "Spacer": return "Пустое пространство";
+            case "Top App Bar": return "Заголовок страницы";
+            case "Bottom App Bar": return "Действия";
+            case "Bottom Navigation": return "Главная";
+            case "Navigation Rail": return "Навигация";
+            default: return ComponentCatalog.defaultText(type);
+        }
     }
 
     private static String localCategory(Context context, String category) {
