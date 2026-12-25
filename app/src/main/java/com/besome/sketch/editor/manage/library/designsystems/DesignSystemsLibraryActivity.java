@@ -50,6 +50,7 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
     private static final int GROUP_ANDROID_VIEWS = 0;
     private static final int GROUP_COMPOSE = 1;
     private static final int GROUP_NATIVE_TOKENS = 2;
+    private static final int GROUP_NATIVE_STYLES = 3;
 
     private static final DesignSystemDefinition[] LIBRARIES = {
             new DesignSystemDefinition(
@@ -165,6 +166,91 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                             + "Use it from a ComposeView and build controls with the Backdrop API. "
                             + "The upstream catalog includes LiquidButton, LiquidToggle, LiquidSlider and LiquidBottomTabs; "
                             + "the actual high-level controls must be authored in the project."
+            ),
+            new DesignSystemDefinition(
+                    DesignSystemProjectConfig.NEUMORPHISM,
+                    null,
+                    R.string.design_systems_neumorphism_title,
+                    R.string.design_systems_neumorphism_description,
+                    R.drawable.ic_mtrl_tune,
+                    GROUP_NATIVE_STYLES,
+                    false,
+                    "https://en.wikipedia.org/wiki/Neumorphism",
+                    "XML — the project receives light/dark tokens, layered soft-shadow backgrounds and reusable styles.\\n\\n"
+                            + "<Button\\n"
+                            + "    style=\\"@style/Widget.Flux.Neumorphism.Button\\"\\n"
+                            + "    android:layout_width=\\"wrap_content\\"\\n"
+                            + "    android:layout_height=\\"wrap_content\\"\\n"
+                            + "    android:text=\\"Soft button\\" />\\n\\n"
+                            + "Surface: @style/Widget.Flux.Neumorphism.Surface"
+            ),
+            new DesignSystemDefinition(
+                    DesignSystemProjectConfig.NEO_BRUTALISM,
+                    null,
+                    R.string.design_systems_neo_brutalism_title,
+                    R.string.design_systems_neo_brutalism_description,
+                    R.drawable.ic_mtrl_tune,
+                    GROUP_NATIVE_STYLES,
+                    false,
+                    "https://www.nngroup.com/articles/brutalism-antidesign/",
+                    "XML — bold flat colors, heavy black outlines and offset hard shadows.\\n\\n"
+                            + "<Button\\n"
+                            + "    style=\\"@style/Widget.Flux.NeoBrutalism.Button\\"\\n"
+                            + "    android:layout_width=\\"wrap_content\\"\\n"
+                            + "    android:layout_height=\\"wrap_content\\"\\n"
+                            + "    android:text=\\"MAKE IT BOLD\\" />\\n\\n"
+                            + "Surface: @style/Widget.Flux.NeoBrutalism.Surface"
+            ),
+            new DesignSystemDefinition(
+                    DesignSystemProjectConfig.RETRO_SYNTHWAVE,
+                    null,
+                    R.string.design_systems_retro_synthwave_title,
+                    R.string.design_systems_retro_synthwave_description,
+                    R.drawable.ic_mtrl_tune,
+                    GROUP_NATIVE_STYLES,
+                    false,
+                    "https://en.wikipedia.org/wiki/Synthwave",
+                    "XML — neon gradient buttons, cyan/pink outlines and dark retro surfaces.\\n\\n"
+                            + "<Button\\n"
+                            + "    style=\\"@style/Widget.Flux.Synthwave.Button\\"\\n"
+                            + "    android:layout_width=\\"wrap_content\\"\\n"
+                            + "    android:layout_height=\\"wrap_content\\"\\n"
+                            + "    android:text=\\"NIGHT DRIVE\\" />\\n\\n"
+                            + "Neon headline: @style/TextAppearance.Flux.Synthwave.Neon"
+            ),
+            new DesignSystemDefinition(
+                    DesignSystemProjectConfig.GLASSMORPHISM,
+                    "com.github.Dimezis:BlurView:version-4.0.0",
+                    R.string.design_systems_glassmorphism_title,
+                    R.string.design_systems_glassmorphism_description,
+                    R.drawable.ic_mtrl_tune,
+                    GROUP_NATIVE_STYLES,
+                    false,
+                    "https://github.com/Dimezis/BlurView",
+                    "Java — add a BlurTarget behind the glass surface and attach BlurView to it:\\n\\n"
+                            + "BlurView blur = findViewById(R.id.blur_view);\\n"
+                            + "BlurTarget target = findViewById(R.id.blur_target);\\n"
+                            + "blur.setupWith(target).setBlurRadius(16f);\\n"
+                            + "blur.setOverlayColor(0x55ffffff);\\n\\n"
+                            + "Apply @style/Widget.Flux.Glassmorphism.Surface to the foreground container. "
+                            + "This includes actual backdrop blur, translucent fill and a fine border."
+            ),
+            new DesignSystemDefinition(
+                    DesignSystemProjectConfig.FROSTED_GLASS,
+                    "com.github.Dimezis:BlurView:version-4.0.0",
+                    R.string.design_systems_frosted_glass_title,
+                    R.string.design_systems_frosted_glass_description,
+                    R.drawable.ic_mtrl_tune,
+                    GROUP_NATIVE_STYLES,
+                    false,
+                    "https://github.com/Dimezis/BlurView",
+                    "Java — install a BlurTarget behind the content and configure the blur layer:\\n\\n"
+                            + "BlurView blur = findViewById(R.id.frosted_blur);\\n"
+                            + "BlurTarget target = findViewById(R.id.blur_target);\\n"
+                            + "blur.setupWith(target).setBlurRadius(22f);\\n"
+                            + "blur.setOverlayColor(0x66f4f8ff);\\n\\n"
+                            + "Apply @style/Widget.Flux.FrostedGlass.Surface to the glass panel. "
+                            + "The generated light/dark resources provide the frost tint and border."
             )
     };
 
@@ -242,6 +328,8 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
         addGroup(GROUP_COMPOSE);
         addSection(R.string.design_systems_group_native_tokens);
         addGroup(GROUP_NATIVE_TOKENS);
+        addSection(R.string.design_systems_group_native_styles);
+        addGroup(GROUP_NATIVE_STYLES);
         rebuildingRows = false;
     }
 
@@ -425,6 +513,17 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
     }
 
     private void enableDefinition(DesignSystemDefinition definition) {
+        if (isResourceOnlyStyle(definition.id)) {
+            if (DesignSystemResources.installStylePack(scId, definition.id)
+                    && DesignSystemProjectConfig.setEnabled(scId, definition.id, true)) {
+                rebuildRows();
+            } else {
+                DesignSystemResources.removeStylePack(scId, definition.id);
+                showError(getString(R.string.design_systems_resource_install_failed));
+            }
+            return;
+        }
+
         if (DesignSystemProjectConfig.IBM_CARBON.equals(definition.id)) {
             if (DesignSystemResources.installCarbon(scId)
                     && DesignSystemProjectConfig.setEnabled(scId, definition.id, true)) {
@@ -475,9 +574,14 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
             boolean resourcesReady = true;
             if (DesignSystemProjectConfig.MATERIAL3_EXPRESSIVE.equals(definition.id)) {
                 resourcesReady = DesignSystemResources.installMaterial3Expressive(scId);
+            } else if (isPhaseTwoBlurStyle(definition.id)) {
+                resourcesReady = DesignSystemResources.installStylePack(scId, definition.id);
             }
             if (!resourcesReady) {
                 removeDependencyGroup(definition.coordinate);
+                if (isPhaseTwoBlurStyle(definition.id)) {
+                    DesignSystemResources.removeStylePack(scId, definition.id);
+                }
                 showError(getString(R.string.design_systems_resource_install_failed));
                 rebuildRows();
                 return;
@@ -493,6 +597,9 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                 removeDependencyGroup(definition.coordinate);
                 if (DesignSystemProjectConfig.MATERIAL3_EXPRESSIVE.equals(definition.id)) {
                     DesignSystemResources.removeMaterial3Expressive(scId);
+                }
+                if (isPhaseTwoBlurStyle(definition.id)) {
+                    DesignSystemResources.removeStylePack(scId, definition.id);
                 }
                 if (!DesignSystemProjectConfig.hasAnyComposeSystem(scId)) {
                     ComposeCompilerPluginInstaller.deactivate(scId);
@@ -528,12 +635,20 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
 
         if (DesignSystemProjectConfig.IBM_CARBON.equals(definition.id)) {
             DesignSystemResources.removeCarbon(scId);
-        } else {
-            removeDependencyGroup(definition.coordinate);
+        } else if (definition.coordinate != null) {
+            boolean sharedBlurStillEnabled =
+                    (DesignSystemProjectConfig.GLASSMORPHISM.equals(definition.id)
+                            && DesignSystemProjectConfig.isEnabled(scId, DesignSystemProjectConfig.FROSTED_GLASS))
+                    || (DesignSystemProjectConfig.FROSTED_GLASS.equals(definition.id)
+                            && DesignSystemProjectConfig.isEnabled(scId, DesignSystemProjectConfig.GLASSMORPHISM));
+            if (!sharedBlurStillEnabled) removeDependencyGroup(definition.coordinate);
         }
 
         if (DesignSystemProjectConfig.MATERIAL3_EXPRESSIVE.equals(definition.id)) {
             DesignSystemResources.removeMaterial3Expressive(scId);
+        }
+        if (isResourceOnlyStyle(definition.id) || isPhaseTwoBlurStyle(definition.id)) {
+            DesignSystemResources.removeStylePack(scId, definition.id);
         }
 
         if (!DesignSystemProjectConfig.hasAnyComposeSystem(scId)) {
@@ -543,8 +658,21 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
     }
 
     private void removeDependencyGroup(String coordinate) {
-        LocalLibrariesUtil.removeDependencyGroup(scId, coordinate);
+        if (coordinate != null) LocalLibrariesUtil.removeDependencyGroup(scId, coordinate);
     }
+
+    private boolean isResourceOnlyStyle(String id) {
+        return DesignSystemProjectConfig.NEUMORPHISM.equals(id)
+                || DesignSystemProjectConfig.NEO_BRUTALISM.equals(id)
+                || DesignSystemProjectConfig.RETRO_SYNTHWAVE.equals(id);
+    }
+
+    private boolean isPhaseTwoBlurStyle(String id) {
+        return DesignSystemProjectConfig.GLASSMORPHISM.equals(id)
+                || DesignSystemProjectConfig.FROSTED_GLASS.equals(id);
+    }
+
+
 
     private void showUsageDialog(DesignSystemDefinition definition) {
         ScrollView scrollView = new ScrollView(this);
