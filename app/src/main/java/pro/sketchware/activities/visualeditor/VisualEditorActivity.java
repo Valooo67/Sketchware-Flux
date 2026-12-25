@@ -942,12 +942,12 @@ public class VisualEditorActivity extends AppCompatActivity {
             dialog.dismiss();
         });
 
-        com.google.android.material.materialswitch.MaterialSwitch enabledSwitch = new android.widget.Switch(this);
+        com.google.android.material.materialswitch.MaterialSwitch enabledSwitch = new com.google.android.material.materialswitch.MaterialSwitch(this);
         enabledSwitch.setText("Enabled");
         enabledSwitch.setChecked(node.enabled);
         if (supportsEnabledState(node.type)) panel.addView(enabledSwitch, lp(-1, 48));
 
-        final android.widget.Switch[] initialState = {null};
+        final com.google.android.material.materialswitch.MaterialSwitch[] initialState = {null};
         final EditText[] progressValue = {null};
 
         if (!"Divider".equals(node.type) && !"Spacer".equals(node.type)
@@ -1038,7 +1038,7 @@ public class VisualEditorActivity extends AppCompatActivity {
 
             if ("Switch".equals(node.type) || "Checkbox".equals(node.type)
                     || "Radio Button".equals(node.type)) {
-                initialState[0] = new android.widget.Switch(this);
+                initialState[0] = new com.google.android.material.materialswitch.MaterialSwitch(this);
                 initialState[0].setText("Initially on / selected");
                 initialState[0].setChecked(node.initialChecked);
                 panel.addView(initialState[0], lp(-1, 48));
@@ -1095,7 +1095,7 @@ public class VisualEditorActivity extends AppCompatActivity {
             final EditText[] fontSize = {null};
             final EditText[] letterSpacing = {null};
             final EditText[] lineHeight = {null};
-            final android.widget.Switch[] italic = {null};
+            final com.google.android.material.materialswitch.MaterialSwitch[] italic = {null};
             if (typography) {
                 TextView typographyHeader = label("Typography", 13, uiOnSurface);
                 typographyHeader.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -1147,7 +1147,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                 lineHeight[0] = decimalField(node.lineHeightSp, -1f, "e.g. 24");
                 panel.addView(lineHeight[0], lp(-1, 42));
 
-                italic[0] = new android.widget.Switch(this);
+                italic[0] = new com.google.android.material.materialswitch.MaterialSwitch(this);
                 italic[0].setText("Italic");
                 italic[0].setChecked(node.italic);
                 panel.addView(italic[0], lp(-1, 44));
@@ -1542,7 +1542,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                 redoHistory.clear();
             }
             lastSavedSnapshot = snapshot;
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            editorPreferences().edit()
                     .putString("document", snapshot)
                     .putInt("next_id", nextId)
                     .apply();
@@ -1584,7 +1584,7 @@ public class VisualEditorActivity extends AppCompatActivity {
             int restoredNextId = document.optInt("nextId", 1);
             restoreNodes(roots, restoredNextId);
             lastSavedSnapshot = snapshot;
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            editorPreferences().edit()
                     .putString("document", snapshot)
                     .putInt("next_id", restoredNextId)
                     .apply();
@@ -1964,12 +1964,12 @@ public class VisualEditorActivity extends AppCompatActivity {
     }
 
     private void restoreDocument() {
-        String saved = getSharedPreferences(PREFS, MODE_PRIVATE)
+        String saved = editorPreferences()
                 .getString("document", null);
         if (saved == null || saved.isEmpty()) return;
         try {
             JSONArray roots = extractDocumentNodes(saved);
-            int requestedNextId = getSharedPreferences(PREFS, MODE_PRIVATE)
+            int requestedNextId = editorPreferences()
                     .getInt("next_id", 1);
             if (saved.trim().startsWith("{")) {
                 requestedNextId = new JSONObject(saved).optInt("nextId", requestedNextId);
@@ -2508,7 +2508,7 @@ public class VisualEditorActivity extends AppCompatActivity {
     private void showEditorSettings() {
         LinearLayout content = column();
         content.setPadding(dp(18), dp(8), dp(18), dp(8));
-        android.widget.Switch previews = new android.widget.Switch(this);
+        com.google.android.material.materialswitch.MaterialSwitch previews = new com.google.android.material.materialswitch.MaterialSwitch(this);
         previews.setText("Show component previews");
         previews.setChecked(showElementPreviews);
         content.addView(previews, lp(-1, 52));
@@ -2518,7 +2518,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                 .setView(content)
                 .setPositiveButton("Save", (dialog, which) -> {
                     showElementPreviews = previews.isChecked();
-                    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                    editorPreferences().edit()
                             .putBoolean("show_element_previews", showElementPreviews).apply();
                 })
                 .show();
