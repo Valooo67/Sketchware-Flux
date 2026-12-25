@@ -1018,7 +1018,7 @@ public class VisualEditorActivity extends AppCompatActivity {
             }
 
             if ("Icon".equals(node.type)) {
-                panel.addView(label("Icon glyph", 12, uiOnSurfaceVariant), lp(-1, 24));
+                panel.addView(label("Material icon", 12, uiOnSurfaceVariant), lp(-1, 24));
                 String[] iconOptions = ComponentCatalog.getIconNames();
                 TextView chooseIcon = optionButton(node.text);
                 panel.addView(chooseIcon, lp(-1, 42));

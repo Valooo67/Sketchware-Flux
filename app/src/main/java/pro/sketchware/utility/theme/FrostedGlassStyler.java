@@ -187,9 +187,7 @@ public final class FrostedGlassStyler {
                 || view instanceof SwitchCompat
                 || view instanceof CompoundButton
                 || view instanceof Slider
-                || view instanceof EditText
-                || view instanceof ImageButton
-                || (view instanceof TextView && view.isClickable());
+                || view instanceof ImageButton;
     }
 
     private boolean hasSafeBlurParent(ViewGroup parent) {

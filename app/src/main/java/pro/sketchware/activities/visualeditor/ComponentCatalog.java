@@ -225,10 +225,10 @@ public final class ComponentCatalog {
         switch (type) {
             case "Text": return "Your text";
             case "Heading": return "Section title";
-            case "Icon": return "★";
+            case "Icon": return "star";
             case "Button": return "Continue";
-            case "Icon Button": return "+";
-            case "Floating Action Button": return "+";
+            case "Icon Button": return "add";
+            case "Floating Action Button": return "add";
             case "Text Field": return "Enter text";
             case "Text Area": return "Write a message";
             case "Password Field": return "Password";
