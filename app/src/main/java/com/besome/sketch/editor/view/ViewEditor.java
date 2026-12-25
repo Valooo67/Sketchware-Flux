@@ -94,11 +94,6 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
     private Iw propertyClickListener;
     private DraggingListener draggingListener;
     private ay historyChangeListener;
-    private FluxPaletteActionsListener fluxPaletteActionsListener;
-
-    public interface FluxPaletteActionsListener {
-        void onActionsRequested(int positionTag);
-    }
     private ProjectFileBean projectFileBean;
     private boolean S = true;
     private boolean T = false;
@@ -377,12 +372,7 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
                     break lol;
                 }
                 if (D && currentTouchedView instanceof IconCustomWidget) {
-                    int positionTag = (int) currentTouchedView.getTag();
-                    if (positionTag < 0 && fluxPaletteActionsListener != null) {
-                        fluxPaletteActionsListener.onActionsRequested(positionTag);
-                    } else {
-                        widgetsCreatorManager.showActionsDialog(positionTag);
-                    }
+                    widgetsCreatorManager.showActionsDialog((int) currentTouchedView.getTag());
                     break lol;
                 }
                 viewPane.resetView(false);
@@ -500,10 +490,6 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
 
     public void setOnHistoryChangeListener(ay ayVar) {
         historyChangeListener = ayVar;
-    }
-
-    public void setFluxPaletteActionsListener(FluxPaletteActionsListener listener) {
-        fluxPaletteActionsListener = listener;
     }
 
     public void setOnPropertyClickListener(Iw iw) {
