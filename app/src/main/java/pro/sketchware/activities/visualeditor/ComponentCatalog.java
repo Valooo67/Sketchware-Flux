@@ -16,7 +16,7 @@ public final class ComponentCatalog {
 
     public static final String[] BROWSE_FILTERS = {
             "All", "Material 2", "Material 3", "Apple HIG · iOS 18",
-            "Liquid Glass", "Microsoft Fluent 2", "IBM Carbon", "Ant Design",
+            "Microsoft Fluent 2", "IBM Carbon", "Ant Design",
             "Layout primitives"
     };
 
@@ -24,7 +24,6 @@ public final class ComponentCatalog {
             "Material 2",
             "Material 3",
             "Apple HIG · iOS 18",
-            "Liquid Glass",
             "Microsoft Fluent 2",
             "IBM Carbon",
             "Ant Design",
@@ -386,20 +385,17 @@ public final class ComponentCatalog {
     }
 
     public static String[] getTreatments(String type) {
-        if ("Spacer".equals(type) || "Divider".equals(type)) {
+        if ("Row".equals(type) || "Column".equals(type)
+                || "Container".equals(type) || "Spacer".equals(type)
+                || "Divider".equals(type)) {
             return new String[] {"None"};
-        }
-
-        if ("Row".equals(type) || "Column".equals(type) || "Container".equals(type)) {
-            return new String[] {"None", "Liquid Glass", "Frosted Glass",
-                    "Neumorphism", "Skeuomorphism", "Flat Design", "Minimalism"};
         }
 
         if ("Text".equals(type) || "Heading".equals(type) || "Icon".equals(type)
                 || "Progress".equals(type) || "Circular Progress".equals(type)
                 || "Spinner".equals(type) || "Skeleton".equals(type)) {
-            return new String[] {"None", "Liquid Glass", "Frosted Glass",
-                    "Flat Design", "Swiss Style", "Brutalism", "Minimalism"};
+            return new String[] {"None", "Flat Design", "Swiss Style",
+                    "Brutalism", "Minimalism"};
         }
 
         if ("Image".equals(type) || "Avatar".equals(type)) {
