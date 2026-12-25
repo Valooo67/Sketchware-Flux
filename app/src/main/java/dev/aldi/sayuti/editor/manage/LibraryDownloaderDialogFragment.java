@@ -94,6 +94,16 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
         localLibFile = getArguments().getString("localLibFile");
         minSdk = getArguments().getInt("minSdk", 21);
 
+        String presetDependency = getArguments().getString("presetDependency");
+        if (presetDependency != null && !presetDependency.trim().isEmpty()) {
+            binding.dependencyInput.setText(presetDependency);
+            binding.dependencyInput.setEnabled(false);
+            binding.dependencyInputLayout.setVisibility(View.GONE);
+            binding.cbSkipSubdependencies.setChecked(false);
+            binding.cbSkipSubdependencies.setVisibility(View.GONE);
+            binding.btnDownload.setText(R.string.design_systems_install);
+        }
+
         binding.btnDownload.setOnClickListener(v -> initDownloadFlow());
 
         connectivityManager = (ConnectivityManager) requireContext().getSystemService(Context.CONNECTIVITY_SERVICE);
