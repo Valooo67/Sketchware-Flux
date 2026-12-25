@@ -957,13 +957,7 @@ ACTION_VIEW
     <string name="property_custom_view_listview">Custom view</string>
     <string name="flux_releases_empty">No releases are available yet. Check your connection or open Flux on GitHub.</string>
     <string name="flux_commits_empty">No commit history is available yet.</string>
-    <string name="flux_visual_editor_title">Visual Editor</string>
-    <string name="flux_visual_editor_description">Design the interface for this project</string>
     <string name="flux_hierarchy_title">Hierarchy</string>
-    <string name="flux_components_title">Flux Components</string>
-    <string name="flux_components_hint">Choose a component. It will be added to the palette; drag it onto the canvas and edit it in Properties.</string>
-    <string name="flux_components_search">Search components</string>
-    <string name="flux_components_empty">No matching components</string>
     <string name="flux_component_remove">Remove</string>
     <string name="flux_component_remove_hint">Remove this component from this project’s palette? Components already placed on the canvas will remain.</string>
 </resources>
