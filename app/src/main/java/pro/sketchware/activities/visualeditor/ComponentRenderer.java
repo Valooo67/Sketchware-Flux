@@ -400,24 +400,7 @@ public final class ComponentRenderer {
             return sheet;
         }
         if ("Menu".equals(type)) {
-            LinearLayout menu = new LinearLayout(c);
-            menu.setOrientation(LinearLayout.VERTICAL);
-            menu.setBackground(rounded(c, t.colors.surface, t.shapeScale.medium,
-                    t.colors.outline, t.shapeScale.stroke));
-            for (String itemText : new String[] {"Open", "Duplicate", "Share"}) {
-                TextView item = text(c, t, itemText, 14, t.colors.onSurface);
-                item.setPadding(dp(c, 14), 0, dp(c, 14), 0);
-                menu.addView(item, lpLocal(c, -1, 44));
-            }
-            menu.setElevation(dp(c, 4));
-            menu.setOnClickListener(v -> {
-                PopupMenu popup = new PopupMenu(c, menu);
-                popup.getMenu().add("Open");
-                popup.getMenu().add("Duplicate");
-                popup.getMenu().add("Share");
-                popup.show();
-            });
-            return menu;
+            return createSourceMenu(c, t);
         }
         if ("Breadcrumb".equals(type)) {
             LinearLayout crumbs = new LinearLayout(c);
@@ -433,83 +416,16 @@ public final class ComponentRenderer {
             return crumbs;
         }
         if ("Pagination".equals(type)) {
-            LinearLayout pages = new LinearLayout(c);
-            pages.setGravity(Gravity.CENTER);
-            for (int i = 1; i <= 4; i++) {
-                TextView page = text(c, t, String.valueOf(i), 13,
-                        i == 1 ? t.colors.onPrimary : t.colors.onSurface);
-                page.setGravity(Gravity.CENTER);
-                page.setBackground(rounded(c, i == 1 ? t.colors.primary : t.colors.surface,
-                        t.shapeScale.small, i == 1 ? 0 : t.colors.outline, t.shapeScale.stroke));
-                pages.addView(page, lpLocal(c, 36, 36));
-            }
-            return pages;
+            return createSourcePagination(c, t);
         }
         if ("Table".equals(type)) {
-            LinearLayout table = new LinearLayout(c);
-            table.setOrientation(LinearLayout.VERTICAL);
-            table.setBackground(rounded(c, t.colors.surface, t.shapeScale.small,
-                    t.colors.outline, t.shapeScale.stroke));
-            String[][] cells = {{"Name", "Status", "Type"}, {"Alpha", "Ready", "App"}, {"Beta", "Draft", "Web"}};
-            for (int row = 0; row < cells.length; row++) {
-                LinearLayout line = new LinearLayout(c);
-                for (String cell : cells[row]) {
-                    TextView text = text(c, t, cell, 11, row == 0 ? t.colors.onSurface : t.colors.onSurfaceVariant);
-                    text.setPadding(dp(c, 8), 0, dp(c, 4), 0);
-                    if (row == 0) text.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-                    line.addView(text, new LinearLayout.LayoutParams(0, dp(c, 36), 1));
-                }
-                table.addView(line);
-                if (row < cells.length - 1) {
-                    View separator = new View(c);
-                    separator.setBackgroundColor(t.colors.outline);
-                    table.addView(separator, lpLocal(c, -1, 1));
-                }
-            }
-            return table;
+            return createSourceTable(c, t);
         }
         if ("Date Picker".equals(type) || "Calendar".equals(type)) {
-            LinearLayout picker = new LinearLayout(c);
-            picker.setGravity(Gravity.CENTER_VERTICAL);
-            picker.setPadding(dp(c, 12), 0, dp(c, 12), 0);
-            picker.setMinimumHeight(dp(c, t.controlHeight));
-            picker.setBackground(rounded(c, t.colors.surface, t.shapeScale.medium,
-                    t.colors.outline, t.shapeScale.stroke));
-            picker.addView(materialIcon(c, t, "calendar", 20), lpLocal(c, 24, 24));
-            TextView pickerText = text(c, t, value, 14, t.colors.onSurface);
-            LinearLayout.LayoutParams pickerTextParams = new LinearLayout.LayoutParams(0, -1, 1);
-            pickerTextParams.leftMargin = dp(c, 8);
-            picker.addView(pickerText, pickerTextParams);
-            picker.setOnClickListener(v -> {
-                Calendar today = Calendar.getInstance();
-                new DatePickerDialog(c, (view, year, month, day) ->
-                        pickerText.setText(String.format(java.util.Locale.getDefault(),
-                                "%02d/%02d/%04d", day, month + 1, year)),
-                        today.get(Calendar.YEAR), today.get(Calendar.MONTH),
-                        today.get(Calendar.DAY_OF_MONTH)).show();
-            });
-            return picker;
+            return createSourcePickerField(c, t, value, true);
         }
         if ("Time Picker".equals(type)) {
-            LinearLayout picker = new LinearLayout(c);
-            picker.setGravity(Gravity.CENTER_VERTICAL);
-            picker.setPadding(dp(c, 12), 0, dp(c, 12), 0);
-            picker.setMinimumHeight(dp(c, t.controlHeight));
-            picker.setBackground(rounded(c, t.colors.surface, t.shapeScale.medium,
-                    t.colors.outline, t.shapeScale.stroke));
-            picker.addView(materialIcon(c, t, "clock", 20), lpLocal(c, 24, 24));
-            TextView pickerText = text(c, t, value, 14, t.colors.onSurface);
-            LinearLayout.LayoutParams pickerTextParams = new LinearLayout.LayoutParams(0, -1, 1);
-            pickerTextParams.leftMargin = dp(c, 8);
-            picker.addView(pickerText, pickerTextParams);
-            picker.setOnClickListener(v -> {
-                Calendar now = Calendar.getInstance();
-                new TimePickerDialog(c, (view, hour, minute) ->
-                        pickerText.setText(String.format(java.util.Locale.getDefault(),
-                                "%02d:%02d", hour, minute)),
-                        now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), true).show();
-            });
-            return picker;
+            return createSourcePickerField(c, t, value, false);
         }
         if ("Carousel".equals(type)) {
             HorizontalScrollView scroll = new HorizontalScrollView(c);
@@ -533,54 +449,18 @@ public final class ComponentRenderer {
             return scroll;
         }
         if ("File Upload".equals(type)) {
-            LinearLayout upload = new LinearLayout(c);
-            upload.setGravity(Gravity.CENTER_VERTICAL);
-            upload.setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
-            upload.setBackground(rounded(c, t.colors.surface, t.shapeScale.medium,
-                    t.colors.outline, t.shapeScale.stroke));
-            upload.addView(materialIcon(c, t, "upload", 22), lpLocal(c, 28, 28));
-            LinearLayout copy = new LinearLayout(c);
-            copy.setOrientation(LinearLayout.VERTICAL);
-            copy.setPadding(dp(c, 10), 0, 0, 0);
-            copy.addView(text(c, t, value, 13, t.colors.onSurface));
-            copy.addView(text(c, t, "Browse files", 11, t.colors.onSurfaceVariant));
-            upload.addView(copy);
-            upload.setClickable(true);
-            upload.setFocusable(true);
-            upload.setOnClickListener(v -> {
-                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                intent.addCategory(Intent.CATEGORY_OPENABLE);
-                intent.setType("*/*");
-                try {
-                    c.startActivity(Intent.createChooser(intent, "Choose file"));
-                } catch (ActivityNotFoundException ignored) {
-                    android.widget.Toast.makeText(c, "No file picker available",
-                            android.widget.Toast.LENGTH_SHORT).show();
-                }
-            });
-            return upload;
+            return createSourceFileUpload(c, t, value);
         }
         if ("Tree".equals(type)) {
-            LinearLayout tree = new LinearLayout(c);
-            tree.setOrientation(LinearLayout.VERTICAL);
-            String[] labels = {value, "Child item", "Another item"};
-            for (int i = 0; i < labels.length; i++) {
-                LinearLayout item = new LinearLayout(c);
-                item.setGravity(Gravity.CENTER_VERTICAL);
-                ImageView expand = materialIcon(c, t, i == 0 ? "expand" : "chevron_right_24", 16);
-                item.addView(expand, lpLocal(c, 20, 20));
-                TextView itemText = text(c, t, labels[i], 13, t.colors.onSurface);
-                LinearLayout.LayoutParams itemTextParams = new LinearLayout.LayoutParams(-1, -1);
-                itemTextParams.leftMargin = dp(c, 6);
-                item.addView(itemText, itemTextParams);
-                item.setPadding(dp(c, i == 0 ? 0 : 16), 0, 0, 0);
-                tree.addView(item, lpLocal(c, -1, 30));
-            }
-            return tree;
+            return createSourceTree(c, t, value);
         }
         if ("Divider".equals(type)) {
             View divider = new View(c);
-            divider.setBackgroundColor(t.colors.outline);
+            int color = "Ant Design".equals(t.source) ? 0xfff0f0f0
+                    : "Apple HIG · iOS 18".equals(t.source) ? 0xffc6c6c8
+                    : "IBM Carbon".equals(t.source) ? 0xffe0e0e0
+                    : t.colors.outline;
+            divider.setBackgroundColor(color);
             return divider;
         }
         if ("Top App Bar".equals(type)) {
@@ -593,8 +473,14 @@ public final class ComponentRenderer {
             FrameLayout imageFrame = new FrameLayout(c);
             imageFrame.setMinimumWidth(dp(c, 128));
             imageFrame.setMinimumHeight(dp(c, 104));
+            int imageRadius = "IBM Carbon".equals(t.source) ? 0
+                    : "Microsoft Fluent 2".equals(t.source) ? 4
+                    : "Ant Design".equals(t.source) ? 8
+                    : "Apple HIG · iOS 18".equals(t.source) ? 12 : t.shapeScale.medium;
+            int imageStroke = "Apple HIG · iOS 18".equals(t.source) ? 0
+                    : "Ant Design".equals(t.source) ? 0xfff0f0f0 : t.colors.outline;
             imageFrame.setBackground(rounded(c, t.colors.surfaceVariant,
-                    t.shapeScale.medium, t.colors.outline, t.shapeScale.stroke));
+                    imageRadius, imageStroke, imageStroke == 0 ? 0 : t.shapeScale.stroke));
             imageFrame.setClipToOutline(true);
 
             ImageView image = new ImageView(c);
@@ -648,6 +534,236 @@ public final class ComponentRenderer {
         TextView fallback = text(c, t, value, t.bodyTextSize, t.colors.onSurface);
         fallback.setPadding(dp(c, 8), dp(c, 8), dp(c, 8), dp(c, 8));
         return fallback;
+    }
+
+    private static View createSourceMenu(Context c, DesignTokens t) {
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        boolean ant = "Ant Design".equals(t.source);
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        boolean m3 = "Material 3".equals(t.source);
+        boolean m2 = "Material 2".equals(t.source);
+        int height = carbon ? 48 : apple ? 44 : fluent ? 32 : ant ? 40 : m2 ? 48 : 48;
+        int radius = carbon ? 0 : apple ? 12 : fluent ? 4 : ant ? 6 : m3 ? 12 : 2;
+        int padding = carbon ? 16 : apple ? 16 : fluent ? 8 : ant ? 12 : 16;
+        int fill = carbon ? 0xfff4f4f4 : ant ? Color.WHITE : t.colors.surface;
+        int stroke = carbon ? 0 : ant ? 0xfff0f0f0 : t.colors.outline;
+        int elevation = carbon ? 0 : apple ? 1 : fluent ? 4 : ant ? 4 : 8;
+
+        LinearLayout menu = new LinearLayout(c);
+        menu.setOrientation(LinearLayout.VERTICAL);
+        menu.setBackground(rounded(c, fill, radius, stroke, stroke == 0 ? 0 : 1));
+        menu.setElevation(dp(c, elevation));
+        for (String itemText : new String[] {"Open", "Duplicate", "Share"}) {
+            LinearLayout row = new LinearLayout(c);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(c, padding), 0, dp(c, padding), 0);
+            TextView item = text(c, t, itemText, apple ? 17 : 14, t.colors.onSurface);
+            row.addView(item, new LinearLayout.LayoutParams(0, -1, 1));
+            if (carbon) {
+                ImageView trailing = materialIcon(c, t, "chevron_right_24", 16);
+                row.addView(trailing, lpLocal(c, 20, 20));
+            }
+            menu.addView(row, lpLocal(c, -1, height));
+        }
+        menu.setOnClickListener(v -> {
+            PopupMenu popup = new PopupMenu(c, menu);
+            popup.getMenu().add("Open");
+            popup.getMenu().add("Duplicate");
+            popup.getMenu().add("Share");
+            popup.show();
+        });
+        return menu;
+    }
+
+    private static View createSourcePagination(Context c, DesignTokens t) {
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        boolean ant = "Ant Design".equals(t.source);
+        boolean m2 = "Material 2".equals(t.source);
+        int size = apple ? 30 : carbon || fluent || ant ? 32 : m2 ? 36 : 40;
+        int radius = carbon ? 0 : apple ? size / 2 : fluent ? 4 : ant ? 6 : t.shapeScale.small;
+        int gap = carbon ? 0 : 4;
+        LinearLayout pages = new LinearLayout(c);
+        pages.setGravity(Gravity.CENTER);
+        for (int i = 1; i <= 4; i++) {
+            boolean active = i == 1;
+            TextView page = text(c, t, String.valueOf(i), 13,
+                    active ? (apple ? Color.WHITE : t.colors.onPrimary) : t.colors.onSurface);
+            page.setGravity(Gravity.CENTER);
+            int fill = active ? (apple ? t.colors.primary : ant ? 0xff1677ff : t.colors.primary)
+                    : Color.TRANSPARENT;
+            int border = active ? 0 : carbon ? 0xffe0e0e0
+                    : ant ? 0xffd9d9d9 : (apple || fluent) ? 0 : t.colors.outline;
+            page.setBackground(rounded(c, fill, radius, border, border == 0 ? 0 : 1));
+            LinearLayout.LayoutParams params = lpLocal(c, size, size);
+            params.leftMargin = dp(c, gap / 2);
+            params.rightMargin = dp(c, gap / 2);
+            pages.addView(page, params);
+        }
+        return pages;
+    }
+
+    private static View createSourceTable(Context c, DesignTokens t) {
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        boolean ant = "Ant Design".equals(t.source);
+        int headerHeight = carbon ? 40 : apple ? 44 : fluent ? 36 : ant ? 48 : 48;
+        int rowHeight = carbon ? 48 : apple ? 44 : fluent ? 40 : ant ? 54 : 52;
+        int horizontal = carbon ? 16 : apple ? 12 : fluent ? 12 : ant ? 16 : 12;
+        int tableFill = carbon ? 0xfff4f4f4 : ant ? Color.WHITE : t.colors.surface;
+        int headerFill = carbon ? 0xffe0e0e0 : ant ? 0xfffafafa
+                : fluent ? 0xfff5f5f5 : apple ? 0xfff2f2f7 : t.colors.surfaceVariant;
+        int divider = carbon ? 0xffe0e0e0 : ant ? 0xfff0f0f0
+                : apple ? 0xffc6c6c8 : t.colors.outline;
+
+        LinearLayout table = new LinearLayout(c);
+        table.setOrientation(LinearLayout.VERTICAL);
+        table.setBackground(rounded(c, tableFill, carbon ? 0 : apple ? 10 : ant ? 8 : t.shapeScale.small,
+                ant ? 0xfff0f0f0 : carbon ? 0 : divider, ant || carbon ? 1 : t.shapeScale.stroke));
+        String[][] cells = {{"Name", "Status", "Type"}, {"Alpha", "Ready", "App"}, {"Beta", "Draft", "Web"}};
+        for (int rowIndex = 0; rowIndex < cells.length; rowIndex++) {
+            final int row = rowIndex;
+            LinearLayout line = new LinearLayout(c);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.setBackgroundColor(row == 0 ? headerFill : tableFill);
+            int height = row == 0 ? headerHeight : rowHeight;
+            for (String cell : cells[rowIndex]) {
+                TextView value = text(c, t, cell,
+                        carbon || fluent ? 14 : 13,
+                        row == 0 ? t.colors.onSurface : t.colors.onSurfaceVariant);
+                value.setPadding(dp(c, horizontal), 0, dp(c, 4), 0);
+                if (row == 0) value.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                line.addView(value, new LinearLayout.LayoutParams(0, dp(c, height), 1));
+            }
+            table.addView(line, new LinearLayout.LayoutParams(-1, dp(c, height)));
+            if (rowIndex < cells.length - 1) {
+                View separator = new View(c);
+                separator.setBackgroundColor(divider);
+                table.addView(separator, lpLocal(c, -1, 1));
+            }
+        }
+        return table;
+    }
+
+    private static View createSourcePickerField(Context c, DesignTokens t, String value, boolean date) {
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        boolean ant = "Ant Design".equals(t.source);
+        boolean m2 = "Material 2".equals(t.source);
+        int height = m2 ? 56 : apple ? 44 : carbon ? 40 : fluent || ant ? 32 : 56;
+        int radius = carbon ? 0 : apple ? 10 : fluent ? 4 : ant ? 6 : m2 ? 4 : 4;
+        int fill = carbon ? Color.WHITE : apple ? (t.darkMode ? 0xff2c2c2e : 0xffe5e5ea)
+                : fluent ? Color.WHITE : ant ? Color.WHITE
+                : m2 ? Color.WHITE : t.colors.surface;
+        int stroke = carbon ? 0xff8d8d8d : apple ? 0
+                : fluent ? 0xff8a8886 : ant ? 0xffd9d9d9 : t.colors.outline;
+
+        LinearLayout picker = new LinearLayout(c);
+        picker.setGravity(Gravity.CENTER_VERTICAL);
+        picker.setPadding(dp(c, carbon ? 16 : 12), 0, dp(c, 12), 0);
+        picker.setMinimumHeight(dp(c, height));
+        if (carbon) picker.setBackground(new BottomBorderDrawable(fill, stroke, dp(c, 1)));
+        else picker.setBackground(rounded(c, fill, radius, stroke, stroke == 0 ? 0 : 1));
+        picker.addView(materialIcon(c, t, date ? "calendar" : "clock", 20),
+                lpLocal(c, 24, 24));
+        TextView pickerText = text(c, t, value, apple ? 17 : 14, t.colors.onSurface);
+        LinearLayout.LayoutParams pickerTextParams = new LinearLayout.LayoutParams(0, -1, 1);
+        pickerTextParams.leftMargin = dp(c, 8);
+        picker.addView(pickerText, pickerTextParams);
+
+        picker.setOnClickListener(v -> {
+            if (date) {
+                Calendar today = Calendar.getInstance();
+                new DatePickerDialog(c, (view, year, month, day) ->
+                        pickerText.setText(String.format(java.util.Locale.getDefault(),
+                                "%02d/%02d/%04d", day, month + 1, year)),
+                        today.get(Calendar.YEAR), today.get(Calendar.MONTH),
+                        today.get(Calendar.DAY_OF_MONTH)).show();
+            } else {
+                Calendar now = Calendar.getInstance();
+                new TimePickerDialog(c, (view, hour, minute) ->
+                        pickerText.setText(String.format(java.util.Locale.getDefault(),
+                                "%02d:%02d", hour, minute)),
+                        now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), true).show();
+            }
+        });
+        return picker;
+    }
+
+    private static View createSourceFileUpload(Context c, DesignTokens t, String value) {
+        boolean ant = "Ant Design".equals(t.source);
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        int radius = carbon ? 0 : apple ? 12 : fluent ? 4 : ant ? 6 : t.shapeScale.medium;
+        int fill = carbon ? 0xfff4f4f4 : apple ? (t.darkMode ? 0xff2c2c2e : 0xfff2f2f7)
+                : fluent ? 0xfff5f5f5 : Color.WHITE;
+        int stroke = carbon ? 0xff8d8d8d : ant ? 0xffd9d9d9
+                : fluent ? 0xff8a8886 : t.colors.outline;
+        boolean dashed = ant || "Outlined".equals(value);
+        LinearLayout upload = new LinearLayout(c);
+        upload.setGravity(Gravity.CENTER_VERTICAL);
+        upload.setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
+        if (ant && dashed) {
+            upload.setBackground(new DashedBorderDrawable(fill, stroke, dp(c, radius),
+                    dp(c, 1), dp(c, 4), dp(c, 4)));
+        } else {
+            upload.setBackground(rounded(c, fill, radius, stroke, stroke == 0 ? 0 : 1));
+        }
+        upload.addView(materialIcon(c, t, "upload", 22), lpLocal(c, 28, 28));
+        LinearLayout copy = new LinearLayout(c);
+        copy.setOrientation(LinearLayout.VERTICAL);
+        copy.setPadding(dp(c, 10), 0, 0, 0);
+        copy.addView(text(c, t, value, 13, t.colors.onSurface));
+        copy.addView(text(c, t, carbon ? "Drop file here or browse"
+                : apple ? "Choose a file" : "Browse files", 11, t.colors.onSurfaceVariant));
+        upload.addView(copy);
+        upload.setClickable(true);
+        upload.setFocusable(true);
+        upload.setOnClickListener(v -> {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            try {
+                c.startActivity(Intent.createChooser(intent, "Choose file"));
+            } catch (ActivityNotFoundException ignored) {
+                android.widget.Toast.makeText(c, "No file picker available",
+                        android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
+        return upload;
+    }
+
+    private static View createSourceTree(Context c, DesignTokens t, String value) {
+        boolean carbon = "IBM Carbon".equals(t.source);
+        boolean ant = "Ant Design".equals(t.source);
+        boolean fluent = "Microsoft Fluent 2".equals(t.source);
+        boolean apple = "Apple HIG · iOS 18".equals(t.source);
+        int height = carbon ? 40 : ant ? 32 : fluent ? 32 : apple ? 36 : 40;
+        LinearLayout tree = new LinearLayout(c);
+        tree.setOrientation(LinearLayout.VERTICAL);
+        String[] labels = {value, "Child item", "Another item"};
+        for (int i = 0; i < labels.length; i++) {
+            LinearLayout item = new LinearLayout(c);
+            item.setGravity(Gravity.CENTER_VERTICAL);
+            item.setPadding(dp(c, i == 0 ? 8 : 24), 0, dp(c, 8), 0);
+            if (i == 0 && ant) item.setBackground(rounded(c, 0xffe6f4ff, 6, 0, 0));
+            if (i == 0 && carbon) item.setBackgroundColor(0xffe0e0e0);
+            ImageView expand = materialIcon(c, t,
+                    i == 0 ? "expand" : "chevron_right_24", 16);
+            item.addView(expand, lpLocal(c, 20, 20));
+            TextView itemText = text(c, t, labels[i], apple ? 15 : 13,
+                    i == 0 && ant ? t.colors.primary : t.colors.onSurface);
+            LinearLayout.LayoutParams itemTextParams = new LinearLayout.LayoutParams(-1, -1);
+            itemTextParams.leftMargin = dp(c, 6);
+            item.addView(itemText, itemTextParams);
+            tree.addView(item, lpLocal(c, -1, height));
+        }
+        return tree;
     }
 
     private static View createSourceBadge(Context c, DesignTokens t, String value) {
