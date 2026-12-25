@@ -364,29 +364,44 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
                 @Override
                 public void onTaskCompleted(@NonNull List<String> dependencies) {
                     handler.post(() -> {
-                        SketchwareUtil.toast(Helper.getResString(R.string.library_downloader_library_downloaded));
-                        if (!notAssociatedWithProject) {
-                            var fileContent = FileUtil.readFile(localLibFile);
-                            var enabledLibs = gson.fromJson(fileContent, Helper.TYPE_MAP_LIST);
+                        if (!isAdded() || binding == null || getActivity() == null) return;
+                        try {
+                            if (!notAssociatedWithProject) {
+                                String fileContent = FileUtil.readFile(localLibFile);
+                                ArrayList<java.util.HashMap<String, Object>> enabledLibs =
+                                        fileContent == null || fileContent.trim().isEmpty()
+                                                ? new ArrayList<>()
+                                                : gson.fromJson(fileContent, Helper.TYPE_MAP_LIST);
+                                if (enabledLibs == null) enabledLibs = new ArrayList<>();
 
-                            // The resolver reports transitive artifacts separately. Ensure
-                            // the requested root AAR/JAR is also enabled for the project.
-                            ArrayList<String> resolvedLibraries = new ArrayList<>(dependencies);
-                            String[] coordinateParts = dependencyName.split(":");
-                            if (coordinateParts.length == 3) {
-                                String rootLibraryName = coordinateParts[1] + "-v"
-                                        + coordinateParts[2] + "-api" + minSdk;
-                                if (!resolvedLibraries.contains(rootLibraryName)) {
+                                // Replace this dependency group atomically in the project manifest.
+                                // This keeps repeated installs from creating duplicate DEX/resource entries.
+                                enabledLibs.removeIf(library ->
+                                        dependencyName.equals(library.get("dependency")));
+
+                                java.util.LinkedHashSet<String> resolvedLibraries =
+                                        new java.util.LinkedHashSet<>(dependencies);
+                                String[] coordinateParts = dependencyName.split(":");
+                                if (coordinateParts.length == 3) {
+                                    String rootLibraryName = coordinateParts[1] + "-v"
+                                            + coordinateParts[2] + "-api" + minSdk;
                                     resolvedLibraries.add(rootLibraryName);
                                 }
-                            }
 
-                            enabledLibs.addAll(resolvedLibraries.stream()
-                                    .map(name -> createLibraryMap(name, dependencyName))
-                                    .toList());
-                            FileUtil.writeFile(localLibFile, gson.toJson(enabledLibs));
+                                enabledLibs.addAll(resolvedLibraries.stream()
+                                        .map(name -> createLibraryMap(name, dependencyName))
+                                        .toList());
+                                FileUtil.writeFile(localLibFile, gson.toJson(enabledLibs));
+                            }
+                        } catch (Exception e) {
+                            setDownloadState(false);
+                            SketchwareUtil.showAnErrorOccurredDialog(getActivity(),
+                                    "The dependency was downloaded, but could not be registered in this project: "
+                                            + Log.getStackTraceString(e));
+                            return;
                         }
-                        if (!isAdded() || getActivity() == null) return;
+
+                        SketchwareUtil.toast(Helper.getResString(R.string.library_downloader_library_downloaded));
                         dismiss();
                         if (onLibraryDownloadedTask != null) onLibraryDownloadedTask.invoke();
                     });
