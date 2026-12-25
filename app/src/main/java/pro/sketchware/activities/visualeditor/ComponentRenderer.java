@@ -119,12 +119,6 @@ public final class ComponentRenderer {
                 return createMaterial3Button(c, t, value, variant, true, 48);
             }
             return createIconSurface(c, t, value, variant, 48, false);
-            button.setGravity(Gravity.CENTER);
-            button.setMinWidth(dp(c, t.minimumTouchTarget));
-            button.setMinHeight(dp(c, t.minimumTouchTarget));
-            styleButtonBackground(c, button, t, variant);
-            addPressMotion(button, t);
-            return button;
         }
         if ("Floating Action Button".equals(type)) {
             if ("Material 3".equals(t.source)) {

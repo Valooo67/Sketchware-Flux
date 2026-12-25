@@ -174,6 +174,29 @@ public final class ComponentCatalog {
         }
     }
 
+    public static boolean prefersWrapContent(String type) {
+        switch (type) {
+            case "Button":
+            case "Icon Button":
+            case "Floating Action Button":
+            case "Switch":
+            case "Checkbox":
+            case "Radio Button":
+            case "Stepper":
+            case "Chip":
+            case "Badge":
+            case "Avatar":
+            case "Icon":
+            case "Circular Progress":
+            case "Spinner":
+            case "Date Picker":
+            case "Time Picker":
+                return true;
+            default:
+                return false;
+        }
+    }
+
     public static boolean isKnownSource(String source) {
         if (source == null) return false;
         for (String candidate : SOURCES) {
