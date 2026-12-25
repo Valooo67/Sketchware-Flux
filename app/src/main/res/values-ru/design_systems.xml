@@ -46,4 +46,5 @@
     <string name="design_systems_compiler_failed">Не удалось установить Compose Compiler: %1$s</string>
     <string name="design_systems_compiler_activate_failed">Compose Compiler скачан, но не удалось его активировать. Дизайн-система не была включена.</string>
     <string name="design_systems_state_save_failed">Не удалось сохранить настройки дизайн-систем проекта.</string>
+    <string name="design_systems_install">Установить</string>
 </resources>

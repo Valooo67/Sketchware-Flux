@@ -99,8 +99,7 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
             binding.dependencyInput.setText(presetDependency);
             binding.dependencyInput.setEnabled(false);
             binding.dependencyInputLayout.setVisibility(View.GONE);
-            binding.cbSkipSubdependencies.setChecked(
-                    getArguments().getBoolean("skipSubdependencies", false));
+            binding.cbSkipSubdependencies.setChecked(false);
             binding.cbSkipSubdependencies.setVisibility(View.GONE);
             binding.btnDownload.setText(R.string.design_systems_install);
         }
