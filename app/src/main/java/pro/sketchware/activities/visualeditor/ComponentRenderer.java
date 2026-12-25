@@ -560,11 +560,11 @@ public final class ComponentRenderer {
         actions.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, -2);
         actionParams.topMargin = dp(c, 16);
-        TextView cancel = text(c, m2 ? "CANCEL" : "Cancel", 14, t.colors.primary);
+        TextView cancel = text(c, t, m2 ? "CANCEL" : "Cancel", 14, t.colors.primary);
         cancel.setGravity(Gravity.CENTER);
         cancel.setPadding(dp(c, 10), 0, dp(c, 10), 0);
         actions.addView(cancel, lpLocal(c, -2, 40));
-        TextView confirm = text(c, m2 ? "CONFIRM" : "Confirm", 14,
+        TextView confirm = text(c, t, m2 ? "CONFIRM" : "Confirm", 14,
                 (carbon || fluent || ant) ? Color.WHITE : t.colors.primary);
         confirm.setGravity(Gravity.CENTER);
         confirm.setPadding(dp(c, 12), 0, dp(c, 12), 0);
@@ -613,13 +613,13 @@ public final class ComponentRenderer {
         actions.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(-1, -2);
         actionsParams.topMargin = dp(c, 18);
-        TextView cancel = text(c, m2 ? "CANCEL" : "Cancel", 14, t.colors.primary);
+        TextView cancel = text(c, t, m2 ? "CANCEL" : "Cancel", 14, t.colors.primary);
         cancel.setGravity(Gravity.CENTER);
         cancel.setPadding(dp(c, 12), 0, dp(c, 12), 0);
         actions.addView(cancel, lpLocal(c, -2, 40));
         cancel.setOnClickListener(v -> dialog.dismiss());
 
-        TextView confirm = text(c, m2 ? "CONFIRM" : "Confirm", 14,
+        TextView confirm = text(c, t, m2 ? "CONFIRM" : "Confirm", 14,
                 (carbon || fluent || ant) ? Color.WHITE : t.colors.primary);
         confirm.setGravity(Gravity.CENTER);
         confirm.setPadding(dp(c, 14), 0, dp(c, 14), 0);
@@ -1037,7 +1037,7 @@ public final class ComponentRenderer {
             FrameLayout cell = new FrameLayout(c);
             ImageView icon = new ImageView(c);
             icon.setImageResource(icons[i]);
-            int selected = i == 0;
+            boolean selected = i == 0;
             icon.setColorFilter(selected ? t.colors.primary : t.colors.onSurfaceVariant);
             FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(dp(c, 24), dp(c, 24),
                     Gravity.CENTER);
