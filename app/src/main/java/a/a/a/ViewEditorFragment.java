@@ -553,6 +553,10 @@ public class ViewEditorFragment extends qA {
             onRedo();
         } else if (itemId == R.id.menu_view_undo) {
             onUndo();
+        } else if (itemId == R.id.menu_view_visual_editor) {
+            ((DesignActivity) requireActivity()).toVisualEditor();
+        } else if (itemId == R.id.menu_view_hierarchy) {
+            ((DesignActivity) requireActivity()).toHierarchyEditor();
         }
         return true;
     }
