@@ -173,6 +173,9 @@ class DependencyResolver(
 
         if (dependency.extension != "jar" && dependency.extension != "aar") {
             callback.invalidPackaging(dependency)
+            callback.onResolutionError(
+                IllegalArgumentException("Only JAR and AAR artifacts can be installed: $dependency")
+            )
             return@runBlocking
         }
 
