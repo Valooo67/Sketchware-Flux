@@ -233,7 +233,7 @@ public class VisualEditorActivity extends AppCompatActivity {
         uiSurfaceVariant = themeColor(com.google.android.material.R.attr.colorSurfaceVariant, 0xffeef1f6);
         uiOnSurface = themeColor(com.google.android.material.R.attr.colorOnSurface, 0xff20242c);
         uiOnSurfaceVariant = themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant, 0xff68758a);
-        uiPrimary = themeColor(android.R.attr.colorAccent, 0xff315f9d);
+        uiPrimary = themeColor(com.google.android.material.R.attr.colorPrimary, 0xff315f9d);
         uiOutline = themeColor(com.google.android.material.R.attr.colorOutline, 0xffdce2eb);
         uiError = 0xffb3261e;
     }
@@ -258,11 +258,84 @@ public class VisualEditorActivity extends AppCompatActivity {
 
     private TextView label(String value, int size, int color) {
         TextView view = new TextView(this);
-        view.setText(value);
+        view.setText(localize(value));
         view.setTextSize(size);
         view.setTextColor(color);
         view.setGravity(Gravity.CENTER_VERTICAL);
         return view;
+    }
+
+    private String localize(String value) {
+        if (!"ru".equals(getResources().getConfiguration().getLocales().get(0).getLanguage())) {
+            return value;
+        }
+        switch (value) {
+            case "Visual Editor": return "Визуальный редактор";
+            case "Undo": return "Отменить";
+            case "Redo": return "Повторить";
+            case "Preview": return "Предпросмотр";
+            case "Edit": return "Редактировать";
+            case "Components": return "Компоненты";
+            case "Layers": return "Слои";
+            case "Properties": return "Свойства";
+            case "Component library": return "Библиотека компонентов";
+            case "Search components": return "Поиск компонентов";
+            case "No matching components": return "Компоненты не найдены";
+            case "Preview off": return "Предпросмотр выключен";
+            case "The canvas is empty.": return "Рабочая область пуста.";
+            case "Select a component on the canvas or in Layers.":
+                return "Выберите компонент на холсте или в списке слоёв.";
+            case "Enabled": return "Включён";
+            case "Initially on / selected": return "Включён / выбран изначально";
+            case "Apply": return "Применить";
+            case "Delete component": return "Удалить компонент";
+            case "Move up": return "Переместить вверх";
+            case "Move down": return "Переместить вниз";
+            case "Duplicate": return "Дублировать";
+            case "Choose image…": return "Выбрать изображение…";
+            case "Remove image": return "Удалить изображение";
+            case "No image selected": return "Изображение не выбрано";
+            case "Image selected · tap to replace": return "Изображение выбрано · нажмите для замены";
+            case "Choose icon": return "Выбрать значок";
+            case "Material icon": return "Значок Material";
+            case "Icon tint": return "Цвет значка";
+            case "Source default": return "По умолчанию системы";
+            case "Custom color": return "Свой цвет";
+            case "Primary": return "Основной";
+            case "Secondary": return "Дополнительный";
+            case "On surface": return "Цвет текста поверхности";
+            case "Error": return "Ошибка";
+            case "Success": return "Успех";
+            case "Indicator color": return "Цвет индикатора";
+            case "Canvas · mixed component sources": return "Холст · разные дизайн-системы";
+            case "Interactive preview · tap controls": return "Интерактивный просмотр · нажимайте элементы";
+            case "Each item keeps its own design source.":
+                return "Каждый компонент сохраняет свою дизайн-систему.";
+            case "No matching components": return "Компоненты не найдены";
+            case "Hierarchy": return "Иерархия";
+            case "Settings": return "Настройки";
+            case "Typography": return "Типографика";
+            case "Appearance": return "Внешний вид";
+            case "Layout": return "Макет";
+            case "Spacing": return "Отступы";
+            case "Corner radius": return "Радиус скругления";
+            case "Font size": return "Размер шрифта";
+            case "Font weight": return "Насыщенность шрифта";
+            case "Text color": return "Цвет текста";
+            case "Background color": return "Цвет фона";
+            case "Border color": return "Цвет границы";
+            case "Border width": return "Толщина границы";
+            case "Minimum height": return "Минимальная высота";
+            case "Padding": return "Внутренний отступ";
+            case "Outer spacing": return "Внешний отступ";
+            case "Value": return "Значение";
+            case "Initial value · 0–100": return "Начальное значение · 0–100";
+            case "Choose": return "Выбрать";
+            case "Cancel": return "Отмена";
+            case "Confirm": return "Подтвердить";
+            case "Done": return "Готово";
+            default: return value;
+        }
     }
 
     private LinearLayout.LayoutParams lp(int width, int height) {
