@@ -65,8 +65,8 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
         enableEdgeToEdgeNoContrast();
+        super.onCreate(savedInstanceState);
 
         scId = getIntent().getStringExtra("sc_id");
         if (TextUtils.isEmpty(scId)) {
@@ -89,12 +89,6 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
         root.addView(toolbar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(64)
         ));
-        setSupportActionBar(toolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-        }
-        toolbar.setNavigationOnClickListener(view -> finish());
-
         androidx.core.widget.NestedScrollView scrollView =
                 new androidx.core.widget.NestedScrollView(this);
         itemsContainer = new LinearLayout(this);
@@ -109,6 +103,12 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
         ));
 
         setContentView(root);
+        setSupportActionBar(toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
+        toolbar.setNavigationOnClickListener(view -> finish());
+
         ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
             androidx.core.graphics.Insets systemBars = insets.getInsets(
                     androidx.core.view.WindowInsetsCompat.Type.systemBars()
@@ -179,7 +179,9 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
         toggle.setOnCheckedChangeListener((button, checked) -> {
             if (rebuildingRows) return;
             if (checked) {
+                rebuildingRows = true;
                 button.setChecked(false);
+                rebuildingRows = false;
                 confirmInstall(definition);
             } else {
                 confirmRemove(definition);
