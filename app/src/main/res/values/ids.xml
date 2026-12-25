@@ -5,7 +5,7 @@
     <!-- Ids for design right drawer -->
     <item name="item_library_manager" type="id" />
     <item name="item_view_manager" type="id" />
-    <item name="item_visual_editor" type="id" />
+    <item name="item_hierarchy" type="id" />
     <item name="item_image_manager" type="id" />
     <item name="item_sound_manager" type="id" />
     <item name="item_font_manager" type="id" />
