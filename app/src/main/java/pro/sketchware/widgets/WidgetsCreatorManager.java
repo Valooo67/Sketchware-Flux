@@ -149,8 +149,8 @@ public class WidgetsCreatorManager {
                 "BlurView",
                 "eightbitlab.com.blurview.BlurView",
                 ViewBean.VIEW_TYPE_LAYOUT_LINEAR,
-                "android:layout_width=\\"match_parent\\"\\n"
-                        + "android:layout_height=\\"120dp\\""
+                "android:layout_width=\"match_parent\\"\n"
+                        + "android:layout_height=\"120dp\\""
         );
 
         addNativeWidgetIfInstalled(
@@ -160,8 +160,8 @@ public class WidgetsCreatorManager {
                 "LineChart",
                 "com.github.mikephil.charting.charts.LineChart",
                 ViewBean.VIEW_TYPE_LAYOUT_LINEAR,
-                "android:layout_width=\\"match_parent\\"\\n"
-                        + "android:layout_height=\\"240dp\\""
+                "android:layout_width=\"match_parent\\"\n"
+                        + "android:layout_height=\"240dp\\""
         );
 
         addNativeWidgetIfInstalled(
@@ -171,9 +171,9 @@ public class WidgetsCreatorManager {
                 "PhotoView",
                 "com.github.chrisbanes.photoview.PhotoView",
                 ViewBean.VIEW_TYPE_WIDGET_IMAGEVIEW,
-                "android:layout_width=\\"match_parent\\"\\n"
-                        + "android:layout_height=\\"180dp\\"\\n"
-                        + "android:scaleType=\\"fitCenter\\""
+                "android:layout_width=\"match_parent\\"\n"
+                        + "android:layout_height=\"180dp\\"\n"
+                        + "android:scaleType=\"fitCenter\\""
         );
     }
 
