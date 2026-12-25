@@ -114,7 +114,9 @@ public class SketchApplication extends Application {
 
             @Override
             public void onActivityResumed(Activity activity) {
-                FrostedGlassStyler.install(activity);
+                // Repeated installs are useful for screens that replace their content
+                // after onCreate, but the optional visual effect must never crash them.
+                installFrostedGlassSafely(activity);
             }
 
             @Override
