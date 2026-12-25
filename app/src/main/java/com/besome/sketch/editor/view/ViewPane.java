@@ -115,6 +115,7 @@ import pro.sketchware.utility.PropertiesUtil;
 import pro.sketchware.utility.ResourceUtil;
 import pro.sketchware.utility.SvgUtils;
 import pro.sketchware.utility.ThemeUtils;
+import pro.sketchware.activities.visualeditor.FluxPalette;
 
 public class ViewPane extends RelativeLayout {
     private final String stringsStart = "@string/";
@@ -768,6 +769,7 @@ public class ViewPane extends RelativeLayout {
                     }
                 }
             }
+            FluxPalette.applyEditorPreview(view, viewBean, getContext());
         } catch (ClassCastException e) {
             String details = "ClassCastException in updateItemView!\n" +
                     "View ID: " + (view.getTag() != null ? view.getTag().toString() : "null") + "\n" +
