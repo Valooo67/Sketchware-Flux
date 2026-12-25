@@ -2539,7 +2539,7 @@ public final class ComponentRenderer {
         if (view instanceof TextView) {
             TextView text = (TextView) view;
             text.setTextColor(textColor);
-            if (strong) text.setTypeface(sourceTypeface(c, t, Typeface.BOLD));
+            if (strong) text.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
