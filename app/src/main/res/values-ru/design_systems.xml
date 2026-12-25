@@ -1,0 +1,17 @@
+<resources>
+    <string name="design_systems_library_title">Нативные библиотеки дизайна</string>
+    <string name="design_systems_library_description">Установка и подключение нативных UI-библиотек к проекту.</string>
+    <string name="design_systems_activity_title">Нативные библиотеки дизайна</string>
+    <string name="design_systems_liquid_glass_title">Liquid Glass</string>
+    <string name="design_systems_liquid_glass_description">Библиотека Android Views с живым размытием фона, рефракцией, цветовой дисперсией и интерактивными стеклянными контролами.</string>
+    <string name="design_systems_fluent_title">Microsoft Fluent UI</string>
+    <string name="design_systems_fluent_description">Нативный UI-набор Microsoft для Android. Требует Kotlin/Android-инструментарий библиотеки.</string>
+    <string name="design_systems_enable_title">Добавить библиотеку в проект?</string>
+    <string name="design_systems_disable_title">Убрать библиотеку из проекта?</string>
+    <string name="design_systems_disable_message">Зависимость будет удалена из конфигурации сборки этого проекта. Скачанные файлы останутся в кеше — библиотеку можно будет включить снова.</string>
+    <string name="design_systems_enabled">Включена</string>
+    <string name="design_systems_disabled">Выключена</string>
+    <string name="design_systems_install">Установить</string>
+    <string name="design_systems_remove">Убрать</string>
+    <string name="design_systems_no_libraries">В этом проекте пока нет подключённых нативных библиотек дизайна.</string>
+</resources>
