@@ -23,9 +23,12 @@
     <string name="design_systems_copy_example">Copy example</string>
     <string name="design_systems_not_installed">Not installed</string>
     <string name="design_systems_installed">Installed</string>
+    <string name="design_systems_installed_palette">Installed · available in the Native UI palette</string>
+    <string name="design_systems_installed_api">Installed · use through Java or Fragment code</string>
+    <string name="design_systems_palette_category">Native UI</string>
     <string name="design_systems_group_components">UI COMPONENTS</string>
     <string name="design_systems_group_effects">VISUAL EFFECTS</string>
-    <string name="design_systems_note">Libraries are added to the generated app. Use their View classes in your screen layout or Java code. They do not appear as drag-and-drop widgets automatically.</string>
+    <string name="design_systems_note">Install BlurView, MPAndroidChart or PhotoView to unlock its widget in the View editor under Native UI. FoldingCell needs two child layouts; CircleMenu is created in Java and PaperOnboarding is a Fragment, so use their code examples.</string>
     <string name="design_systems_examples_unavailable">This library does not have a verified inline example yet. Open its documentation before using it.</string>
     <string name="design_systems_docs">GitHub</string>
     <string name="design_systems_example_copied">Example copied</string>
