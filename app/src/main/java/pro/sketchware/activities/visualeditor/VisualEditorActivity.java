@@ -765,7 +765,7 @@ public class VisualEditorActivity extends AppCompatActivity {
         for (Node node : nodes) {
             View nodeView = renderNode(node);
             LinearLayout.LayoutParams row = lp(-1, -2);
-            DesignTokens nodeTokens = DesignTokens.forSource(node.source,
+            DesignTokens nodeTokens = DesignTokens.forSource(this, node.source,
                     (getResources().getConfiguration().uiMode
                             & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                             == android.content.res.Configuration.UI_MODE_NIGHT_YES);
@@ -787,7 +787,7 @@ public class VisualEditorActivity extends AppCompatActivity {
 
         if (isContainerType(node.type) && rendered instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) rendered;
-            DesignTokens nodeTokens = DesignTokens.forSource(node.source,
+            DesignTokens nodeTokens = DesignTokens.forSource(this, node.source,
                     (getResources().getConfiguration().uiMode
                             & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                             == android.content.res.Configuration.UI_MODE_NIGHT_YES);
@@ -1194,7 +1194,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                         ? "Source default" : "Custom color");
                 panel.addView(iconTintPicker, lp(-1, 40));
                 iconTintPicker.setOnClickListener(v -> {
-                    DesignTokens tokens = DesignTokens.forSource(node.source,
+                    DesignTokens tokens = DesignTokens.forSource(this, node.source,
                             (getResources().getConfiguration().uiMode
                             & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                             == android.content.res.Configuration.UI_MODE_NIGHT_YES);
@@ -1233,7 +1233,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                         ? "Source default" : "Custom color");
                 panel.addView(indicatorColor, lp(-1, 40));
                 indicatorColor.setOnClickListener(v -> {
-                    DesignTokens tokens = DesignTokens.forSource(node.source,
+                    DesignTokens tokens = DesignTokens.forSource(this, node.source,
                             (getResources().getConfiguration().uiMode
                             & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                             == android.content.res.Configuration.UI_MODE_NIGHT_YES);
@@ -1347,7 +1347,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                         ? "Source default" : "Custom color");
                 panel.addView(textColorPicker, lp(-1, 40));
                 textColorPicker.setOnClickListener(v -> {
-                    DesignTokens tokens = DesignTokens.forSource(node.source,
+                    DesignTokens tokens = DesignTokens.forSource(this, node.source,
                             (getResources().getConfiguration().uiMode
                             & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                             == android.content.res.Configuration.UI_MODE_NIGHT_YES);
@@ -1637,7 +1637,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                 panel.addView(label("Divider color", 12, uiOnSurfaceVariant), lp(-1, 22));
                 panel.addView(colorPicker, lp(-1, 40));
                 colorPicker.setOnClickListener(v -> {
-                    DesignTokens tokens = DesignTokens.forSource(node.source,
+                    DesignTokens tokens = DesignTokens.forSource(this, node.source,
                             (getResources().getConfiguration().uiMode
                             & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                             == android.content.res.Configuration.UI_MODE_NIGHT_YES);
