@@ -1,0 +1,17 @@
+<resources>
+    <string name="design_systems_library_title">Native design libraries</string>
+    <string name="design_systems_library_description">Install and enable native UI toolkits for this project.</string>
+    <string name="design_systems_activity_title">Native design libraries</string>
+    <string name="design_systems_liquid_glass_title">Liquid Glass</string>
+    <string name="design_systems_liquid_glass_description">Android Views library with live backdrop blur, refraction, chromatic dispersion and interactive glass controls.</string>
+    <string name="design_systems_fluent_title">Microsoft Fluent UI</string>
+    <string name="design_systems_fluent_description">Microsoft's native Android UI toolkit. Requires the library's Kotlin/Android toolchain.</string>
+    <string name="design_systems_enable_title">Add library to this project?</string>
+    <string name="design_systems_disable_title">Remove library from this project?</string>
+    <string name="design_systems_disable_message">The dependency will be removed from this project's build configuration. Downloaded files will stay cached and can be enabled again later.</string>
+    <string name="design_systems_enabled">Enabled</string>
+    <string name="design_systems_disabled">Disabled</string>
+    <string name="design_systems_install">Install</string>
+    <string name="design_systems_remove">Remove</string>
+    <string name="design_systems_no_libraries">No native design libraries are enabled for this project.</string>
+</resources>
