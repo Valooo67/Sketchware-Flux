@@ -220,7 +220,7 @@ public final class FrostedGlassStyler {
         wrapper.setClickable(false);
         wrapper.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
 
-        int radius = control instanceof MaterialButton
+        float radius = control instanceof MaterialButton
                 ? ((MaterialButton) control).getCornerRadius()
                 : control instanceof Chip ? ((Chip) control).getChipCornerRadius()
                 : control instanceof SwitchCompat || control instanceof CompoundButton
