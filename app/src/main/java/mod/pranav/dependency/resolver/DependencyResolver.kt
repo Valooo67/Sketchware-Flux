@@ -132,18 +132,31 @@ class DependencyResolver(
 
     fun resolveDependency(callback: DependencyResolverCallback) = runBlocking {
         var downloadFailed = false
+        var resolutionFailed = false
         eventReciever = object : EventReciever() {
             override fun artifactFound(artifact: Artifact) = callback.artifactFound(artifact)
-            override fun onArtifactNotFound(artifact: Artifact) = callback.onArtifactNotFound(artifact)
+            override fun onArtifactNotFound(artifact: Artifact) {
+                resolutionFailed = true
+                callback.onArtifactNotFound(artifact)
+            }
             override fun onFetchingLatestVersion(artifact: Artifact) = callback.onFetchingLatestVersion(artifact)
             override fun onFetchedLatestVersion(artifact: Artifact, version: String) = callback.onFetchedLatestVersion(artifact, version)
             override fun onResolving(artifact: Artifact, dependency: Artifact) = callback.onResolving(artifact, dependency)
             override fun onResolutionComplete(artifact: Artifact) = callback.onResolutionComplete(artifact)
             override fun onSkippingResolution(artifact: Artifact) = callback.onSkippingResolution(artifact)
-            override fun onVersionNotFound(artifact: Artifact) = callback.onVersionNotFound(artifact)
-            override fun onDependenciesNotFound(artifact: Artifact) = callback.onDependenciesNotFound(artifact)
+            override fun onVersionNotFound(artifact: Artifact) {
+                resolutionFailed = true
+                callback.onVersionNotFound(artifact)
+            }
+            override fun onDependenciesNotFound(artifact: Artifact) {
+                resolutionFailed = true
+                callback.onDependenciesNotFound(artifact)
+            }
             override fun onInvalidScope(artifact: Artifact, scope: String) = callback.onInvalidScope(artifact, scope)
-            override fun onInvalidPOM(artifact: Artifact) = callback.onInvalidPOM(artifact)
+            override fun onInvalidPOM(artifact: Artifact) {
+                resolutionFailed = true
+                callback.onInvalidPOM(artifact)
+            }
             override fun onDownloadStart(artifact: Artifact) = callback.onDownloadStart(artifact)
             override fun onDownloadEnd(artifact: Artifact) = callback.onDownloadEnd(artifact)
             override fun onDownloadError(artifact: Artifact, error: Throwable) {
@@ -228,14 +241,23 @@ class DependencyResolver(
             callback.onResolutionComplete(dependency)
         } catch (e: Exception) {
             callback.dexingFailed(dependency, e)
+            return@runBlocking
         }
 
         if (skipDependencies) {
             callback.onSkippingResolution(dependency)
-            callback.onTaskCompleted(listOf("${dirName(dependency)}"))
+            callback.onTaskCompleted(listOf(dirName(dependency)))
             return@runBlocking
         }
-        dependency.resolveDependencyTree()
+        if (downloadFailed || resolutionFailed) return@runBlocking
+
+        try {
+            dependency.resolveDependencyTree()
+        } catch (e: Exception) {
+            callback.onResolutionError(e)
+            return@runBlocking
+        }
+        if (downloadFailed || resolutionFailed) return@runBlocking
 
         dependency.getAllDependencies().forEach { dep ->
             println("Resolving dependency: ${dep.artifactId} v${dep.version}")
@@ -246,7 +268,7 @@ class DependencyResolver(
 
             if (dep.version.isEmpty()) {
                 callback.onVersionNotFound(dep)
-                return@forEach
+                return@runBlocking
             }
 
             val path = Paths.get(
@@ -278,11 +300,13 @@ class DependencyResolver(
             )
             if (Files.notExists(jar)) {
                 callback.onDependenciesNotFound(dep)
-                return@forEach
+                return@runBlocking
             }
 
             dependencyClasspath.add(jar)
         }
+
+        if (downloadFailed || resolutionFailed) return@runBlocking
 
         dependency.getAllDependencies().forEach { dep ->
             val jar = Paths.get(downloadPath, "${dirName(dep)}", "classes.jar")
@@ -295,14 +319,16 @@ class DependencyResolver(
                 callback.onResolutionComplete(dep)
             } catch (e: Exception) {
                 callback.dexingFailed(dep, e)
-                return@forEach
+                return@runBlocking
             }
         }
 
+        if (downloadFailed || resolutionFailed) return@runBlocking
+
         callback.onTaskCompleted(
-            // dirName, not the bare name: downloads/compilation write into -api<min> dirs
-            // since the DEX cache split; the completion callback must name the same dirs.
-            dependency.getAllDependencies().map { dirName(it) })
+            // Include the requested root and all transitive artifacts. Names must match
+            // the -api<min> directories where the resolver downloads and D8-compiles them.
+            listOf(dirName(dependency)) + dependency.getAllDependencies().map { dirName(it) })
     }
 
     private fun findPackageName(path: String, defaultValue: String): String {
