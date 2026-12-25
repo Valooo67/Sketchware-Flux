@@ -14,6 +14,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -153,8 +154,12 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
 
         LinearLayout toolbar = row();
         toolbar.setPadding(dp(9), dp(4), dp(9), dp(4));
-        TextView back = label("‹", 30, 0xff202936);
-        toolbar.addView(back, new LinearLayout.LayoutParams(dp(34), dp(48)));
+        ImageView back = new ImageView(this);
+        back.setImageResource(R.drawable.ic_mtrl_arrow_left);
+        back.setColorFilter(0xff202936);
+        back.setContentDescription("Back");
+        back.setPadding(dp(6), dp(6), dp(6), dp(6));
+        toolbar.addView(back, new LinearLayout.LayoutParams(dp(44), dp(48)));
         back.setOnClickListener(v -> finish());
         LinearLayout header = column();
         title = label("Logic Graph", 15, 0xff202936);
@@ -162,7 +167,8 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         header.addView(title);
         header.addView(eventLabel);
         toolbar.addView(header, new LinearLayout.LayoutParams(0, -2, 1));
-        MaterialButton eventButton = button("Event ▾");
+        MaterialButton eventButton = button("Event");
+        eventButton.setCompoundDrawablesWithIntrinsicBounds(null, null, getDrawable(R.drawable.ic_mtrl_arrow_down), null);
         toolbar.addView(eventButton, new LinearLayout.LayoutParams(-2, dp(40)));
         eventButton.setOnClickListener(v -> chooseEvent());
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(58)));
@@ -370,7 +376,10 @@ public class FluxNodeGraphActivity extends AppCompatActivity {
         content.setPadding(dp(10), dp(7), dp(10), dp(9));
 
         LinearLayout header = row();
-        TextView handle = label("⠿", 18, 0xffb5c5e0);
+        ImageView handle = new ImageView(this);
+        handle.setImageResource(R.drawable.ic_mtrl_drag);
+        handle.setColorFilter(0xffb5c5e0);
+        handle.setContentDescription("Drag block");
         header.addView(handle, new LinearLayout.LayoutParams(dp(26), dp(28)));
         TextView name = label(nodeTitle(bean), 13, 0xffffffff);
         name.setTypeface(Typeface.DEFAULT_BOLD);

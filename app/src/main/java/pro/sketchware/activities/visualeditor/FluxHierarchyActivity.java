@@ -194,13 +194,18 @@ public class FluxHierarchyActivity extends AppCompatActivity {
 
         LinearLayout toolbar = row();
         toolbar.setPadding(dp(10), dp(4), dp(10), dp(4));
-        TextView back = label("‹", 32, 0xff202936);
-        toolbar.addView(back, new LinearLayout.LayoutParams(dp(36), dp(48)));
+        ImageView back = new ImageView(this);
+        back.setImageResource(R.drawable.ic_mtrl_arrow_left);
+        back.setColorFilter(0xff202936);
+        back.setContentDescription("Back");
+        back.setPadding(dp(6), dp(6), dp(6), dp(6));
+        toolbar.addView(back, new LinearLayout.LayoutParams(dp(44), dp(48)));
         back.setOnClickListener(v -> finishEditor());
 
         fileTitle = label("", 15, 0xff202936);
         toolbar.addView(fileTitle, new LinearLayout.LayoutParams(0, dp(48), 1));
-        MaterialButton chooseFile = action("Layout ▾");
+        MaterialButton chooseFile = action("Layout");
+        chooseFile.setCompoundDrawablesWithIntrinsicBounds(null, null, getDrawable(R.drawable.ic_mtrl_arrow_down), null);
         toolbar.addView(chooseFile, new LinearLayout.LayoutParams(-2, dp(40)));
         chooseFile.setOnClickListener(v -> openFileSelector());
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(56)));
@@ -250,9 +255,12 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         LinearLayout previewHeader = row();
         previewHeader.addView(label("Interactive preview", 13, 0xff202936),
                 new LinearLayout.LayoutParams(0, dp(34), 1));
-        TextView refreshPreview = label("↻", 20, 0xff202936);
-        refreshPreview.setGravity(Gravity.CENTER);
-        previewHeader.addView(refreshPreview, new LinearLayout.LayoutParams(dp(32), dp(34)));
+        ImageView refreshPreview = new ImageView(this);
+        refreshPreview.setImageResource(R.drawable.ic_mtrl_refresh);
+        refreshPreview.setColorFilter(0xff202936);
+        refreshPreview.setContentDescription("Refresh preview");
+        refreshPreview.setPadding(dp(7), dp(7), dp(7), dp(7));
+        previewHeader.addView(refreshPreview, new LinearLayout.LayoutParams(dp(36), dp(34)));
         refreshPreview.setOnClickListener(v -> renderPreview());
         previewPanel.addView(previewHeader);
         ScrollView previewScroll = new ScrollView(this);
@@ -356,12 +364,18 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         name.setMaxLines(2);
         item.addView(name, new LinearLayout.LayoutParams(0, dp(38), 1));
 
-        TextView expand = label(isContainer(bean)
-                ? (collapsed.contains(bean.id) ? "▸" : "▾") : "·", 15, 0xff667085);
-        expand.setGravity(Gravity.CENTER);
+        ImageView expand = new ImageView(this);
+        int expandIcon = !isContainer(bean) ? R.drawable.ic_mtrl_circle_small
+                : (collapsed.contains(bean.id) ? R.drawable.ic_mtrl_chevron_right_24
+                : R.drawable.ic_mtrl_arrow_down);
+        expand.setImageResource(expandIcon);
+        expand.setColorFilter(0xff667085);
+        expand.setContentDescription(isContainer(bean) ? "Expand or collapse" : "Element");
         item.addView(expand, new LinearLayout.LayoutParams(dp(25), dp(38)));
-        TextView drag = label("⠿", 18, 0xff667085);
-        drag.setGravity(Gravity.CENTER);
+        ImageView drag = new ImageView(this);
+        drag.setImageResource(R.drawable.ic_mtrl_drag);
+        drag.setColorFilter(0xff667085);
+        drag.setContentDescription("Drag element");
         item.addView(drag, new LinearLayout.LayoutParams(dp(28), dp(38)));
 
         treeContent.addView(item, new LinearLayout.LayoutParams(-1, -2));
@@ -470,7 +484,7 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         inspectorContent.removeAllViews();
         if (selected == null) {
             selectionSummary.setText("Nothing selected");
-            TextView hint = label("Select a container to add children inside it. Use Layout ▾ to open a Dialog Fragment layout.", 11, 0xff667085);
+            TextView hint = label("Select a container to add children inside it. Use Layout to open a Dialog Fragment layout.", 11, 0xff667085);
             inspectorContent.addView(hint);
             return;
         }
@@ -483,8 +497,10 @@ public class FluxHierarchyActivity extends AppCompatActivity {
         inspectorContent.addView(details, new LinearLayout.LayoutParams(-1, dp(25)));
 
         LinearLayout actions = row();
-        MaterialButton up = action("↑");
-        MaterialButton down = action("↓");
+        MaterialButton up = action("Move up");
+        up.setCompoundDrawablesWithIntrinsicBounds(getDrawable(R.drawable.ic_mtrl_arrow_up), null, null, null);
+        MaterialButton down = action("Move down");
+        down.setCompoundDrawablesWithIntrinsicBounds(getDrawable(R.drawable.ic_mtrl_arrow_down), null, null, null);
         MaterialButton nest = action("Nest");
         MaterialButton outdent = action("Outdent");
         MaterialButton delete = action("Delete");
