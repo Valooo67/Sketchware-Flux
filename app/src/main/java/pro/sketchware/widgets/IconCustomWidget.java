@@ -48,7 +48,9 @@ public class IconCustomWidget extends IconBase {
         switch (viewBean.type) {
             case 0, 1, 2:
                 layoutBean.width = ViewGroup.LayoutParams.MATCH_PARENT;
-                viewBean.layout.orientation = VERTICAL;
+                Object fluxOrientation = widgetMap.get("fluxOrientation");
+                viewBean.layout.orientation = "horizontal".equals(fluxOrientation)
+                        ? android.widget.LinearLayout.HORIZONTAL : VERTICAL;
                 break;
             case 3, 13, 4, 11, 19, 41:
                 viewBean.text.text = componentText;
