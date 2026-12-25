@@ -21,28 +21,59 @@ public final class DesignSystemResources {
     }
 
     private static boolean write(File file, String content) {
+        File temporary = null;
+        File backup = null;
         try {
             File parent = file.getParentFile();
             if (parent == null) return false;
             if (!parent.exists() && !parent.mkdirs()) return false;
-            File temporary = new File(parent, file.getName() + ".tmp");
+            temporary = new File(parent, file.getName() + ".tmp");
+            backup = new File(parent, file.getName() + ".bak");
+            if (temporary.exists() && !temporary.delete()) return false;
+            if (backup.exists() && !backup.delete()) return false;
+
             try (FileOutputStream output = new FileOutputStream(temporary)) {
                 output.write(content.getBytes(StandardCharsets.UTF_8));
                 output.flush();
                 output.getFD().sync();
             }
-            if (file.exists() && !file.delete()) {
+
+            if (file.exists() && !file.renameTo(backup)) {
                 temporary.delete();
                 return false;
             }
-            return temporary.renameTo(file);
+            if (!temporary.renameTo(file)) {
+                if (backup.exists()) backup.renameTo(file);
+                temporary.delete();
+                return false;
+            }
+            if (backup.exists()) backup.delete();
+            return true;
         } catch (Exception e) {
+            if (temporary != null && temporary.exists()) temporary.delete();
+            if (backup != null && backup.exists() && !file.exists()) backup.renameTo(file);
             return false;
         }
     }
 
     private static void remove(File file) {
         if (file.isFile()) file.delete();
+    }
+
+    private static boolean writeValues(String projectId, String file, String xml) {
+        return write(new File(valuesDir(projectId, "values"), file), xml);
+    }
+
+    private static boolean writeNightValues(String projectId, String file, String xml) {
+        return write(new File(valuesDir(projectId, "values-night"), file), xml);
+    }
+
+    private static boolean writeDrawable(String projectId, String file, String xml) {
+        return write(new File(valuesDir(projectId, "drawable"), file), xml);
+    }
+
+    private static boolean writeNightDrawable(String projectId, String file, String xml) {
+        return write(new File(valuesDir(projectId, "drawable-night"), file), xml);
     }
 
     public static boolean installMaterial3Expressive(String projectId) {
@@ -54,7 +85,7 @@ public final class DesignSystemResources {
                     <style name="Widget.Flux.Material3Expressive.Button" parent="Widget.Material3Expressive.Button" />
                 </resources>
                 """;
-        return write(new File(valuesDir(projectId, "values"), M3_FILE), xml);
+        return writeValues(projectId, M3_FILE, xml);
     }
 
     public static void removeMaterial3Expressive(String projectId) {
@@ -128,10 +159,12 @@ public final class DesignSystemResources {
                 </ripple>
                 """;
 
-        return write(new File(valuesDir(projectId, "values"), CARBON_COLORS), light)
-                && write(new File(valuesDir(projectId, "values-night"), CARBON_COLORS), dark)
-                && write(new File(valuesDir(projectId, "values"), CARBON_STYLES), styles)
-                && write(new File(valuesDir(projectId, "drawable"), CARBON_DRAWABLE), drawable);
+        boolean ready = writeValues(projectId, CARBON_COLORS, light)
+                && writeNightValues(projectId, CARBON_COLORS, dark)
+                && writeValues(projectId, CARBON_STYLES, styles)
+                && writeDrawable(projectId, CARBON_DRAWABLE, drawable);
+        if (!ready) removeCarbon(projectId);
+        return ready;
     }
 
     public static void removeCarbon(String projectId) {
@@ -139,5 +172,375 @@ public final class DesignSystemResources {
         remove(new File(valuesDir(projectId, "values-night"), CARBON_COLORS));
         remove(new File(valuesDir(projectId, "values"), CARBON_STYLES));
         remove(new File(valuesDir(projectId, "drawable"), CARBON_DRAWABLE));
+    }
+
+    public static boolean installNeumorphism(String projectId) {
+        String colors = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <resources>
+                    <color name="flux_neu_surface">#e7ebf2</color>
+                    <color name="flux_neu_shadow_dark">#b8c0cc</color>
+                    <color name="flux_neu_shadow_light">#ffffff</color>
+                    <color name="flux_neu_text">#303846</color>
+                    <color name="flux_neu_accent">#536dfe</color>
+                </resources>
+                """;
+        String night = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <resources>
+                    <color name="flux_neu_surface">#252b35</color>
+                    <color name="flux_neu_shadow_dark">#171c24</color>
+                    <color name="flux_neu_shadow_light">#343d4b</color>
+                    <color name="flux_neu_text">#e6ebf3</color>
+                    <color name="flux_neu_accent">#9aaaff</color>
+                </resources>
+                """;
+        String drawable = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+                    <item android:left="5dp" android:top="5dp">
+                        <shape android:shape="rectangle">
+                            <solid android:color="@color/flux_neu_shadow_dark" />
+                            <corners android:radius="16dp" />
+                        </shape>
+                    </item>
+                    <item android:right="5dp" android:bottom="5dp">
+                        <shape android:shape="rectangle">
+                            <solid android:color="@color/flux_neu_shadow_light" />
+                            <corners android:radius="16dp" />
+                        </shape>
+                    </item>
+                    <item android:left="3dp" android:top="3dp" android:right="3dp" android:bottom="3dp">
+                        <shape android:shape="rectangle">
+                            <solid android:color="@color/flux_neu_surface" />
+                            <corners android:radius="14dp" />
+                        </shape>
+                    </item>
+                </layer-list>
+                """;
+        String styles = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <resources>
+                    <style name="Widget.Flux.Neumorphism.Button" parent="@android:style/Widget.Material.Button">
+                        <item name="android:background">@drawable/flux_neumorphism_surface</item>
+                        <item name="android:textColor">@color/flux_neu_text</item>
+                        <item name="android:minHeight">48dp</item>
+                        <item name="android:textAllCaps">false</item>
+                        <item name="android:elevation">0dp</item>
+                        <item name="android:paddingStart">20dp</item>
+                        <item name="android:paddingEnd">20dp</item>
+                    </style>
+                    <style name="Widget.Flux.Neumorphism.Surface">
+                        <item name="android:background">@drawable/flux_neumorphism_surface</item>
+                        <item name="android:padding">16dp</item>
+                    </style>
+                    <style name="TextAppearance.Flux.Neumorphism.Body">
+                        <item name="android:textColor">@color/flux_neu_text</item>
+                        <item name="android:textSize">14sp</item>
+                    </style>
+                </resources>
+                """;
+        boolean ready = writeValues(projectId, "flux_neumorphism.xml", colors)
+                && writeNightValues(projectId, "flux_neumorphism.xml", night)
+                && writeDrawable(projectId, "flux_neumorphism_surface.xml", drawable)
+                && writeNightDrawable(projectId, "flux_neumorphism_surface.xml", drawable)
+                && writeValues(projectId, "flux_neumorphism_styles.xml", styles);
+        if (!ready) removeNeumorphism(projectId);
+        return ready;
+    }
+
+    public static void removeNeumorphism(String projectId) {
+        remove(new File(valuesDir(projectId, "values"), "flux_neumorphism.xml"));
+        remove(new File(valuesDir(projectId, "values-night"), "flux_neumorphism.xml"));
+        remove(new File(valuesDir(projectId, "drawable"), "flux_neumorphism_surface.xml"));
+        remove(new File(valuesDir(projectId, "drawable-night"), "flux_neumorphism_surface.xml"));
+        remove(new File(valuesDir(projectId, "values"), "flux_neumorphism_styles.xml"));
+    }
+
+    public static boolean installNeoBrutalism(String projectId) {
+        String colors = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <resources>
+                    <color name="flux_neo_ink">#171717</color>
+                    <color name="flux_neo_paper">#fffdf5</color>
+                    <color name="flux_neo_yellow">#ffe66d</color>
+                    <color name="flux_neo_pink">#ff6b9d</color>
+                    <color name="flux_neo_blue">#63d6ff</color>
+                </resources>
+                """;
+        String drawable = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+                    <item android:left="6dp" android:top="6dp">
+                        <shape android:shape="rectangle">
+                            <solid android:color="@color/flux_neo_ink" />
+                        </shape>
+                    </item>
+                    <item>
+                        <shape android:shape="rectangle">
+                            <solid android:color="@color/flux_neo_yellow" />
+                            <stroke android:width="3dp" android:color="@color/flux_neo_ink" />
+                        </shape>
+                    </item>
+                </layer-list>
+                """;
+        String surface = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+                    <solid android:color="@color/flux_neo_paper" />
+                    <stroke android:width="3dp" android:color="@color/flux_neo_ink" />
+                </shape>
+                """;
+        String styles = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <resources>
+                    <style name="Widget.Flux.NeoBrutalism.Button" parent="@android:style/Widget.Material.Button">
+                        <item name="android:background">@drawable/flux_neo_brutal_button</item>
+                        <item name="android:textColor">@color/flux_neo_ink</item>
+                        <item name="android:textStyle">bold</item>
+                        <item name="android:textAllCaps">false</item>
+                        <item name="android:minHeight">52dp</item>
+                        <item name="android:paddingStart">20dp</item>
+                        <item name="android:paddingEnd">20dp</item>
+                        <item name="android:elevation">0dp</item>
+                    </style>
+                    <style name="Widget.Flux.NeoBrutalism.Surface">
+                        <item name="android:background">@drawable/flux_neo_brutal_surface</item>
+                        <item name="android:padding">16dp</item>
+                    </style>
+                    <style name="TextAppearance.Flux.NeoBrutalism.Headline">
+                        <item name="android:textColor">@color/flux_neo_ink</item>
+                        <item name="android:textSize">22sp</item>
+                        <item name="android:textStyle">bold</item>
+                    </style>
+                </resources>
+                """;
+        boolean ready = writeValues(projectId, "flux_neo_brutalism.xml", colors)
+                && writeDrawable(projectId, "flux_neo_brutal_button.xml", drawable)
+                && writeDrawable(projectId, "flux_neo_brutal_surface.xml", surface)
+                && writeValues(projectId, "flux_neo_brutal_styles.xml", styles);
+        if (!ready) removeNeoBrutalism(projectId);
+        return ready;
+    }
+
+    public static void removeNeoBrutalism(String projectId) {
+        remove(new File(valuesDir(projectId, "values"), "flux_neo_brutalism.xml"));
+        remove(new File(valuesDir(projectId, "drawable"), "flux_neo_brutal_button.xml"));
+        remove(new File(valuesDir(projectId, "drawable"), "flux_neo_brutal_surface.xml"));
+        remove(new File(valuesDir(projectId, "values"), "flux_neo_brutal_styles.xml"));
+    }
+
+    public static boolean installRetroSynthwave(String projectId) {
+        String colors = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <resources>
+                    <color name="flux_synthwave_ink">#160b2b</color>
+                    <color name="flux_synthwave_purple">#6d28d9</color>
+                    <color name="flux_synthwave_pink">#ff3cac</color>
+                    <color name="flux_synthwave_cyan">#26f7fd</color>
+                    <color name="flux_synthwave_text">#fff4ff</color>
+                </resources>
+                """;
+        String drawable = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+                    <gradient android:angle="45"
+                        android:startColor="@color/flux_synthwave_purple"
+                        android:centerColor="@color/flux_synthwave_pink"
+                        android:endColor="@color/flux_synthwave_ink"
+                        android:type="linear" />
+                    <corners android:radius="14dp" />
+                    <stroke android:width="2dp" android:color="@color/flux_synthwave_cyan" />
+                </shape>
+                """;
+        String surface = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+                    <solid android:color="@color/flux_synthwave_ink" />
+                    <corners android:radius="12dp" />
+                    <stroke android:width="1dp" android:color="@color/flux_synthwave_pink" />
+                </shape>
+                """;
+        String styles = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <resources>
+                    <style name="Widget.Flux.Synthwave.Button" parent="@android:style/Widget.Material.Button">
+                        <item name="android:background">@drawable/flux_synthwave_button</item>
+                        <item name="android:textColor">@color/flux_synthwave_text</item>
+                        <item name="android:textAllCaps">false</item>
+                        <item name="android:textStyle">bold</item>
+                        <item name="android:minHeight">48dp</item>
+                    </style>
+                    <style name="Widget.Flux.Synthwave.Surface">
+                        <item name="android:background">@drawable/flux_synthwave_surface</item>
+                        <item name="android:padding">16dp</item>
+                    </style>
+                    <style name="TextAppearance.Flux.Synthwave.Neon">
+                        <item name="android:textColor">@color/flux_synthwave_cyan</item>
+                        <item name="android:textStyle">bold</item>
+                        <item name="android:textSize">20sp</item>
+                    </style>
+                </resources>
+                """;
+        boolean ready = writeValues(projectId, "flux_synthwave.xml", colors)
+                && writeDrawable(projectId, "flux_synthwave_button.xml", drawable)
+                && writeDrawable(projectId, "flux_synthwave_surface.xml", surface)
+                && writeValues(projectId, "flux_synthwave_styles.xml", styles);
+        if (!ready) removeRetroSynthwave(projectId);
+        return ready;
+    }
+
+    public static void removeRetroSynthwave(String projectId) {
+        remove(new File(valuesDir(projectId, "values"), "flux_synthwave.xml"));
+        remove(new File(valuesDir(projectId, "drawable"), "flux_synthwave_button.xml"));
+        remove(new File(valuesDir(projectId, "drawable"), "flux_synthwave_surface.xml"));
+        remove(new File(valuesDir(projectId, "values"), "flux_synthwave_styles.xml"));
+    }
+
+    public static boolean installGlassmorphism(String projectId) {
+        String colors = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <resources>
+                    <color name="flux_glass_surface">#66ffffff</color>
+                    <color name="flux_glass_stroke">#99ffffff</color>
+                    <color name="flux_glass_text">#18243a</color>
+                    <color name="flux_glass_accent">#647dff</color>
+                </resources>
+                """;
+        String night = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <resources>
+                    <color name="flux_glass_surface">#66313f60</color>
+                    <color name="flux_glass_stroke">#668da8d8</color>
+                    <color name="flux_glass_text">#f4f7ff</color>
+                    <color name="flux_glass_accent">#aab8ff</color>
+                </resources>
+                """;
+        String drawable = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+                    <gradient android:angle="90" android:startColor="#88ffffff" android:endColor="@color/flux_glass_surface" />
+                    <corners android:radius="20dp" />
+                    <stroke android:width="1dp" android:color="@color/flux_glass_stroke" />
+                </shape>
+                """;
+        String styles = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <resources>
+                    <style name="Widget.Flux.Glassmorphism.Button" parent="@android:style/Widget.Material.Button">
+                        <item name="android:background">@drawable/flux_glassmorphism_surface</item>
+                        <item name="android:textColor">@color/flux_glass_text</item>
+                        <item name="android:textAllCaps">false</item>
+                        <item name="android:minHeight">48dp</item>
+                        <item name="android:elevation">0dp</item>
+                    </style>
+                    <style name="Widget.Flux.Glassmorphism.Surface">
+                        <item name="android:background">@drawable/flux_glassmorphism_surface</item>
+                        <item name="android:padding">18dp</item>
+                    </style>
+                    <style name="TextAppearance.Flux.Glassmorphism.Body">
+                        <item name="android:textColor">@color/flux_glass_text</item>
+                        <item name="android:textSize">14sp</item>
+                    </style>
+                </resources>
+                """;
+        boolean ready = writeValues(projectId, "flux_glassmorphism.xml", colors)
+                && writeNightValues(projectId, "flux_glassmorphism.xml", night)
+                && writeDrawable(projectId, "flux_glassmorphism_surface.xml", drawable)
+                && writeNightDrawable(projectId, "flux_glassmorphism_surface.xml", drawable)
+                && writeValues(projectId, "flux_glassmorphism_styles.xml", styles);
+        if (!ready) removeGlassmorphism(projectId);
+        return ready;
+    }
+
+    public static void removeGlassmorphism(String projectId) {
+        remove(new File(valuesDir(projectId, "values"), "flux_glassmorphism.xml"));
+        remove(new File(valuesDir(projectId, "values-night"), "flux_glassmorphism.xml"));
+        remove(new File(valuesDir(projectId, "drawable"), "flux_glassmorphism_surface.xml"));
+        remove(new File(valuesDir(projectId, "drawable-night"), "flux_glassmorphism_surface.xml"));
+        remove(new File(valuesDir(projectId, "values"), "flux_glassmorphism_styles.xml"));
+    }
+
+    public static boolean installFrostedGlass(String projectId) {
+        String colors = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <resources>
+                    <color name="flux_frosted_surface">#99f4f8ff</color>
+                    <color name="flux_frosted_stroke">#99ffffff</color>
+                    <color name="flux_frosted_text">#243247</color>
+                </resources>
+                """;
+        String night = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <resources>
+                    <color name="flux_frosted_surface">#99313b49</color>
+                    <color name="flux_frosted_stroke">#997b8da4</color>
+                    <color name="flux_frosted_text">#f4f7fc</color>
+                </resources>
+                """;
+        String drawable = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+                    <solid android:color="@color/flux_frosted_surface" />
+                    <corners android:radius="18dp" />
+                    <stroke android:width="1dp" android:color="@color/flux_frosted_stroke" />
+                </shape>
+                """;
+        String styles = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <resources>
+                    <style name="Widget.Flux.FrostedGlass.Button" parent="@android:style/Widget.Material.Button">
+                        <item name="android:background">@drawable/flux_frosted_glass_surface</item>
+                        <item name="android:textColor">@color/flux_frosted_text</item>
+                        <item name="android:textAllCaps">false</item>
+                        <item name="android:minHeight">48dp</item>
+                        <item name="android:elevation">0dp</item>
+                    </style>
+                    <style name="Widget.Flux.FrostedGlass.Surface">
+                        <item name="android:background">@drawable/flux_frosted_glass_surface</item>
+                        <item name="android:padding">18dp</item>
+                    </style>
+                    <style name="TextAppearance.Flux.FrostedGlass.Body">
+                        <item name="android:textColor">@color/flux_frosted_text</item>
+                        <item name="android:textSize">14sp</item>
+                    </style>
+                </resources>
+                """;
+        boolean ready = writeValues(projectId, "flux_frosted_glass.xml", colors)
+                && writeNightValues(projectId, "flux_frosted_glass.xml", night)
+                && writeDrawable(projectId, "flux_frosted_glass_surface.xml", drawable)
+                && writeNightDrawable(projectId, "flux_frosted_glass_surface.xml", drawable)
+                && writeValues(projectId, "flux_frosted_glass_styles.xml", styles);
+        if (!ready) removeFrostedGlass(projectId);
+        return ready;
+    }
+
+    public static void removeFrostedGlass(String projectId) {
+        remove(new File(valuesDir(projectId, "values"), "flux_frosted_glass.xml"));
+        remove(new File(valuesDir(projectId, "values-night"), "flux_frosted_glass.xml"));
+        remove(new File(valuesDir(projectId, "drawable"), "flux_frosted_glass_surface.xml"));
+        remove(new File(valuesDir(projectId, "drawable-night"), "flux_frosted_glass_surface.xml"));
+        remove(new File(valuesDir(projectId, "values"), "flux_frosted_glass_styles.xml"));
+    }
+
+    public static boolean installStylePack(String projectId, String id) {
+        return switch (id) {
+            case DesignSystemProjectConfig.NEUMORPHISM -> installNeumorphism(projectId);
+            case DesignSystemProjectConfig.NEO_BRUTALISM -> installNeoBrutalism(projectId);
+            case DesignSystemProjectConfig.RETRO_SYNTHWAVE -> installRetroSynthwave(projectId);
+            case DesignSystemProjectConfig.GLASSMORPHISM -> installGlassmorphism(projectId);
+            case DesignSystemProjectConfig.FROSTED_GLASS -> installFrostedGlass(projectId);
+            default -> false;
+        };
+    }
+
+    public static void removeStylePack(String projectId, String id) {
+        switch (id) {
+            case DesignSystemProjectConfig.NEUMORPHISM -> removeNeumorphism(projectId);
+            case DesignSystemProjectConfig.NEO_BRUTALISM -> removeNeoBrutalism(projectId);
+            case DesignSystemProjectConfig.RETRO_SYNTHWAVE -> removeRetroSynthwave(projectId);
+            case DesignSystemProjectConfig.GLASSMORPHISM -> removeGlassmorphism(projectId);
+            case DesignSystemProjectConfig.FROSTED_GLASS -> removeFrostedGlass(projectId);
+        }
     }
 }
