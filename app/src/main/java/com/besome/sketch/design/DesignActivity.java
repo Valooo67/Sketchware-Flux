@@ -574,11 +574,6 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
             sheet.show(getSupportFragmentManager(), BuildSettingsBottomSheet.TAG);
             return true;
         });
-        bottomMenu.add(Menu.NONE, 8, Menu.NONE, R.string.flux_hierarchy_title)
-                .setOnMenuItemClickListener(item -> {
-                    toHierarchyEditor();
-                    return true;
-                });
         bottomMenu.add(Menu.NONE, 2, Menu.NONE, R.string.design_clean_temp_files).setVisible(false).setOnMenuItemClickListener(item -> {
             new Thread(() -> {
                 FileUtil.deleteFile(q.projectMyscPath);
