@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collect_error_copied">Скопировано</string>
+    <string name="collect_error_message">Во время работы Sketchware Flux произошла ошибка. Отправить журнал ошибки, чтобы мы могли её исправить? Личные данные не будут включены.</string>
+    <string name="collect_error_show_error">Показать ошибку</string>
+    <string name="app_settings_open_working_directory_desc">Открыть папку Sketchware Flux и редактировать файлы в ней</string>
+    <string name="config_overlay_permission_message">Фоновая сборка использует разрешение на отображение поверх других приложений, чтобы показывать ход сборки, пока Sketchware Flux работает в фоне. Включите это разрешение в настройках.</string>
+    <string name="design_missing_directory_message">Не найдена папка, необходимая для сборки. Sketchware Flux может создать её: %1$s.</string>
+    <string name="main_android11_storage_permission_message">Начиная с Android 11, Sketchware Flux требуется новое разрешение, чтобы сборка проектов не занимала слишком много времени.</string>
+    <string name="storage_auto_delete_desc">Автоматически удалять временные файлы сборки Sketchware Flux и кэш приложения</string>
+    <string name="storage_clean_message">Удалить временные файлы сборки Sketchware Flux и кэш приложения? Они будут созданы снова при следующей сборке.</string>
+    <string name="storage_sketchware_used">Использование Sketchware Flux</string>
+</resources>
