@@ -372,7 +372,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
                     break lol;
                 }
                 if (D && currentTouchedView instanceof IconCustomWidget) {
-                    widgetsCreatorManager.showActionsDialog((int) currentTouchedView.getTag());
+                    int widgetPosition = (int) currentTouchedView.getTag();
+                    if (widgetPosition >= 0) {
+                        widgetsCreatorManager.showActionsDialog(widgetPosition);
+                    }
                     break lol;
                 }
                 viewPane.resetView(false);
