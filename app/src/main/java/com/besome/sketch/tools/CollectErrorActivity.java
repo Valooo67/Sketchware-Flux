@@ -69,7 +69,7 @@ public class CollectErrorActivity extends BaseAppCompatActivity {
                 config.setLocale(Locale.ROOT);
                 Context rootContext = createConfigurationContext(config);
 
-                String deviceInfo = "Sketchware Pro " + info.versionName + " (" + info.versionCode + ")\n"
+                String deviceInfo = "Sketchware Flux " + info.versionName + " (" + info.versionCode + ")\n"
                         + "base.apk size: " + Formatter.formatFileSize(rootContext, fileSizeInBytes) + " (" + fileSizeInBytes + " B)\n"
                         + "Locale: " + DeviceUtils.g(getApplicationContext()) + "\n"
                         + "SDK version: " + Build.VERSION.SDK_INT + "\n"
