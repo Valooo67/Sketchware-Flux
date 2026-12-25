@@ -26,7 +26,7 @@ import dev.aldi.sayuti.editor.manage.LibraryDownloaderDialogFragment;
 import dev.aldi.sayuti.editor.manage.LocalLibrariesUtil;
 import mod.hey.studios.build.BuildSettings;
 import mod.hey.studios.util.Helper;
-import mod.jbk.project.ProjectSettings;
+import mod.hey.studios.project.ProjectSettings;
 import pro.sketchware.R;
 import pro.sketchware.utility.ThemeUtils;
 
