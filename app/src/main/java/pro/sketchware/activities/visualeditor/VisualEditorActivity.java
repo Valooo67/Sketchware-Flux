@@ -574,9 +574,29 @@ public class VisualEditorActivity extends AppCompatActivity {
         return false;
     }
 
+    private boolean hasBackdropTreatment(List<Node> items) {
+        for (Node node : items) {
+            if ("Liquid Glass".equals(node.treatment)
+                    || "Frosted Glass".equals(node.treatment)
+                    || hasBackdropTreatment(node.children)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void renderCanvas() {
         if (canvas == null) return;
         canvas.removeAllViews();
+        if (hasBackdropTreatment(nodes)) {
+            GradientDrawable glassBackdrop = new GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    new int[] {0xffdcecff, 0xffeee4f8, 0xffffeadb});
+            glassBackdrop.setCornerRadius(dp(10));
+            canvas.setBackground(glassBackdrop);
+        } else {
+            canvas.setBackgroundColor(Color.TRANSPARENT);
+        }
 
         if (nodes.isEmpty()) {
             TextView empty = label("Add components from the library below", 14, 0xff778397);

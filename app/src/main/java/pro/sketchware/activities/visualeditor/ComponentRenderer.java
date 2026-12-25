@@ -1478,23 +1478,23 @@ public final class ComponentRenderer {
             // profile for Flux controls. This is shader refraction, not a blur-only tint.
             PrismalLiquidGlass.applyBase(glass);
             glass.setCornerRadius(dp(c, tokens.shapeScale.large));
-            glass.setBlurRadius(2.2f);
-            glass.setIOR(1.65f);
-            glass.setNormalStrength(1.35f);
-            glass.setDisplacementScale(1.12f);
-            glass.setLiquidDomeStrength(0.62f);
-            glass.setFresnelReflectStrength(1.18f);
-            glass.setLensRefractionScale(1.08f);
-            glass.setChromaticAberration(0.65f);
-            glass.setTransmittance(tokens.darkMode ? 0.78f : 0.86f);
-            glass.setBrightness(tokens.darkMode ? 1.04f : 1.08f);
-            glass.setHighlightWidth(0.78f);
-            glass.setRimStrength(1.12f);
-            glass.setSpecular(1.45f, 112f);
-            glass.setCausticIntensity(0.18f);
-            glass.setGlassColor(tokens.darkMode ? 0x30354354 : 0x20ffffff);
-            glass.setLightDirection(-0.48f, -0.82f);
-            glass.setShadowProperties(tokens.darkMode ? 0x66000000 : 0x440d2744, 0.42f);
+            glass.setBlurRadius(3.2f);
+            glass.setIOR(1.68f);
+            glass.setNormalStrength(1.7f);
+            glass.setDisplacementScale(1.38f);
+            glass.setLiquidDomeStrength(0.78f);
+            glass.setFresnelReflectStrength(1.42f);
+            glass.setLensRefractionScale(1.24f);
+            glass.setChromaticAberration(0.9f);
+            glass.setTransmittance(tokens.darkMode ? 0.82f : 0.9f);
+            glass.setBrightness(tokens.darkMode ? 1.08f : 1.12f);
+            glass.setHighlightWidth(1.0f);
+            glass.setRimStrength(1.42f);
+            glass.setSpecular(1.7f, 124f);
+            glass.setCausticIntensity(0.24f);
+            glass.setGlassColor(tokens.darkMode ? 0x383c5068 : 0x30ffffff);
+            glass.setLightDirection(-0.45f, -0.78f);
+            glass.setShadowProperties(tokens.darkMode ? 0x66000000 : 0x550d2744, 0.38f);
             glass.setBackgroundColor(Color.TRANSPARENT);
             glass.addOnLayoutChangeListener((view, left, top, right, bottom,
                     oldLeft, oldTop, oldRight, oldBottom) -> {
@@ -1505,13 +1505,23 @@ public final class ComponentRenderer {
                 // Prismal's lens thickness is a pixel-space edge ramp. Keep it
                 // below ~20% of the smaller dimension so compact controls retain
                 // a flat centre instead of becoming a glowing ring.
-                float thickness = Math.min(minDimension * 0.19f, Math.max(dp(c, 1.5f),
-                        minDimension * 0.16f));
+                float thickness = Math.min(minDimension * 0.13f,
+                        Math.max(dp(c, 1.5f), minDimension * 0.12f));
                 glass.setThickness(thickness);
-                glass.setHeightBlurFactor(Math.max(dp(c, 2f), minDimension * 0.24f));
-                glass.setRefractionInset(minDimension * 0.055f);
-                glass.setEdgeRefractionFalloff(3.7f);
-                glass.updateBackground();
+                glass.setHeightBlurFactor(Math.max(dp(c, 2f), minDimension * 0.22f));
+                glass.setRefractionInset(minDimension * 0.06f);
+                glass.setEdgeRefractionFalloff(3.9f);
+                glass.post(() -> glass.updateBackground());
+            });
+            glass.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View view) {
+                    view.post(() -> glass.updateBackground());
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View view) {
+                }
             });
             glass.addView(content, new FrameLayout.LayoutParams(-1, -2));
             return glass;
