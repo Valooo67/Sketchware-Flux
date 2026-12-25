@@ -38,7 +38,9 @@ public class DesignDrawer extends LinearLayout {
         if (!(activity instanceof DesignActivity designActivity)) return;
         int id = v.getId();
 
-        if (id == R.id.item_library_manager) {
+        if (id == R.id.item_visual_editor) {
+            designActivity.toVisualEditor();
+        } else if (id == R.id.item_library_manager) {
             designActivity.toLibraryManager();
         } else if (id == R.id.item_view_manager) {
             designActivity.toViewManager();
@@ -123,6 +125,7 @@ public class DesignDrawer extends LinearLayout {
         addDrawerSubheaderItem(R.string.design_drawer_menu_title, content);
         addDrawerItem(R.id.item_library_manager, R.drawable.ic_mtrl_category, R.string.design_actionbar_title_library, R.string.design_drawer_menu_description_library, content);
         addDrawerItem(R.id.item_view_manager, R.drawable.ic_mtrl_devices, R.string.design_drawer_menu_title_view, R.string.design_drawer_menu_description_view, content);
+        addDrawerItem(R.id.item_visual_editor, R.drawable.ic_mtrl_design, R.string.flux_visual_editor_title, R.string.flux_visual_editor_description, content);
         addDrawerItem(R.id.item_image_manager, R.drawable.ic_mtrl_image, R.string.design_actionbar_title_manager_image, R.string.design_drawer_menu_description_image, content);
         addDrawerItem(R.id.item_sound_manager, R.drawable.ic_mtrl_music, R.string.design_drawer_menu_title_sound, R.string.design_drawer_menu_description_sound, content);
         addDrawerItem(R.id.item_font_manager, R.drawable.ic_mtrl_font, R.string.design_drawer_menu_title_font, R.string.design_drawer_menu_description_font, content);
