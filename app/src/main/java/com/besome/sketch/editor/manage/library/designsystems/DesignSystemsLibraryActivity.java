@@ -21,7 +21,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.view.ViewCompat;
-import androidx.core.widget.TextViewCompat;
 
 import com.besome.sketch.lib.base.BaseAppCompatActivity;
 import com.google.android.material.appbar.MaterialToolbar;
@@ -446,7 +445,7 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                                 Snackbar.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton(R.string.common_word_close, null);
+                .setNegativeButton(R.string.design_systems_close, null);
         dialog.show();
     }
 
