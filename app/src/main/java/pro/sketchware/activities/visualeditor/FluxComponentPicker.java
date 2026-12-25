@@ -616,7 +616,7 @@ public final class FluxComponentPicker {
     }
 
     private static String localFilter(Context context, String source) {
-        return shortSource(activity, source);
+        return shortSource(context, source);
     }
 
     private static int colorAttr(Context context, int attribute, int fallback) {
