@@ -510,11 +510,12 @@ public final class DesignTokens {
                 com.google.android.material.R.attr.colorOnSurfaceVariant, fallback.onSurfaceVariant);
         int outline = resolveThemeColor(context,
                 com.google.android.material.R.attr.colorOutline, fallback.outline);
-        int error = resolveThemeColor(context,
-                androidx.appcompat.R.attr.colorError, fallback.error);
+        // Material 3 keeps the semantic error role stable; Monet primarily
+        // changes accent and surface roles, so retain the source error palette.
         return new ColorRoles(primary, onPrimary, primaryContainer, onPrimaryContainer,
                 secondary, onSecondary, surface, surfaceContainer, surfaceVariant,
-                onSurface, onSurfaceVariant, outline, error, fallback.success, fallback.warning);
+                onSurface, onSurfaceVariant, outline, fallback.error,
+                fallback.success, fallback.warning);
     }
 
     public static DesignTokens forSource(Context context, String source, boolean darkMode) {
