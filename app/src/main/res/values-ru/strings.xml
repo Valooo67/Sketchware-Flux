@@ -3,4 +3,8 @@
     <string name="flux_visual_editor_title">Визуальный редактор</string>
     <string name="flux_visual_editor_description">Проектирование интерфейса этого проекта</string>
     <string name="flux_hierarchy_title">Иерархия</string>
+    <string name="flux_components_title">Компоненты Flux</string>
+    <string name="flux_components_hint">Выбери компонент. Он появится в палитре слева: перетащи его на холст, а настройки меняй в нижней панели свойств.</string>
+    <string name="flux_components_search">Поиск компонентов</string>
+    <string name="flux_components_empty">Компоненты не найдены</string>
 </resources>
