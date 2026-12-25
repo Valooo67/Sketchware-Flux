@@ -181,106 +181,168 @@ public final class FluxPalette {
         if (end < 0) return;
         String[] parts = bean.inject.substring(start, end).split("\\|", 3);
         if (parts.length < 3) return;
+
         String source = parts[0];
         boolean liquid = "Apple Liquid Glass · iOS 27".equals(source);
         boolean ios = source.startsWith("Apple");
-        int density = Math.round(context.getResources().getDisplayMetrics().density);
+        boolean fluent = "Microsoft Fluent 2".equals(source);
+        boolean carbon = "IBM Carbon".equals(source);
+        boolean ant = "Ant Design".equals(source);
+        int density = Math.max(1, Math.round(context.getResources().getDisplayMetrics().density));
+        int accent = liquid || ios ? Color.rgb(0, 122, 255)
+                : fluent ? Color.rgb(15, 108, 189)
+                : carbon ? Color.rgb(15, 98, 254)
+                : ant ? Color.rgb(22, 119, 255) : Color.rgb(98, 0, 238);
+
         if (view instanceof SeekBar seekBar) {
-            int track = liquid ? Color.argb(105, 230, 243, 255)
-                    : Color.argb(90, 0, 122, 255);
-            int progress = liquid ? Color.rgb(76, 145, 232) : Color.rgb(0, 122, 255);
+            int trackHeight = carbon || fluent ? 2 : 4;
+            int thumbSize = liquid ? 30 : ios ? 28 : carbon ? 12 : fluent ? 16 : ant ? 14 : 16;
+            int trackColor = liquid ? 0x66D9EAFE : ios ? 0x553C91FF
+                    : carbon ? 0xFFB8B8B8 : fluent ? 0xFFBDBDBD : ant ? 0xFFBFBFBF : 0xFFCAC4D0;
             GradientDrawable background = new GradientDrawable();
-            background.setColor(track);
-            background.setCornerRadius(3 * density);
+            background.setColor(trackColor);
+            background.setCornerRadius((carbon ? 0 : trackHeight) * density);
             GradientDrawable active = new GradientDrawable();
-            active.setColor(progress);
-            active.setCornerRadius(3 * density);
+            active.setColor(accent);
+            active.setCornerRadius((carbon ? 0 : trackHeight) * density);
             ClipDrawable clipped = new ClipDrawable(active, Gravity.LEFT, ClipDrawable.HORIZONTAL);
             LayerDrawable layers = new LayerDrawable(new Drawable[]{background, clipped});
             layers.setId(0, android.R.id.background);
             layers.setId(1, android.R.id.progress);
-            layers.setLayerHeight(0, 4 * density);
-            layers.setLayerHeight(1, 4 * density);
+            layers.setLayerHeight(0, trackHeight * density);
+            layers.setLayerHeight(1, trackHeight * density);
             layers.setLayerGravity(0, Gravity.CENTER_VERTICAL);
             layers.setLayerGravity(1, Gravity.CENTER_VERTICAL);
             seekBar.setProgressDrawable(layers);
             GradientDrawable thumb = new GradientDrawable();
-            thumb.setShape(GradientDrawable.OVAL);
-            thumb.setColor(liquid ? Color.argb(246, 255, 255, 255) : Color.WHITE);
-            thumb.setStroke(density, liquid ? Color.argb(190, 255, 255, 255)
-                    : Color.rgb(0, 122, 255));
-            thumb.setSize((liquid ? 30 : 28) * density, (liquid ? 30 : 28) * density);
+            thumb.setShape(carbon ? GradientDrawable.RECTANGLE : GradientDrawable.OVAL);
+            thumb.setColor(liquid ? 0xF5FFFFFF : carbon ? accent : Color.WHITE);
+            thumb.setStroke(density, liquid ? 0xD9FFFFFF : accent);
+            thumb.setSize(thumbSize * density, thumbSize * density);
             seekBar.setThumb(thumb);
             seekBar.setSplitTrack(false);
-            seekBar.setMinimumHeight(ios ? 44 * density : 48 * density);
-            seekBar.setPadding(ios ? 14 * density : 8 * density, 0,
-                    ios ? 14 * density : 8 * density, 0);
+            seekBar.setElevation(liquid ? 5 * density : 1 * density);
+            seekBar.setMinimumHeight((ios ? 44 : 40) * density);
+            seekBar.setPadding((ios ? 14 : 8) * density, 0,
+                    (ios ? 14 : 8) * density, 0);
             return;
         }
+
         if (view instanceof Button button) {
-            GradientDrawable face = new GradientDrawable(
-                    GradientDrawable.Orientation.TOP_BOTTOM,
-                    liquid ? new int[]{0xEFFFFFFF, 0xBFE3F1FF}
-                            : new int[]{0xFF1687FF, 0xFF006BE5});
-            face.setCornerRadius((liquid ? 26 : 12) * density);
-            if (liquid) face.setStroke(density, 0xD9FFFFFF);
-            Drawable background = new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), face, null);
-            button.setBackground(background);
+            int radius = liquid ? 26 : ios ? 12 : carbon ? 0 : fluent ? 4 : ant ? 6 : 20;
+            int height = liquid ? 48 : ios ? 44 : carbon ? 48 : fluent || ant ? 32 : 40;
+            int fill = carbon ? 0xFF0F62FE : fluent ? 0xFF0F6CBD
+                    : ant ? 0xFF1677FF : accent;
+            GradientDrawable face = new GradientDrawable();
+            face.setColor(liquid ? 0xDDEAF5FF : fill);
+            face.setCornerRadius(radius * density);
+            if (liquid) face.setStroke(density, 0xE6FFFFFF);
+            else if (fluent || ant) face.setStroke(density, fill);
+            button.setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(liquid ? 0x66FFFFFF : 0x33000000), face, null));
             button.setTextColor(liquid ? 0xFF17436F : Color.WHITE);
             button.setAllCaps(false);
-            button.setMinHeight((liquid ? 48 : 44) * density);
-            button.setElevation((liquid ? 5 : 1) * density);
+            button.setMinHeight(height * density);
+            button.setPadding((carbon ? 16 : 12) * density, 0,
+                    (carbon ? 16 : 12) * density, 0);
+            button.setGravity(carbon ? Gravity.CENTER_VERTICAL | Gravity.START : Gravity.CENTER);
+            button.setElevation(liquid ? 5 * density : ios ? 0 : 1 * density);
             return;
         }
-        if (view instanceof Switch switchView && ios) {
+
+        if (view instanceof Switch switchView) {
+            int trackColor = ios ? 0xFFE5E5EA : fluent ? 0xFFF0F0F0
+                    : carbon ? 0xFF8D8D8D : ant ? 0xFFBFBFBF : 0xFFCAC4D0;
             GradientDrawable track = new GradientDrawable();
             track.setShape(GradientDrawable.RECTANGLE);
             track.setCornerRadius(20 * density);
-            track.setColor(liquid ? 0x99D7E9FA : 0xFFE5E5EA);
+            track.setColor(trackColor);
             GradientDrawable thumb = new GradientDrawable();
             thumb.setShape(GradientDrawable.OVAL);
             thumb.setColor(Color.WHITE);
-            thumb.setStroke(density, liquid ? 0xCCFFFFFF : 0xFFE5E5EA);
-            thumb.setSize(26 * density, 26 * density);
+            thumb.setStroke(density, liquid ? 0xCCFFFFFF : 0xFFE0E0E0);
+            int size = ios ? 26 : carbon ? 18 : fluent ? 12 : ant ? 18 : 20;
+            thumb.setSize(size * density, size * density);
             switchView.setTrackDrawable(track);
             switchView.setThumbDrawable(thumb);
             switchView.setShowText(false);
-            switchView.setMinHeight(44 * density);
+            switchView.setMinHeight((ios ? 44 : 40) * density);
             switchView.setThumbTintList(null);
             switchView.setTrackTintList(null);
             return;
         }
-        if (view instanceof CompoundButton compound && ios) {
-            compound.setButtonTintList(ColorStateList.valueOf(
-                    liquid ? Color.rgb(76, 145, 232) : Color.rgb(0, 122, 255)));
+
+        if (view instanceof CompoundButton compound) {
+            compound.setButtonTintList(ColorStateList.valueOf(accent));
         }
-        if (view instanceof TabLayout tabs && liquid) {
-            tabs.setBackground(new GradientDrawable(
-                    GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{0xEFFFFFFF, 0xBFE7F2FF}));
-            tabs.setSelectedTabIndicatorColor(0xFF4C91E8);
-            tabs.setTabIndicatorFullWidth(false);
+
+        if (view instanceof TabLayout tabs) {
+            if (liquid) {
+                tabs.setBackground(new GradientDrawable(
+                        GradientDrawable.Orientation.TOP_BOTTOM,
+                        new int[]{0xEFFFFFFF, 0xBFE7F2FF}));
+                tabs.setSelectedTabIndicatorColor(0xFF4C91E8);
+                tabs.setTabIndicatorFullWidth(false);
+            } else if (ios) {
+                tabs.setBackgroundColor(0xFFF2F2F7);
+                tabs.setSelectedTabIndicatorColor(0xFF007AFF);
+                tabs.setTabIndicatorFullWidth(false);
+            } else if (carbon) {
+                tabs.setBackgroundColor(Color.WHITE);
+                tabs.setSelectedTabIndicatorColor(0xFF0F62FE);
+                tabs.setTabIndicatorFullWidth(true);
+            } else if (fluent) {
+                tabs.setBackgroundColor(0xFFF5F5F5);
+                tabs.setSelectedTabIndicatorColor(0xFF0F6CBD);
+                tabs.setTabIndicatorFullWidth(false);
+            } else if (ant) {
+                tabs.setBackgroundColor(Color.WHITE);
+                tabs.setSelectedTabIndicatorColor(0xFF1677FF);
+                tabs.setTabIndicatorFullWidth(false);
+            }
         }
-        if (view instanceof EditText editText && ios) {
+
+        if (view instanceof EditText editText) {
             GradientDrawable field = new GradientDrawable();
-            field.setColor(liquid ? 0xBFFFFFFF : 0xFFF2F2F7);
-            field.setCornerRadius((liquid ? 18 : 10) * density);
-            field.setStroke(density, liquid ? 0xBFFFFFFF : 0xFFE0E0E5);
+            int radius = liquid ? 18 : ios ? 10 : carbon ? 0 : fluent ? 4 : ant ? 6 : 4;
+            field.setColor(liquid ? 0xBFFFFFFF : ios ? 0xFFF2F2F7
+                    : carbon ? 0xFFF4F4F4 : fluent ? 0xFFFFFFFF
+                    : ant ? 0xFFFFFFFF : 0xFFF5F5F5);
+            field.setCornerRadius(radius * density);
+            field.setStroke((carbon || fluent) ? 0 : density,
+                    liquid ? 0xBFFFFFFF : ios ? 0xFFE0E0E5
+                    : fluent ? 0xFF8A8886 : carbon ? 0xFF8D8D8D
+                    : ant ? 0xFFD9D9D9 : 0xFFCAC4D0);
             editText.setBackground(field);
             editText.setPadding(14 * density, 0, 14 * density, 0);
             editText.setTextColor(0xFF1C1C1E);
             editText.setHintTextColor(0xFF8E8E93);
-            editText.setMinHeight((liquid ? 50 : 44) * density);
-            return;
+            editText.setMinHeight((liquid ? 50 : ios ? 44 : carbon ? 40 : fluent || ant ? 32 : 56) * density);
         }
-        if (view instanceof CardView card && ios) {
-            card.setRadius((liquid ? 24 : 14) * density);
-            card.setCardElevation((liquid ? 2 : 0) * density);
-            card.setCardBackgroundColor(liquid ? 0xBFEAF4FF : 0xFFF2F2F7);
+
+        if (view instanceof CardView card) {
+            int radius = liquid || ios ? 14 : carbon ? 0 : fluent || ant ? 8 : 12;
+            card.setRadius(radius * density);
+            card.setCardElevation(ios || carbon ? 0 : 2 * density);
+            card.setCardBackgroundColor(liquid || ios ? 0xFFF2F2F7
+                    : carbon ? 0xFFF4F4F4 : fluent ? 0xFFFFFFFF
+                    : ant ? 0xFFFFFFFF : 0xFFF5F5F5);
         }
-        if (view instanceof TextView text && ios) {
-            text.setTextSize(liquid ? 16 : 17);
-            text.setTextColor(0xFF1C1C1E);
+
+        if (view instanceof TextView text) {
+            if (ios) {
+                text.setTextSize(liquid ? 16 : 17);
+                text.setTextColor(0xFF1C1C1E);
+            } else if (carbon) {
+                text.setTextSize(14);
+                text.setTextColor(0xFF161616);
+            } else if (fluent) {
+                text.setTextSize(14);
+                text.setTextColor(0xFF242424);
+            } else if (ant) {
+                text.setTextSize(14);
+                text.setTextColor(0xFF262626);
+            }
         }
     }
 
