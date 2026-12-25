@@ -176,12 +176,12 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                     GROUP_NATIVE_STYLES,
                     false,
                     "https://en.wikipedia.org/wiki/Neumorphism",
-                    "XML — the project receives light/dark tokens, layered soft-shadow backgrounds and reusable styles.\\n\\n"
-                            + "<Button\\n"
-                            + "    style=\\"@style/Widget.Flux.Neumorphism.Button\\"\\n"
-                            + "    android:layout_width=\\"wrap_content\\"\\n"
-                            + "    android:layout_height=\\"wrap_content\\"\\n"
-                            + "    android:text=\\"Soft button\\" />\\n\\n"
+                    "XML — the project receives light/dark tokens, layered soft-shadow backgrounds and reusable styles:\n\n"
+                            + "<Button\n"
+                            + "    style=\"@style/Widget.Flux.Neumorphism.Button\"\n"
+                            + "    android:layout_width=\"wrap_content\"\n"
+                            + "    android:layout_height=\"wrap_content\"\n"
+                            + "    android:text=\"Soft button\" />\n\n"
                             + "Surface: @style/Widget.Flux.Neumorphism.Surface"
             ),
             new DesignSystemDefinition(
@@ -193,12 +193,12 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                     GROUP_NATIVE_STYLES,
                     false,
                     "https://www.nngroup.com/articles/brutalism-antidesign/",
-                    "XML — bold flat colors, heavy black outlines and offset hard shadows.\\n\\n"
-                            + "<Button\\n"
-                            + "    style=\\"@style/Widget.Flux.NeoBrutalism.Button\\"\\n"
-                            + "    android:layout_width=\\"wrap_content\\"\\n"
-                            + "    android:layout_height=\\"wrap_content\\"\\n"
-                            + "    android:text=\\"MAKE IT BOLD\\" />\\n\\n"
+                    "XML — bold flat colors, heavy black outlines and offset hard shadows:\n\n"
+                            + "<Button\n"
+                            + "    style=\"@style/Widget.Flux.NeoBrutalism.Button\"\n"
+                            + "    android:layout_width=\"wrap_content\"\n"
+                            + "    android:layout_height=\"wrap_content\"\n"
+                            + "    android:text=\"MAKE IT BOLD\" />\n\n"
                             + "Surface: @style/Widget.Flux.NeoBrutalism.Surface"
             ),
             new DesignSystemDefinition(
@@ -210,12 +210,12 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                     GROUP_NATIVE_STYLES,
                     false,
                     "https://en.wikipedia.org/wiki/Synthwave",
-                    "XML — neon gradient buttons, cyan/pink outlines and dark retro surfaces.\\n\\n"
-                            + "<Button\\n"
-                            + "    style=\\"@style/Widget.Flux.Synthwave.Button\\"\\n"
-                            + "    android:layout_width=\\"wrap_content\\"\\n"
-                            + "    android:layout_height=\\"wrap_content\\"\\n"
-                            + "    android:text=\\"NIGHT DRIVE\\" />\\n\\n"
+                    "XML — neon gradient buttons, cyan/pink outlines and dark retro surfaces:\n\n"
+                            + "<Button\n"
+                            + "    style=\"@style/Widget.Flux.Synthwave.Button\"\n"
+                            + "    android:layout_width=\"wrap_content\"\n"
+                            + "    android:layout_height=\"wrap_content\"\n"
+                            + "    android:text=\"NIGHT DRIVE\" />\n\n"
                             + "Neon headline: @style/TextAppearance.Flux.Synthwave.Neon"
             ),
             new DesignSystemDefinition(
@@ -227,11 +227,11 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                     GROUP_NATIVE_STYLES,
                     false,
                     "https://github.com/Dimezis/BlurView",
-                    "Java — add a BlurTarget behind the glass surface and attach BlurView to it:\\n\\n"
-                            + "BlurView blur = findViewById(R.id.blur_view);\\n"
-                            + "BlurTarget target = findViewById(R.id.blur_target);\\n"
-                            + "blur.setupWith(target).setBlurRadius(16f);\\n"
-                            + "blur.setOverlayColor(0x55ffffff);\\n\\n"
+                    "Java — add a BlurTarget behind the glass surface and attach BlurView to it:\n\n"
+                            + "BlurView blur = findViewById(R.id.blur_view);\n"
+                            + "BlurTarget target = findViewById(R.id.blur_target);\n"
+                            + "blur.setupWith(target).setBlurRadius(16f);\n"
+                            + "blur.setOverlayColor(0x55ffffff);\n\n"
                             + "Apply @style/Widget.Flux.Glassmorphism.Surface to the foreground container. "
                             + "This includes actual backdrop blur, translucent fill and a fine border."
             ),
@@ -244,11 +244,11 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                     GROUP_NATIVE_STYLES,
                     false,
                     "https://github.com/Dimezis/BlurView",
-                    "Java — install a BlurTarget behind the content and configure the blur layer:\\n\\n"
-                            + "BlurView blur = findViewById(R.id.frosted_blur);\\n"
-                            + "BlurTarget target = findViewById(R.id.blur_target);\\n"
-                            + "blur.setupWith(target).setBlurRadius(22f);\\n"
-                            + "blur.setOverlayColor(0x66f4f8ff);\\n\\n"
+                    "Java — install a BlurTarget behind the content and configure the blur layer:\n\n"
+                            + "BlurView blur = findViewById(R.id.frosted_blur);\n"
+                            + "BlurTarget target = findViewById(R.id.blur_target);\n"
+                            + "blur.setupWith(target).setBlurRadius(22f);\n"
+                            + "blur.setOverlayColor(0x66f4f8ff);\n\n"
                             + "Apply @style/Widget.Flux.FrostedGlass.Surface to the glass panel. "
                             + "The generated light/dark resources provide the frost tint and border."
             )
@@ -578,9 +578,11 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                 resourcesReady = DesignSystemResources.installStylePack(scId, definition.id);
             }
             if (!resourcesReady) {
-                removeDependencyGroup(definition.coordinate);
                 if (isPhaseTwoBlurStyle(definition.id)) {
+                    removeBlurDependencyIfUnused(definition.id, definition.coordinate);
                     DesignSystemResources.removeStylePack(scId, definition.id);
+                } else {
+                    removeDependencyGroup(definition.coordinate);
                 }
                 showError(getString(R.string.design_systems_resource_install_failed));
                 rebuildRows();
@@ -594,7 +596,11 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                 return;
             }
             if (!DesignSystemProjectConfig.setEnabled(scId, definition.id, true)) {
-                removeDependencyGroup(definition.coordinate);
+                if (isPhaseTwoBlurStyle(definition.id)) {
+                    removeBlurDependencyIfUnused(definition.id, definition.coordinate);
+                } else {
+                    removeDependencyGroup(definition.coordinate);
+                }
                 if (DesignSystemProjectConfig.MATERIAL3_EXPRESSIVE.equals(definition.id)) {
                     DesignSystemResources.removeMaterial3Expressive(scId);
                 }
@@ -659,6 +665,15 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
 
     private void removeDependencyGroup(String coordinate) {
         if (coordinate != null) LocalLibrariesUtil.removeDependencyGroup(scId, coordinate);
+    }
+
+    private void removeBlurDependencyIfUnused(String styleId, String coordinate) {
+        boolean siblingEnabled =
+                (DesignSystemProjectConfig.GLASSMORPHISM.equals(styleId)
+                        && DesignSystemProjectConfig.isEnabled(scId, DesignSystemProjectConfig.FROSTED_GLASS))
+                || (DesignSystemProjectConfig.FROSTED_GLASS.equals(styleId)
+                        && DesignSystemProjectConfig.isEnabled(scId, DesignSystemProjectConfig.GLASSMORPHISM));
+        if (!siblingEnabled) removeDependencyGroup(coordinate);
     }
 
     private boolean isResourceOnlyStyle(String id) {
@@ -764,7 +779,13 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                     ? R.string.design_systems_status_compose
                     : id.equals(DesignSystemProjectConfig.IBM_CARBON)
                             ? R.string.design_systems_status_tokens
-                            : R.string.design_systems_status_android_views;
+                            : (id.equals(DesignSystemProjectConfig.NEUMORPHISM)
+                                    || id.equals(DesignSystemProjectConfig.NEO_BRUTALISM)
+                                    || id.equals(DesignSystemProjectConfig.RETRO_SYNTHWAVE)
+                                    || id.equals(DesignSystemProjectConfig.GLASSMORPHISM)
+                                    || id.equals(DesignSystemProjectConfig.FROSTED_GLASS))
+                                    ? R.string.design_systems_status_native_styles
+                                    : R.string.design_systems_status_android_views;
         }
     }
 }
