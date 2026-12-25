@@ -574,6 +574,11 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
             sheet.show(getSupportFragmentManager(), BuildSettingsBottomSheet.TAG);
             return true;
         });
+        bottomMenu.add(Menu.NONE, 8, Menu.NONE, R.string.flux_hierarchy_title)
+                .setOnMenuItemClickListener(item -> {
+                    toHierarchyEditor();
+                    return true;
+                });
         bottomMenu.add(Menu.NONE, 2, Menu.NONE, R.string.design_clean_temp_files).setVisible(false).setOnMenuItemClickListener(item -> {
             new Thread(() -> {
                 FileUtil.deleteFile(q.projectMyscPath);
@@ -1106,15 +1111,6 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
     /**
      * Opens the Flux visual designer for the currently selected project layout.
      */
-    public void toVisualEditor() {
-        if (projectFile == null) projectFile = getDefaultProjectFile();
-        Intent intent = new Intent(this, pro.sketchware.activities.visualeditor.VisualEditorActivity.class);
-        intent.putExtra("sc_id", sc_id);
-        intent.putExtra("project_file_name", projectFile == null
-                ? ProjectFileBean.DEFAULT_XML_NAME : projectFile.getXmlName());
-        startActivity(intent);
-    }
-
     public void toHierarchyEditor() {
         if (projectFile == null) projectFile = getDefaultProjectFile();
         if (projectFile == null || currentTabNumber != 0) return;
