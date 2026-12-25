@@ -960,4 +960,8 @@ ACTION_VIEW
     <string name="flux_visual_editor_title">Visual Editor</string>
     <string name="flux_visual_editor_description">Design the interface for this project</string>
     <string name="flux_hierarchy_title">Hierarchy</string>
+    <string name="flux_components_title">Flux Components</string>
+    <string name="flux_components_hint">Choose a component. It will be added to the palette; drag it onto the canvas and edit it in Properties.</string>
+    <string name="flux_components_search">Search components</string>
+    <string name="flux_components_empty">No matching components</string>
 </resources>
