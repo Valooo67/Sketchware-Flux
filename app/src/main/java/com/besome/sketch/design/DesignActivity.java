@@ -726,8 +726,6 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.design_menu, menu);
-        MenuItem hierarchyItem = menu.findItem(R.id.design_actionbar_open_hierarchy);
-        if (hierarchyItem != null) hierarchyItem.setVisible(currentTabNumber == 0);
         MenuItem searchItem = menu.findItem(R.id.design_option_menu_search);
         if (searchItem != null) {
             searchItem.setVisible(currentTabNumber == 1);
@@ -737,8 +735,6 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
 
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
-        MenuItem hierarchyItem = menu.findItem(R.id.design_actionbar_open_hierarchy);
-        if (hierarchyItem != null) hierarchyItem.setVisible(currentTabNumber == 0);
         MenuItem searchItem = menu.findItem(R.id.design_option_menu_search);
         if (searchItem != null) {
             searchItem.setVisible(currentTabNumber == 1);
