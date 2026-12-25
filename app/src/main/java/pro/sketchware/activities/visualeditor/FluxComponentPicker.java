@@ -24,6 +24,8 @@ import com.besome.sketch.editor.view.ViewEditor;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import pro.sketchware.R;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -107,7 +109,7 @@ public final class FluxComponentPicker {
             chip.setBackground(roundRect(activity,
                     source.equals(activeSource[0])
                             ? colorAttr(activity,
-                                    com.google.android.material.R.attr.colorPrimary,
+                                    androidx.appcompat.R.attr.colorPrimary,
                                     0xff315f9d)
                             : colorAttr(activity,
                                     com.google.android.material.R.attr.colorSurfaceVariant,
@@ -126,7 +128,7 @@ public final class FluxComponentPicker {
                                     0xff20242c));
                     child.setBackground(roundRect(activity,
                             selected ? colorAttr(activity,
-                                    com.google.android.material.R.attr.colorPrimary,
+                                    androidx.appcompat.R.attr.colorPrimary,
                                     0xff315f9d)
                                     : colorAttr(activity,
                                             com.google.android.material.R.attr.colorSurfaceVariant,
