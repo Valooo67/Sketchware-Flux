@@ -44,6 +44,12 @@ import com.bumptech.glide.Glide;
 import com.matrix.prismal.PrismalFrameLayout;
 import com.matrix.prismal.PrismalLiquidGlass;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.radiobutton.MaterialRadioButton;
+import com.google.android.material.textfield.TextInputLayout;
+import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import eightbitlab.com.blurview.BlurTarget;
 import eightbitlab.com.blurview.BlurView;
@@ -95,6 +101,9 @@ public final class ComponentRenderer {
             return text;
         }
         if ("Button".equals(type)) {
+            if ("Material 3".equals(t.source)) {
+                return createMaterial3Button(c, t, value, variant, false, 0);
+            }
             TextView button = text(c, t, value, t.bodyTextSize, t.colors.onPrimary);
             button.setGravity(Gravity.CENTER);
             button.setTypeface(Typeface.create(t.typographyScale.fontFamily, Typeface.BOLD));
@@ -106,7 +115,10 @@ public final class ComponentRenderer {
             return button;
         }
         if ("Icon Button".equals(type)) {
-            TextView button = text(c, t, value == null || value.isEmpty() ? "＋" : value, 22, t.colors.primary);
+            if ("Material 3".equals(t.source)) {
+                return createMaterial3Button(c, t, value, variant, true, 48);
+            }
+            return createIconSurface(c, t, value, variant, 48, false);
             button.setGravity(Gravity.CENTER);
             button.setMinWidth(dp(c, t.minimumTouchTarget));
             button.setMinHeight(dp(c, t.minimumTouchTarget));
@@ -115,19 +127,26 @@ public final class ComponentRenderer {
             return button;
         }
         if ("Floating Action Button".equals(type)) {
-            TextView fab = text(c, t, value == null || value.isEmpty() ? "+" : value, 24, t.colors.onPrimary);
-            fab.setGravity(Gravity.CENTER);
-            fab.setMinWidth(dp(c, 56));
-            fab.setMinHeight(dp(c, 56));
-            styleButtonBackground(c, fab, t, variant, 28);
-            fab.setElevation(dp(c, Math.max(2f, t.elevation)));
-            addPressMotion(fab, t);
-            return fab;
+            if ("Material 3".equals(t.source)) {
+                return createMaterial3Button(c, t, value, "Filled", true, 56);
+            }
+            return createIconSurface(c, t, value, variant, 56, true);
+
         }
         if ("Switch".equals(type)) {
             return createSwitch(c, t, checked);
         }
         if ("Checkbox".equals(type)) {
+            if ("Material 3".equals(t.source)) {
+                MaterialCheckBox check = new MaterialCheckBox(c);
+                check.setText(value);
+                check.setTextSize(t.bodyTextSize);
+                check.setTextColor(t.colors.onSurface);
+                check.setChecked(checked);
+                check.setButtonTintList(ColorStateList.valueOf(t.colors.primary));
+                check.setMinHeight(dp(c, t.minimumTouchTarget));
+                return check;
+            }
             CheckBox check = new CheckBox(c);
             check.setText(value);
             check.setTextSize(t.bodyTextSize);
@@ -138,6 +157,16 @@ public final class ComponentRenderer {
             return check;
         }
         if ("Radio Button".equals(type)) {
+            if ("Material 3".equals(t.source)) {
+                MaterialRadioButton radio = new MaterialRadioButton(c);
+                radio.setText(value);
+                radio.setTextSize(t.bodyTextSize);
+                radio.setTextColor(t.colors.onSurface);
+                radio.setChecked(checked);
+                radio.setButtonTintList(ColorStateList.valueOf(t.colors.primary));
+                radio.setMinHeight(dp(c, t.minimumTouchTarget));
+                return radio;
+            }
             RadioButton radio = new RadioButton(c);
             radio.setText(value);
             radio.setTextSize(t.bodyTextSize);
@@ -148,6 +177,24 @@ public final class ComponentRenderer {
             return radio;
         }
         if ("Slider".equals(type)) {
+            if ("Material 3".equals(t.source)) {
+                LinearLayout wrap = new LinearLayout(c);
+                wrap.setOrientation(LinearLayout.VERTICAL);
+                wrap.addView(text(c, t, value, 12, t.colors.onSurfaceVariant),
+                        new LinearLayout.LayoutParams(-1, dp(c, 24)));
+                com.google.android.material.slider.Slider slider =
+                        new com.google.android.material.slider.Slider(c);
+                slider.setValueFrom(0f);
+                slider.setValueTo(100f);
+                slider.setStepSize(1f);
+                slider.setValue(Math.max(0, Math.min(100, progressValue)));
+                slider.setThumbTintList(ColorStateList.valueOf(t.colors.primary));
+                slider.setTrackActiveTintList(ColorStateList.valueOf(t.colors.primary));
+                slider.setTrackInactiveTintList(ColorStateList.valueOf(t.colors.surfaceVariant));
+                wrap.addView(slider, new LinearLayout.LayoutParams(-1,
+                        dp(c, Math.max(48, t.minimumTouchTarget))));
+                return wrap;
+            }
             LinearLayout wrap = new LinearLayout(c);
             wrap.setOrientation(LinearLayout.VERTICAL);
             TextView title = text(c, t, value, 12, t.colors.onSurfaceVariant);
@@ -183,6 +230,53 @@ public final class ComponentRenderer {
                 || "Search Field".equals(type) || "Dropdown".equals(type)
                 || "Select".equals(type) || "Combobox".equals(type)) {
             boolean multiLine = "Text Area".equals(type);
+            if ("Material 3".equals(t.source)) {
+                TextInputLayout layout = new TextInputLayout(c);
+                boolean filledM3 = "Filled".equals(variant) || "Fluid".equals(variant);
+                layout.setBoxBackgroundMode(filledM3
+                        ? TextInputLayout.BOX_BACKGROUND_FILLED
+                        : TextInputLayout.BOX_BACKGROUND_OUTLINE);
+                layout.setHint(value == null ? "" : value);
+                layout.setBoxStrokeColor(t.colors.outline);
+                layout.setBoxBackgroundColor(filledM3 ? t.colors.surfaceVariant : t.colors.surface);
+                TextInputEditText input = new TextInputEditText(c);
+                input.setTextSize(t.bodyTextSize);
+                input.setTextColor(t.colors.onSurface);
+                input.setHintTextColor(t.colors.onSurfaceVariant);
+                input.setSingleLine(!multiLine);
+                if (multiLine) {
+                    input.setMinLines(3);
+                    input.setMaxLines(5);
+                    input.setGravity(Gravity.TOP | Gravity.START);
+                } else if ("Password Field".equals(type)) {
+                    input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                            | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+                } else if ("Number Input".equals(type)) {
+                    input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                            | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                }
+                if ("Search Field".equals(type)) {
+                    layout.setStartIconDrawable(resolveIconResource(c, "search"));
+                    layout.setStartIconTintList(ColorStateList.valueOf(t.colors.onSurfaceVariant));
+                }
+                if ("Dropdown".equals(type) || "Select".equals(type) || "Combobox".equals(type)) {
+                    layout.setEndIconMode(TextInputLayout.END_ICON_DROPDOWN_MENU);
+                    input.setFocusable(false);
+                    input.setClickable(false);
+                    input.setOnClickListener(v -> {
+                        PopupMenu menu = new PopupMenu(c, input);
+                        for (String option : new String[] {"Option 1", "Option 2", "Option 3"}) {
+                            menu.getMenu().add(option).setOnMenuItemClickListener(item -> {
+                                input.setText(item.getTitle());
+                                return true;
+                            });
+                        }
+                        menu.show();
+                    });
+                }
+                layout.addView(input, new ViewGroup.LayoutParams(-1, -2));
+                return layout;
+            }
             boolean picker = "Dropdown".equals(type) || "Select".equals(type)
                     || "Combobox".equals(type);
             LinearLayout field = new LinearLayout(c);
@@ -201,8 +295,7 @@ public final class ComponentRenderer {
                     : t.shapeScale.medium;
             field.setBackground(rounded(c, fill, radius, stroke, t.shapeScale.stroke));
             if ("Search Field".equals(type)) {
-                TextView searchIcon = text(c, t, "⌕", 20, t.colors.onSurfaceVariant);
-                searchIcon.setGravity(Gravity.CENTER);
+                ImageView searchIcon = materialIcon(c, t, "search", 22);
                 field.addView(searchIcon, new LinearLayout.LayoutParams(dp(c, 26), -1));
             }
             EditText input = editText(c, value, t);
@@ -237,8 +330,7 @@ public final class ComponentRenderer {
             field.addView(input, new LinearLayout.LayoutParams(0,
                     multiLine ? -2 : -1, 1));
             if (picker) {
-                TextView arrow = text(c, t, "⌄", 18, t.colors.onSurfaceVariant);
-                arrow.setGravity(Gravity.CENTER);
+                ImageView arrow = materialIcon(c, t, "arrow_down", 20);
                 field.addView(arrow, new LinearLayout.LayoutParams(dp(c, 24), -1));
                 field.setOnClickListener(v -> {
                     PopupMenu menu = new PopupMenu(c, field);
@@ -262,20 +354,21 @@ public final class ComponentRenderer {
             LinearLayout stepper = new LinearLayout(c);
             stepper.setOrientation(LinearLayout.HORIZONTAL);
             stepper.setGravity(Gravity.CENTER_VERTICAL);
-            TextView minus = text(c, t, "−", 22, t.colors.primary);
+            ImageView minus = materialIcon(c, t, "indeterminate", 22);
+            ImageView plus = materialIcon(c, t, "add", 22);
             TextView number = text(c, t, "1", 16, t.colors.onSurface);
             number.setGravity(Gravity.CENTER);
-            TextView plus = text(c, t, "+", 22, t.colors.primary);
-            for (TextView control : new TextView[] {minus, number, plus}) {
-                control.setGravity(Gravity.CENTER);
-                control.setMinWidth(dp(c, 44));
-                control.setMinHeight(dp(c, 44));
+            for (View control : new View[] {minus, number, plus}) {
+                control.setMinimumWidth(dp(c, 44));
+                control.setMinimumHeight(dp(c, 44));
                 control.setBackground(rounded(c, t.colors.surfaceVariant, t.shapeScale.medium,
                         t.colors.outline, t.shapeScale.stroke));
             }
-            stepper.addView(minus);
+            minus.setPadding(dp(c, 10), dp(c, 10), dp(c, 10), dp(c, 10));
+            plus.setPadding(dp(c, 10), dp(c, 10), dp(c, 10), dp(c, 10));
+            stepper.addView(minus, lpLocal(c, 44, 44));
             stepper.addView(number, new LinearLayout.LayoutParams(dp(c, 48), dp(c, 44)));
-            stepper.addView(plus);
+            stepper.addView(plus, lpLocal(c, 44, 44));
             minus.setOnClickListener(v -> {
                 int n = Math.max(0, Integer.parseInt(number.getText().toString()) - 1);
                 number.setText(String.valueOf(n));
@@ -290,6 +383,25 @@ public final class ComponentRenderer {
             return createTabs(c, t, variant);
         }
         if ("Card".equals(type)) {
+            if ("Material 3".equals(t.source)) {
+                MaterialCardView card = new MaterialCardView(c);
+                card.setCardBackgroundColor(t.colors.surface);
+                card.setRadius(dp(c, t.shapeScale.large));
+                card.setStrokeWidth("Outlined".equals(variant) ? dp(c, 1) : 0);
+                card.setStrokeColor(ColorStateList.valueOf(t.colors.outline));
+                card.setCardElevation("Elevated".equals(variant) ? dp(c, 2) : 0);
+                LinearLayout content = new LinearLayout(c);
+                content.setOrientation(LinearLayout.VERTICAL);
+                content.setPadding(dp(c, t.spacingScale.get(4)), dp(c, t.spacingScale.get(3)),
+                        dp(c, t.spacingScale.get(4)), dp(c, t.spacingScale.get(3)));
+                TextView heading = text(c, t, value, t.bodyTextSize, t.colors.onSurface);
+                heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                content.addView(heading, new LinearLayout.LayoutParams(-1, dp(c, 26)));
+                content.addView(text(c, t, "Supporting content", 12, t.colors.onSurfaceVariant),
+                        new LinearLayout.LayoutParams(-1, dp(c, 24)));
+                card.addView(content);
+                return card;
+            }
             LinearLayout card = new LinearLayout(c);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(dp(c, t.spacingScale.get(4)), dp(c, t.spacingScale.get(3)),
@@ -326,8 +438,8 @@ public final class ComponentRenderer {
                     dp(c, 12), dp(c, "One line".equals(variant) ? 6 : 8));
             row.setMinimumHeight(dp(c, oneLine ? Math.max(48, t.minimumTouchTarget)
                     : Math.max(56, t.minimumTouchTarget)));
-            TextView leading = text(c, t, "●", 12, t.colors.primary);
-            row.addView(leading, new LinearLayout.LayoutParams(dp(c, 28), -2));
+            ImageView leading = materialIcon(c, t, "profile", 22);
+            row.addView(leading, new LinearLayout.LayoutParams(dp(c, 28), dp(c, 28)));
             LinearLayout copy = new LinearLayout(c);
             copy.setOrientation(LinearLayout.VERTICAL);
             copy.addView(text(c, t, value, t.bodyTextSize, t.colors.onSurface));
@@ -338,9 +450,9 @@ public final class ComponentRenderer {
                 copy.addView(text(c, t, "Additional metadata", 11, t.colors.onSurfaceVariant));
             }
             row.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView trailing = text(c, t, "Actions".equals(variant) ? "⋯" : "›",
-                    "Actions".equals(variant) ? 20 : 22, t.colors.onSurfaceVariant);
-            row.addView(trailing);
+            ImageView trailing = materialIcon(c, t,
+                    "Actions".equals(variant) ? "more_vertical" : "chevron_right_24", 20);
+            row.addView(trailing, lpLocal(c, 24, 24));
             if (selectable) {
                 row.setClickable(true);
                 row.setFocusable(true);
@@ -352,27 +464,62 @@ public final class ComponentRenderer {
                             selected ? t.colors.primaryContainer : Color.TRANSPARENT,
                             t.shapeScale.medium, selected ? t.colors.primary : 0,
                             t.shapeScale.stroke));
-                    leading.setTextColor(selected ? t.colors.primary : t.colors.onSurfaceVariant);
+                    leading.setColorFilter(selected ? t.colors.primary : t.colors.onSurfaceVariant);
                 });
             }
             return row;
         }
         if ("Chip".equals(type)) {
             boolean carbonTag = "Tag".equals(variant);
+            if ("Material 3".equals(t.source)) {
+                boolean removableM3 = "Input".equals(variant) || "Closable".equals(variant);
+                boolean selectableM3 = "Filter".equals(variant) || "Choice".equals(variant)
+                        || "Selection".equals(variant) || "Checkable".equals(variant)
+                        || "Assist".equals(variant);
+                com.google.android.material.chip.Chip chip =
+                        new com.google.android.material.chip.Chip(c);
+                chip.setText(value);
+                chip.setTextSize(13);
+                chip.setCheckable(selectableM3);
+                chip.setClickable(true);
+                chip.setCloseIconVisible(removableM3);
+                if (removableM3) chip.setCloseIconResource(R.drawable.ic_mtrl_close);
+                chip.setChipBackgroundColor(ColorStateList.valueOf(t.colors.surfaceVariant));
+                chip.setChipStrokeColor(ColorStateList.valueOf(t.colors.outline));
+                chip.setChipStrokeWidth(dp(c, 1));
+                chip.setChipCornerRadius(dp(c, t.shapeScale.full));
+                chip.setTextColor(t.colors.onSurface);
+                chip.setMinHeight(dp(c, 32));
+                chip.setOnCloseIconClickListener(v -> chip.setVisibility(View.GONE));
+                return chip;
+            }
             boolean removable = "Input".equals(variant) || "Closable".equals(variant);
             boolean selectable = "Filter".equals(variant) || "Choice".equals(variant)
                     || "Selection".equals(variant) || "Checkable".equals(variant)
                     || "Action".equals(variant);
             float radius = carbonTag ? t.shapeScale.small : t.shapeScale.full;
-            TextView chip = text(c, t, removable ? value + "  ×"
-                    : ("Checkable".equals(variant) ? value + "  ✓" : value),
-                    13, t.colors.onSurface);
+            LinearLayout chip = new LinearLayout(c);
             chip.setGravity(Gravity.CENTER);
+            chip.setOrientation(LinearLayout.HORIZONTAL);
             chip.setPadding(dp(c, carbonTag ? 10 : 14), 0, dp(c, carbonTag ? 10 : 14), 0);
-            chip.setMinHeight(dp(c, 32));
+            chip.setMinimumHeight(dp(c, 32));
             chip.setFocusable(true);
             chip.setClickable(true);
             chip.setTag(false);
+            TextView chipLabel = text(c, t, value, 13, t.colors.onSurface);
+            chip.addView(chipLabel);
+            if (removable) {
+                ImageView close = materialIcon(c, t, "close", 16);
+                LinearLayout.LayoutParams closeParams = lpLocal(c, 16, 16);
+                closeParams.leftMargin = dp(c, 6);
+                chip.addView(close, closeParams);
+            } else if (selectable) {
+                ImageView check = materialIcon(c, t, "check", 16);
+                check.setVisibility(View.GONE);
+                LinearLayout.LayoutParams checkParams = lpLocal(c, 16, 16);
+                checkParams.leftMargin = dp(c, 6);
+                chip.addView(check, checkParams);
+            }
             int neutralFill = "Default".equals(variant) || "Suggestion".equals(variant)
                     || "Assist".equals(variant) || "Tag".equals(variant)
                     ? t.colors.surface : t.colors.surfaceVariant;
@@ -389,7 +536,9 @@ public final class ComponentRenderer {
                 if (!selectable) return;
                 boolean selected = !Boolean.TRUE.equals(chip.getTag());
                 chip.setTag(selected);
-                chip.setTextColor(selected ? selectedText : t.colors.onSurface);
+                chipLabel.setTextColor(selected ? selectedText : t.colors.onSurface);
+                if (chip.getChildCount() > 1) chip.getChildAt(1).setVisibility(selected
+                        ? View.VISIBLE : View.GONE);
                 chip.setBackground(ripple(c, rounded(c,
                         selected ? selectedFill : neutralFill, (int) radius,
                         selected ? 0 : neutralStroke, t.shapeScale.stroke), 0x22000000));
@@ -419,6 +568,17 @@ public final class ComponentRenderer {
             return avatar;
         }
         if ("Progress".equals(type)) {
+            if ("Material 3".equals(t.source)) {
+                com.google.android.material.progressindicator.LinearProgressIndicator progress =
+                        new com.google.android.material.progressindicator.LinearProgressIndicator(c);
+                progress.setIndeterminate(false);
+                progress.setMax(100);
+                progress.setProgressCompat(progressValue, false);
+                progress.setIndicatorColor(t.colors.primary);
+                progress.setTrackColor(t.colors.surfaceVariant);
+                progress.setTrackThickness(dp(c, 4));
+                return progress;
+            }
             ProgressBar progress = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
             progress.setIndeterminate(false);
             progress.setMax(100);
@@ -432,10 +592,14 @@ public final class ComponentRenderer {
             LinearLayout bar = new LinearLayout(c);
             bar.setGravity(Gravity.CENTER);
             bar.setBackgroundColor(t.colors.surface);
-            String[] actions = {"⌂", "＋", "⌕", "⋯"};
-            for (String action : actions) {
-                TextView item = text(c, t, action, 22, t.colors.primary);
-                item.setGravity(Gravity.CENTER);
+            int[] actions = {R.drawable.ic_mtrl_home, R.drawable.ic_mtrl_add,
+                    R.drawable.ic_mtrl_search, R.drawable.ic_mtrl_more_vertical};
+            for (int action : actions) {
+                ImageView item = new ImageView(c);
+                item.setImageResource(action);
+                item.setColorFilter(t.colors.primary);
+                item.setContentDescription("Navigation action");
+                item.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 bar.addView(item, new LinearLayout.LayoutParams(0, dp(c, 56), 1));
             }
             return bar;
@@ -446,10 +610,14 @@ public final class ComponentRenderer {
             rail.setGravity(Gravity.CENTER);
             rail.setPadding(dp(c, 4), dp(c, 8), dp(c, 4), dp(c, 8));
             rail.setBackgroundColor(t.colors.surface);
-            String[] items = {"⌂", "⌕", "▣", "●"};
+            int[] items = {R.drawable.ic_mtrl_home, R.drawable.ic_mtrl_search,
+                    R.drawable.ic_mtrl_grid, R.drawable.ic_mtrl_profile};
             for (int i = 0; i < items.length; i++) {
-                TextView item = text(c, t, items[i], 20, i == 0 ? t.colors.primary : t.colors.onSurfaceVariant);
-                item.setGravity(Gravity.CENTER);
+                ImageView item = new ImageView(c);
+                item.setImageResource(items[i]);
+                item.setColorFilter(i == 0 ? t.colors.primary : t.colors.onSurfaceVariant);
+                item.setContentDescription("Navigation destination");
+                item.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 rail.addView(item, lpLocal(c, 56, 48));
             }
             return rail;
@@ -459,9 +627,14 @@ public final class ComponentRenderer {
             accordion.setOrientation(LinearLayout.VERTICAL);
             accordion.setBackground(rounded(c, t.colors.surface, t.shapeScale.medium,
                     t.colors.outline, t.shapeScale.stroke));
-            TextView header = text(c, t, value + "   ⌄", t.bodyTextSize, t.colors.onSurface);
+            LinearLayout header = new LinearLayout(c);
+            header.setGravity(Gravity.CENTER_VERTICAL);
             header.setPadding(dp(c, 14), 0, dp(c, 12), 0);
-            header.setMinHeight(dp(c, 48));
+            header.setMinimumHeight(dp(c, 48));
+            TextView headerTitle = text(c, t, value, t.bodyTextSize, t.colors.onSurface);
+            header.addView(headerTitle, new LinearLayout.LayoutParams(0, -1, 1));
+            ImageView expandIcon = materialIcon(c, t, "arrow_down", 20);
+            header.addView(expandIcon, lpLocal(c, 24, 24));
             TextView body = text(c, t, "Supporting information and additional details.", 13,
                     t.colors.onSurfaceVariant);
             body.setPadding(dp(c, 14), dp(c, 8), dp(c, 14), dp(c, 14));
@@ -483,7 +656,7 @@ public final class ComponentRenderer {
                             .setInterpolator(t.motionScale.exitEasing)
                             .withEndAction(() -> body.setVisibility(View.GONE)).start();
                 }
-                header.setText(value + (show ? "   ⌃" : "   ⌄"));
+                expandIcon.setImageResource(resolveIconResource(c, show ? "arrow_up" : "arrow_down"));
             });
             return accordion;
         }
@@ -531,10 +704,18 @@ public final class ComponentRenderer {
             return alert;
         }
         if ("Toast".equals(type)) {
-            TextView toast = text(c, t, "✓   " + value, 13, Color.WHITE);
+            LinearLayout toast = new LinearLayout(c);
+            toast.setGravity(Gravity.CENTER_VERTICAL);
             toast.setPadding(dp(c, 16), dp(c, 10), dp(c, 16), dp(c, 10));
             toast.setBackground(rounded(c, 0xff323232, t.shapeScale.large, 0, 0));
             toast.setElevation(dp(c, 4));
+            ImageView done = materialIcon(c, t, "done", 18);
+            done.setColorFilter(Color.WHITE);
+            toast.addView(done, lpLocal(c, 20, 20));
+            TextView toastText = text(c, t, value, 13, Color.WHITE);
+            LinearLayout.LayoutParams toastTextParams = new LinearLayout.LayoutParams(-2, -2);
+            toastTextParams.leftMargin = dp(c, 8);
+            toast.addView(toastText, toastTextParams);
             toast.setOnClickListener(v -> android.widget.Toast.makeText(
                     c, value, android.widget.Toast.LENGTH_SHORT).show());
             return toast;
@@ -624,7 +805,8 @@ public final class ComponentRenderer {
             crumbs.setGravity(Gravity.CENTER_VERTICAL);
             String[] parts = {"Home", "Library", value};
             for (int i = 0; i < parts.length; i++) {
-                if (i > 0) crumbs.addView(text(c, t, "›", 14, t.colors.onSurfaceVariant));
+                if (i > 0) crumbs.addView(materialIcon(c, t, "chevron_right_24", 16),
+                        lpLocal(c, 16, 16));
                 TextView crumb = text(c, t, parts[i], 12,
                         i == parts.length - 1 ? t.colors.onSurface : t.colors.primary);
                 crumbs.addView(crumb);
@@ -668,16 +850,21 @@ public final class ComponentRenderer {
             return table;
         }
         if ("Date Picker".equals(type) || "Calendar".equals(type)) {
-            TextView picker = text(c, t, "▦   " + value, 14, t.colors.onSurface);
+            LinearLayout picker = new LinearLayout(c);
             picker.setGravity(Gravity.CENTER_VERTICAL);
             picker.setPadding(dp(c, 12), 0, dp(c, 12), 0);
-            picker.setMinHeight(dp(c, t.controlHeight));
+            picker.setMinimumHeight(dp(c, t.controlHeight));
             picker.setBackground(rounded(c, t.colors.surface, t.shapeScale.medium,
                     t.colors.outline, t.shapeScale.stroke));
+            picker.addView(materialIcon(c, t, "calendar", 20), lpLocal(c, 24, 24));
+            TextView pickerText = text(c, t, value, 14, t.colors.onSurface);
+            LinearLayout.LayoutParams pickerTextParams = new LinearLayout.LayoutParams(0, -1, 1);
+            pickerTextParams.leftMargin = dp(c, 8);
+            picker.addView(pickerText, pickerTextParams);
             picker.setOnClickListener(v -> {
                 Calendar today = Calendar.getInstance();
                 new DatePickerDialog(c, (view, year, month, day) ->
-                        picker.setText(String.format(java.util.Locale.getDefault(),
+                        pickerText.setText(String.format(java.util.Locale.getDefault(),
                                 "%02d/%02d/%04d", day, month + 1, year)),
                         today.get(Calendar.YEAR), today.get(Calendar.MONTH),
                         today.get(Calendar.DAY_OF_MONTH)).show();
@@ -685,15 +872,21 @@ public final class ComponentRenderer {
             return picker;
         }
         if ("Time Picker".equals(type)) {
-            TextView picker = text(c, t, "◷   " + value, 14, t.colors.onSurface);
+            LinearLayout picker = new LinearLayout(c);
+            picker.setGravity(Gravity.CENTER_VERTICAL);
             picker.setPadding(dp(c, 12), 0, dp(c, 12), 0);
-            picker.setMinHeight(dp(c, t.controlHeight));
+            picker.setMinimumHeight(dp(c, t.controlHeight));
             picker.setBackground(rounded(c, t.colors.surface, t.shapeScale.medium,
                     t.colors.outline, t.shapeScale.stroke));
+            picker.addView(materialIcon(c, t, "clock", 20), lpLocal(c, 24, 24));
+            TextView pickerText = text(c, t, value, 14, t.colors.onSurface);
+            LinearLayout.LayoutParams pickerTextParams = new LinearLayout.LayoutParams(0, -1, 1);
+            pickerTextParams.leftMargin = dp(c, 8);
+            picker.addView(pickerText, pickerTextParams);
             picker.setOnClickListener(v -> {
                 Calendar now = Calendar.getInstance();
                 new TimePickerDialog(c, (view, hour, minute) ->
-                        picker.setText(String.format(java.util.Locale.getDefault(),
+                        pickerText.setText(String.format(java.util.Locale.getDefault(),
                                 "%02d:%02d", hour, minute)),
                         now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), true).show();
             });
@@ -710,7 +903,8 @@ public final class ComponentRenderer {
                 card.setPadding(dp(c, 10), dp(c, 8), dp(c, 10), dp(c, 8));
                 card.setBackground(rounded(c, t.colors.surfaceVariant, t.shapeScale.medium,
                         t.colors.outline, t.shapeScale.stroke));
-                card.addView(text(c, t, "▧", 26, t.colors.primary));
+                ImageView artwork = materialIcon(c, t, "image", 26);
+                card.addView(artwork, lpLocal(c, 28, 28));
                 card.addView(text(c, t, title, 12, t.colors.onSurface));
                 LinearLayout.LayoutParams cp = lpLocal(c, 112, 82);
                 cp.rightMargin = dp(c, 8);
@@ -725,7 +919,7 @@ public final class ComponentRenderer {
             upload.setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
             upload.setBackground(rounded(c, t.colors.surface, t.shapeScale.medium,
                     t.colors.outline, t.shapeScale.stroke));
-            upload.addView(text(c, t, "↥", 22, t.colors.primary));
+            upload.addView(materialIcon(c, t, "upload", 22), lpLocal(c, 28, 28));
             LinearLayout copy = new LinearLayout(c);
             copy.setOrientation(LinearLayout.VERTICAL);
             copy.setPadding(dp(c, 10), 0, 0, 0);
@@ -750,9 +944,18 @@ public final class ComponentRenderer {
         if ("Tree".equals(type)) {
             LinearLayout tree = new LinearLayout(c);
             tree.setOrientation(LinearLayout.VERTICAL);
-            String[] labels = {"▾  " + value, "    ▸  Child item", "    ▸  Another item"};
-            for (String item : labels) {
-                tree.addView(text(c, t, item, 13, t.colors.onSurface), lpLocal(c, -1, 30));
+            String[] labels = {value, "Child item", "Another item"};
+            for (int i = 0; i < labels.length; i++) {
+                LinearLayout item = new LinearLayout(c);
+                item.setGravity(Gravity.CENTER_VERTICAL);
+                ImageView expand = materialIcon(c, t, i == 0 ? "expand" : "chevron_right_24", 16);
+                item.addView(expand, lpLocal(c, 20, 20));
+                TextView itemText = text(c, t, labels[i], 13, t.colors.onSurface);
+                LinearLayout.LayoutParams itemTextParams = new LinearLayout.LayoutParams(-1, -1);
+                itemTextParams.leftMargin = dp(c, 6);
+                item.addView(itemText, itemTextParams);
+                item.setPadding(dp(c, i == 0 ? 0 : 16), 0, 0, 0);
+                tree.addView(item, lpLocal(c, -1, 30));
             }
             return tree;
         }
@@ -768,13 +971,12 @@ public final class ComponentRenderer {
             bar.setPadding(dp(c, 12), 0, dp(c, 12), 0);
             bar.setMinimumHeight(dp(c, 56));
             bar.setBackgroundColor(t.colors.surface);
-            TextView back = text(c, t, "‹", 26, t.colors.primary);
+            ImageView back = materialIcon(c, t, "arrow_left", 24);
             bar.addView(back, new LinearLayout.LayoutParams(dp(c, 40), -1));
             TextView title = text(c, t, value, t.titleTextSize, t.colors.onSurface);
             title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
             bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView actions = text(c, t, "⋯", 24, t.colors.onSurface);
-            actions.setGravity(Gravity.CENTER);
+            ImageView actions = materialIcon(c, t, "more_vertical", 22);
             bar.addView(actions, new LinearLayout.LayoutParams(dp(c, 36), -1));
             return bar;
         }
@@ -788,8 +990,9 @@ public final class ComponentRenderer {
                 LinearLayout item = new LinearLayout(c);
                 item.setGravity(Gravity.CENTER);
                 item.setOrientation(LinearLayout.VERTICAL);
-                TextView icon = text(c, t, new String[]{"⌂", "⌕", "●"}[i], 18, i == 0 ? t.colors.primary : t.colors.onSurfaceVariant);
-                icon.setGravity(Gravity.CENTER);
+                ImageView icon = materialIcon(c, t,
+                        new String[]{"home", "search", "profile"}[i], 20);
+                icon.setColorFilter(i == 0 ? t.colors.primary : t.colors.onSurfaceVariant);
                 item.addView(icon, new LinearLayout.LayoutParams(-1, dp(c, 24)));
                 TextView label = text(c, t, labels[i], 10, i == 0 ? t.colors.primary : t.colors.onSurfaceVariant);
                 label.setGravity(Gravity.CENTER);
@@ -808,7 +1011,7 @@ public final class ComponentRenderer {
 
             ImageView image = new ImageView(c);
             image.setScaleType(imageScaleType(variant));
-            image.setImageResource(android.R.drawable.ic_menu_gallery);
+            image.setImageResource(R.drawable.ic_mtrl_image);
             image.setColorFilter(t.colors.onSurfaceVariant);
             image.setContentDescription(value == null || value.isEmpty() ? "Image" : value);
             if (imageUri != null && !imageUri.isEmpty()) {
@@ -816,11 +1019,11 @@ public final class ComponentRenderer {
                 try {
                     Glide.with(image)
                             .load(Uri.parse(imageUri))
-                            .placeholder(android.R.drawable.ic_menu_gallery)
-                            .error(android.R.drawable.ic_menu_gallery)
+                            .placeholder(R.drawable.ic_mtrl_image)
+                            .error(R.drawable.ic_mtrl_image)
                             .into(image);
                 } catch (RuntimeException ignored) {
-                    image.setImageResource(android.R.drawable.ic_menu_gallery);
+                    image.setImageResource(R.drawable.ic_mtrl_image);
                     image.setColorFilter(t.colors.onSurfaceVariant);
                 }
             }
@@ -1039,32 +1242,113 @@ public final class ComponentRenderer {
     private static int resolveIconResource(Context context, String value) {
         String normalized = value == null ? "" : value.trim().toLowerCase(java.util.Locale.ROOT);
         switch (normalized) {
-            case "★":
-            case "star":
-                normalized = "star";
-                break;
-            case "+":
-            case "plus":
-                normalized = "add";
-                break;
-            case "play":
-                normalized = "circle_play";
-                break;
-            case "pause":
-                normalized = "circle_pause";
-                break;
-            case "previous":
-                normalized = "arrow_left";
-                break;
-            case "next":
-                normalized = "arrow_right";
-                break;
+            case "★": case "star": normalized = "star"; break;
+            case "+": case "＋": case "plus": normalized = "add"; break;
+            case "−": case "minus": normalized = "indeterminate"; break;
+            case "⌕": case "search": normalized = "search"; break;
+            case "⌄": case "▾": case "expand_more": normalized = "arrow_down"; break;
+            case "⌃": case "expand_less": normalized = "arrow_up"; break;
+            case "⋯": case "more": normalized = "more_vertical"; break;
+            case "›": case "▸": normalized = "chevron_right_24"; break;
+            case "‹": case "back": case "previous": normalized = "arrow_left"; break;
+            case "⌂": case "home": normalized = "home"; break;
+            case "▣": normalized = "grid"; break;
+            case "●": normalized = "profile"; break;
+            case "◷": normalized = "clock"; break;
+            case "▦": normalized = "calendar"; break;
+            case "▧": normalized = "image"; break;
+            case "↥": normalized = "upload"; break;
+            case "✓": normalized = "done"; break;
+            case "×": normalized = "close"; break;
+            case "play": normalized = "circle_play"; break;
+            case "pause": normalized = "circle_pause"; break;
+            case "next": normalized = "arrow_right"; break;
         }
         normalized = normalized.replaceAll("[^a-z0-9_]", "_");
         int resource = context.getResources().getIdentifier(
                 "ic_mtrl_" + normalized, "drawable", context.getPackageName());
         if (resource != 0) return resource;
         return android.R.drawable.ic_menu_help;
+    }
+
+    private static ImageView materialIcon(Context c, DesignTokens t, String name, int sizeDp) {
+        ImageView icon = new ImageView(c);
+        icon.setImageResource(resolveIconResource(c, name));
+        icon.setColorFilter(t.colors.onSurfaceVariant);
+        icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        icon.setContentDescription(name.replace('_', ' '));
+        icon.setMinimumWidth(dp(c, sizeDp));
+        icon.setMinimumHeight(dp(c, sizeDp));
+        return icon;
+    }
+
+    private static View createIconSurface(Context c, DesignTokens t, String value,
+            String variant, int sizeDp, boolean circular) {
+        FrameLayout surface = new FrameLayout(c);
+        int size = dp(c, sizeDp);
+        surface.setMinimumWidth(size);
+        surface.setMinimumHeight(size);
+        ImageView icon = new ImageView(c);
+        icon.setImageResource(resolveIconResource(c, value == null || value.isEmpty() ? "add" : value));
+        icon.setColorFilter("Outlined".equals(variant) || "Text".equals(variant)
+                ? t.colors.primary : t.colors.onPrimary);
+        FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(
+                dp(c, circular ? 24 : 22), dp(c, circular ? 24 : 22), Gravity.CENTER);
+        surface.addView(icon, iconParams);
+        int fill = "Tonal".equals(variant) ? t.colors.primaryContainer
+                : ("Outlined".equals(variant) || "Text".equals(variant) ? t.colors.surface : t.colors.primary);
+        int stroke = "Outlined".equals(variant) ? t.colors.primary : 0;
+        surface.setBackground(ripple(c, rounded(c, fill,
+                circular ? sizeDp / 2 : t.shapeScale.large, stroke, t.shapeScale.stroke), 0x22000000));
+        surface.setElevation(dp(c, circular ? Math.max(2f, t.elevation) : 0f));
+        addPressMotion(surface, t);
+        return surface;
+    }
+
+    private static MaterialButton createMaterial3Button(Context c, DesignTokens t, String value,
+            String variant, boolean iconOnly, int fixedSize) {
+        MaterialButton button = new MaterialButton(c);
+        button.setInsetTop(0);
+        button.setInsetBottom(0);
+        button.setMinHeight(dp(c, fixedSize > 0 ? fixedSize : t.controlHeight));
+        button.setMinWidth(dp(c, fixedSize > 0 ? fixedSize : 88));
+        button.setCornerRadius(dp(c, fixedSize == 56 ? 28 : (fixedSize == 48 ? 24 : t.shapeScale.large)));
+        button.setTextSize(t.bodyTextSize);
+        if (iconOnly) {
+            button.setText("");
+            button.setIconResource(resolveIconResource(c, value == null || value.isEmpty() ? "add" : value));
+            button.setIconTint(ColorStateList.valueOf("Filled".equals(variant)
+                    ? t.colors.onPrimary : t.colors.primary));
+            button.setIconSize(dp(c, 24));
+        } else {
+            button.setText(value);
+            button.setTypeface(Typeface.DEFAULT, Typeface.MEDIUM);
+        }
+
+        int fill = t.colors.primary;
+        int textColor = t.colors.onPrimary;
+        int stroke = 0;
+        if ("Tonal".equals(variant)) {
+            fill = t.colors.primaryContainer;
+            textColor = t.colors.onPrimaryContainer;
+        } else if ("Outlined".equals(variant)) {
+            fill = Color.TRANSPARENT;
+            textColor = t.colors.primary;
+            stroke = t.colors.outline;
+        } else if ("Text".equals(variant)) {
+            fill = Color.TRANSPARENT;
+            textColor = t.colors.primary;
+        } else if ("Elevated".equals(variant)) {
+            fill = t.colors.surfaceContainer;
+            textColor = t.colors.primary;
+        }
+        button.setBackgroundTintList(ColorStateList.valueOf(fill));
+        button.setTextColor(textColor);
+        button.setStrokeColor(ColorStateList.valueOf(stroke == 0 ? Color.TRANSPARENT : stroke));
+        button.setStrokeWidth(stroke == 0 ? 0 : dp(c, 1));
+        button.setElevation(dp(c, "Elevated".equals(variant) ? 2 : t.elevation));
+        addPressMotion(button, t);
+        return button;
     }
 
     private static ImageView.ScaleType imageScaleType(String variant) {
