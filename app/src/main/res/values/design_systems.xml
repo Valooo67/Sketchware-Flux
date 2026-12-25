@@ -1,11 +1,19 @@
 <resources>
-    <string name="design_systems_library_title">Native design libraries</string>
-    <string name="design_systems_library_description">Install and enable native UI toolkits for this project.</string>
-    <string name="design_systems_activity_title">Native design libraries</string>
-    <string name="design_systems_liquid_glass_title">Liquid Glass</string>
-    <string name="design_systems_liquid_glass_description">Android Views library with live backdrop blur, refraction, chromatic dispersion and interactive glass controls.</string>
-    <string name="design_systems_fluent_title">Microsoft Fluent UI</string>
-    <string name="design_systems_fluent_description">Microsoft's native Android UI toolkit. Requires the library's Kotlin/Android toolchain.</string>
+    <string name="design_systems_library_title">Native UI libraries</string>
+    <string name="design_systems_library_description">Optional Android UI components and effects for this project.</string>
+    <string name="design_systems_activity_title">Native UI libraries</string>
+    <string name="design_systems_blur_view_title">BlurView</string>
+    <string name="design_systems_blur_view_description">Live blur behind Android Views. Apache-2.0. Requires Android API 18+.</string>
+    <string name="design_systems_charts_title">MPAndroidChart</string>
+    <string name="design_systems_charts_description">Line, bar, pie, radar, bubble and candlestick charts. Apache-2.0.</string>
+    <string name="design_systems_photo_view_title">PhotoView</string>
+    <string name="design_systems_photo_view_description">Zoomable ImageView with pinch and double-tap gestures. Apache-2.0.</string>
+    <string name="design_systems_folding_cell_title">FoldingCell</string>
+    <string name="design_systems_folding_cell_description">Animated folding and expanding card layouts. MIT.</string>
+    <string name="design_systems_circle_menu_title">CircleMenu</string>
+    <string name="design_systems_circle_menu_description">Animated radial menu for Android Views. MIT.</string>
+    <string name="design_systems_paper_onboarding_title">PaperOnboarding</string>
+    <string name="design_systems_paper_onboarding_description">Animated onboarding screens and page transitions. MIT.</string>
     <string name="design_systems_enable_title">Add library to this project?</string>
     <string name="design_systems_disable_title">Remove library from this project?</string>
     <string name="design_systems_disable_message">The dependency will be removed from this project's build configuration. Downloaded files will remain in shared library storage.</string>
@@ -13,5 +21,5 @@
     <string name="design_systems_disabled">Disabled</string>
     <string name="design_systems_install">Install</string>
     <string name="design_systems_remove">Remove</string>
-    <string name="design_systems_no_libraries">No native design libraries are enabled for this project.</string>
+    <string name="design_systems_no_libraries">No native UI libraries are enabled for this project.</string>
 </resources>
