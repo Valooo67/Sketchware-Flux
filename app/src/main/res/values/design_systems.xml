@@ -45,5 +45,5 @@
     <string name="design_systems_compiler_setup">Preparing the matching Kotlin Compose compiler plug-in…</string>
     <string name="design_systems_compiler_failed">Could not install the Compose compiler plug-in: %1$s</string>
     <string name="design_systems_compiler_activate_failed">The Compose compiler plug-in was downloaded but could not be activated. The design system has not been enabled.</string>
-    <string name="design_systems_state_save_failed">Could not save this project&apos;s design-system settings.</string>
+    <string name="design_systems_state_save_failed">Could not save design-system settings for this project.</string>
 </resources>

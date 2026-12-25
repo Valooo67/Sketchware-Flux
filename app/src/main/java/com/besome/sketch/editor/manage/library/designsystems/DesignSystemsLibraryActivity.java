@@ -153,7 +153,7 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
             ),
             new DesignSystemDefinition(
                     DesignSystemProjectConfig.LIQUID_GLASS,
-                    "io.github.kyant0:backdrop:1.0.2",
+                    "io.github.kyant0:backdrop-android:2.0.0",
                     R.string.design_systems_liquid_glass_title,
                     R.string.design_systems_liquid_glass_description,
                     R.drawable.ic_mtrl_tune,
