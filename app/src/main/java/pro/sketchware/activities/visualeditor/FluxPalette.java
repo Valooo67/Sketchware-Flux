@@ -57,11 +57,13 @@ public final class FluxPalette {
             ComponentCatalog.Entry entry, String variant, int position) {
         String className = viewClassFor(entry.source, entry.type);
         HashMap<String, Object> map = new HashMap<>();
-        map.put("Class", "Flux Design Systems");
+        map.put("Class", "Layout primitives".equals(entry.source) ? "Layouts" : "Flux Design Systems");
         map.put("title", localComponent(context, entry.type) + " · "
                 + localSource(context, entry.source));
         map.put("name", className);
         map.put("componentText", defaultText(context, entry.type));
+        if ("Row".equals(entry.type)) map.put("fluxOrientation", "horizontal");
+        else if ("Column".equals(entry.type)) map.put("fluxOrientation", "vertical");
         map.put("type", ViewBean.getViewTypeByTypeName(className));
         map.put("position", -position - 1);
         map.put("inject", buildInject(entry.source, entry.type, variant, className));
