@@ -141,7 +141,7 @@ public class WidgetsCreatorManager {
         composeHost.put("name", "androidx.compose.ui.platform.ComposeView");
         composeHost.put("inject", "android:layout_width=\"match_parent\"\n"
                 + "android:layout_height=\"240dp\"");
-        composeHost.put("type", ViewBean.VIEW_TYPE_LAYOUT_LINEAR);
+        composeHost.put("type", ViewBean.VIEW_TYPE_WIDGET_TEXTVIEW);
         composeHost.put("position", widgetConfigurationsList.size());
         widgetConfigurationsList.add(composeHost);
     }
