@@ -192,9 +192,9 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                             + "    ContextCompat.getColor(this, R.color.flux_neu_shadow_dark),\n"
                             + "    ContextCompat.getColor(this, R.color.flux_neu_shadow_light), 14f*d, 8f*d, 3f*d);\n\n"
                             + "The helper is installed in com.flux.design and draws both blurred shadow passes in software. " 
-                            + "Surface/Card: @style/Widget.Flux.Neumorphism.Surface / .Card\\n"
-                            + "Text field: @style/Widget.Flux.Neumorphism.TextField\\n"
-                            + "Switch: @style/Widget.Flux.Neumorphism.Switch\\n"
+                            + "Surface/Card: @style/Widget.Flux.Neumorphism.Surface / .Card\n"
+                            + "Text field: @style/Widget.Flux.Neumorphism.TextField\n"
+                            + "Switch: @style/Widget.Flux.Neumorphism.Switch\n"
                             + "Text: @style/TextAppearance.Flux.Neumorphism.Body"
             ),
             new DesignSystemDefinition(
@@ -212,9 +212,9 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                             + "    android:layout_width=\"wrap_content\"\n"
                             + "    android:layout_height=\"wrap_content\"\n"
                             + "    android:text=\"MAKE IT BOLD\" />\n\n"
-                            + "Surface/Card: @style/Widget.Flux.NeoBrutalism.Surface / .Card\\n"
-                            + "Text field: @style/Widget.Flux.NeoBrutalism.TextField\\n"
-                            + "Switch: @style/Widget.Flux.NeoBrutalism.Switch\\n"
+                            + "Surface/Card: @style/Widget.Flux.NeoBrutalism.Surface / .Card\n"
+                            + "Text field: @style/Widget.Flux.NeoBrutalism.TextField\n"
+                            + "Switch: @style/Widget.Flux.NeoBrutalism.Switch\n"
                             + "Headline: @style/TextAppearance.Flux.NeoBrutalism.Headline"
             ),
             new DesignSystemDefinition(
@@ -232,9 +232,9 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                             + "    android:layout_width=\"wrap_content\"\n"
                             + "    android:layout_height=\"wrap_content\"\n"
                             + "    android:text=\"NIGHT DRIVE\" />\n\n"
-                            + "Surface/Card: @style/Widget.Flux.Synthwave.Surface / .Card\\n"
-                            + "Text field: @style/Widget.Flux.Synthwave.TextField\\n"
-                            + "Switch: @style/Widget.Flux.Synthwave.Switch\\n"
+                            + "Surface/Card: @style/Widget.Flux.Synthwave.Surface / .Card\n"
+                            + "Text field: @style/Widget.Flux.Synthwave.TextField\n"
+                            + "Switch: @style/Widget.Flux.Synthwave.Switch\n"
                             + "Neon headline: @style/TextAppearance.Flux.Synthwave.Neon"
             ),
             new DesignSystemDefinition(
