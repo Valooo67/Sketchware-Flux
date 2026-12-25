@@ -518,6 +518,14 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
     }
 
     private void disableDefinition(DesignSystemDefinition definition) {
+        // Persist the disabled state before removing project files. If storage
+        // fails, leave the installed dependencies and resources untouched.
+        if (!DesignSystemProjectConfig.setEnabled(scId, definition.id, false)) {
+            showError(getString(R.string.design_systems_state_save_failed));
+            rebuildRows();
+            return;
+        }
+
         if (DesignSystemProjectConfig.IBM_CARBON.equals(definition.id)) {
             DesignSystemResources.removeCarbon(scId);
         } else {
@@ -528,11 +536,6 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
             DesignSystemResources.removeMaterial3Expressive(scId);
         }
 
-        if (!DesignSystemProjectConfig.setEnabled(scId, definition.id, false)) {
-            showError(getString(R.string.design_systems_state_save_failed));
-            rebuildRows();
-            return;
-        }
         if (!DesignSystemProjectConfig.hasAnyComposeSystem(scId)) {
             ComposeCompilerPluginInstaller.deactivate(scId);
         }
