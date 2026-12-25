@@ -16,18 +16,4 @@
         app:showAsAction="always" />
 
 
-    <item
-        android:id="@+id/menu_view_visual_editor"
-        android:icon="@drawable/ic_mtrl_component"
-        android:orderInCategory="110"
-        android:title="@string/flux_visual_editor_title"
-        app:showAsAction="always" />
-
-    <item
-        android:id="@+id/menu_view_hierarchy"
-        android:icon="@drawable/ic_mtrl_list"
-        android:orderInCategory="120"
-        android:title="@string/flux_hierarchy_title"
-        app:showAsAction="always" />
-
 </menu>
