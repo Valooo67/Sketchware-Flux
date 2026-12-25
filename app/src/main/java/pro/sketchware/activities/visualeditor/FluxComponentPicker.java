@@ -3,6 +3,7 @@ package pro.sketchware.activities.visualeditor;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.Typeface;
 import android.text.Editable;
 import android.text.TextWatcher;
