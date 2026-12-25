@@ -44,6 +44,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import a.a.a.ViewEditorFragment;
 import dev.aldi.sayuti.editor.manage.LocalLibrariesUtil;
+import com.besome.sketch.editor.manage.library.designsystems.DesignSystemProjectConfig;
 import dev.pranav.filepicker.FilePickerCallback;
 import dev.pranav.filepicker.FilePickerDialogFragment;
 import dev.pranav.filepicker.FilePickerOptions;
@@ -122,89 +123,27 @@ public class WidgetsCreatorManager {
      */
     private void addInstalledNativeWidgets() {
         String projectId = viewEditorFragment.getProjectId();
-        if (projectId == null || projectId.trim().isEmpty()) {
+        if (projectId == null || projectId.trim().isEmpty()
+                || !DesignSystemProjectConfig.hasAnyComposeSystem(projectId)) {
             return;
         }
 
-        Set<String> installedDependencies = new HashSet<>();
-        try {
-            for (HashMap<String, Object> library :
-                    LocalLibrariesUtil.getLocalLibraries(projectId)) {
-                Object dependency = library.get("dependency");
-                if (dependency instanceof String) {
-                    installedDependencies.add((String) dependency);
-                }
-            }
-        } catch (Exception ignored) {
-            // A malformed or unavailable manifest must not break opening the designer.
-            return;
-        }
-
-        String nativeUiCategory = context.getString(R.string.design_systems_palette_category);
-
-        addNativeWidgetIfInstalled(
-                installedDependencies,
-                "com.github.Dimezis:BlurView:version-4.0.0",
-                nativeUiCategory,
-                "BlurView",
-                "eightbitlab.com.blurview.BlurView",
-                ViewBean.VIEW_TYPE_LAYOUT_LINEAR,
-                "android:layout_width=\"match_parent\"\n"
-                        + "android:layout_height=\"120dp\""
-        );
-
-        addNativeWidgetIfInstalled(
-                installedDependencies,
-                "com.github.PhilJay:MPAndroidChart:v3.1.0",
-                nativeUiCategory,
-                "LineChart",
-                "com.github.mikephil.charting.charts.LineChart",
-                ViewBean.VIEW_TYPE_LAYOUT_LINEAR,
-                "android:layout_width=\"match_parent\"\n"
-                        + "android:layout_height=\"240dp\""
-        );
-
-        addNativeWidgetIfInstalled(
-                installedDependencies,
-                "com.github.chrisbanes:PhotoView:2.3.0",
-                nativeUiCategory,
-                "PhotoView",
-                "com.github.chrisbanes.photoview.PhotoView",
-                ViewBean.VIEW_TYPE_WIDGET_IMAGEVIEW,
-                "android:layout_width=\"match_parent\"\n"
-                        + "android:layout_height=\"180dp\"\n"
-                        + "android:scaleType=\"fitCenter\""
-        );
-    }
-
-    private void addNativeWidgetIfInstalled(Set<String> installedDependencies,
-                                            String dependency,
-                                            String category,
-                                            String title,
-                                            String className,
-                                            int viewType,
-                                            String attributes) {
-        if (!installedDependencies.contains(dependency)) {
-            return;
-        }
-
-        // Do not create a second palette entry when the user already configured
-        // this fully-qualified class through the Custom Widget editor.
+        // Every enabled Compose style uses the same native View host.
         for (HashMap<String, Object> existing : widgetConfigurationsList) {
-            Object existingName = existing.get("name");
-            if (className.equals(existingName)) {
+            if ("androidx.compose.ui.platform.ComposeView".equals(existing.get("name"))) {
                 return;
             }
         }
 
-        HashMap<String, Object> widget = new HashMap<>();
-        widget.put("Class", category);
-        widget.put("title", title);
-        widget.put("name", className);
-        widget.put("inject", attributes);
-        widget.put("type", viewType);
-        widget.put("position", widgetConfigurationsList.size());
-        widgetConfigurationsList.add(widget);
+        HashMap<String, Object> composeHost = new HashMap<>();
+        composeHost.put("Class", context.getString(R.string.design_systems_palette_category));
+        composeHost.put("title", "ComposeView");
+        composeHost.put("name", "androidx.compose.ui.platform.ComposeView");
+        composeHost.put("inject", "android:layout_width=\"match_parent\"\n"
+                + "android:layout_height=\"240dp\"");
+        composeHost.put("type", ViewBean.VIEW_TYPE_LAYOUT_LINEAR);
+        composeHost.put("position", widgetConfigurationsList.size());
+        widgetConfigurationsList.add(composeHost);
     }
 
     private void loadCustomWidgets() {

@@ -1,0 +1,103 @@
+package com.besome.sketch.editor.manage.library.designsystems;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.OutputStreamWriter;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+
+import pro.sketchware.utility.FileUtil;
+
+/** Project-scoped feature switches for optional design-system libraries. */
+public final class DesignSystemProjectConfig {
+    public static final String MATERIAL3_EXPRESSIVE = "material3-expressive";
+    public static final String COMPOSE_MATERIAL3 = "compose-material3";
+    public static final String IBM_CARBON = "ibm-carbon";
+    public static final String FLUENT_UI = "fluent-ui";
+    public static final String CUPERTINO = "cupertino";
+    public static final String LIQUID_GLASS = "liquid-glass";
+
+    private static final String[] COMPOSE_SYSTEMS = {
+            COMPOSE_MATERIAL3, FLUENT_UI, CUPERTINO, LIQUID_GLASS
+    };
+
+    private DesignSystemProjectConfig() {
+    }
+
+    private static File getConfigFile(String projectId) {
+        return new File(FileUtil.getExternalStorageDir()
+                + "/.sketchware/data/" + projectId + "/design_systems.json");
+    }
+
+    private static JSONObject read(String projectId) {
+        File file = getConfigFile(projectId);
+        if (!file.isFile()) return new JSONObject();
+        try (FileInputStream input = new FileInputStream(file);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096];
+            int count;
+            int total = 0;
+            while ((count = input.read(buffer)) != -1) {
+                total += count;
+                if (total > 64 * 1024) return new JSONObject();
+                output.write(buffer, 0, count);
+            }
+            return new JSONObject(new String(output.toByteArray(), StandardCharsets.UTF_8));
+        } catch (Exception ignored) {
+            return new JSONObject();
+        }
+    }
+
+    public static synchronized boolean isEnabled(String projectId, String id) {
+        if (projectId == null || projectId.trim().isEmpty()) return false;
+        return read(projectId).optBoolean(id, false);
+    }
+
+    public static synchronized boolean hasAnyComposeSystem(String projectId) {
+        if (projectId == null || projectId.trim().isEmpty()) return false;
+        JSONObject config = read(projectId);
+        for (String id : COMPOSE_SYSTEMS) {
+            if (config.optBoolean(id, false)) return true;
+        }
+        return false;
+    }
+
+    public static synchronized boolean setEnabled(String projectId, String id, boolean enabled) {
+        if (projectId == null || projectId.trim().isEmpty()) return false;
+        File target = getConfigFile(projectId);
+        File parent = target.getParentFile();
+        if (parent == null || (!parent.exists() && !parent.mkdirs())) return false;
+
+        JSONObject config = read(projectId);
+        try {
+            if (enabled) {
+                config.put(id, true);
+            } else {
+                config.remove(id);
+            }
+
+            File temporary = new File(parent, target.getName() + ".tmp");
+            try (FileOutputStream output = new FileOutputStream(temporary);
+                 OutputStreamWriter writer = new OutputStreamWriter(output, StandardCharsets.UTF_8)) {
+                writer.write(config.toString(2));
+                writer.flush();
+                output.getFD().sync();
+            }
+
+            if (target.exists() && !target.delete()) {
+                temporary.delete();
+                return false;
+            }
+            if (!temporary.renameTo(target)) {
+                temporary.delete();
+                return false;
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+}

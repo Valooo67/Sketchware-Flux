@@ -21,6 +21,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.besome.sketch.lib.base.BaseAppCompatActivity;
 import com.google.android.material.appbar.MaterialToolbar;
@@ -41,79 +42,129 @@ import pro.sketchware.R;
 import pro.sketchware.utility.ThemeUtils;
 
 /**
- * Optional Android View libraries available to projects.
- *
- * Enabling a library downloads its AAR/JAR and registers it in the project's
- * existing local-library manifest. The generated app can then use its classes
- * from layout XML and Java. Simple View classes are also exposed in the existing
- * Native UI palette; programmatic and Fragment-based APIs remain code examples.
+ * Project-scoped design systems. Each toggle installs the real runtime/compiler
+ * dependencies or generated Android resources required by that system.
  */
 public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
-
     private static final String FRAGMENT_TAG = "design_system_library_downloader";
-    private static final int GROUP_EFFECTS = 0;
-    private static final int GROUP_COMPONENTS = 1;
+    private static final int GROUP_ANDROID_VIEWS = 0;
+    private static final int GROUP_COMPOSE = 1;
+    private static final int GROUP_NATIVE_TOKENS = 2;
 
     private static final DesignSystemDefinition[] LIBRARIES = {
             new DesignSystemDefinition(
-                    "com.github.Dimezis:BlurView:version-4.0.0",
-                    R.string.design_systems_blur_view_title,
-                    R.string.design_systems_blur_view_description,
+                    DesignSystemProjectConfig.MATERIAL3_EXPRESSIVE,
+                    "com.google.android.material:material:1.14.0",
+                    R.string.design_systems_m3_expressive_title,
+                    R.string.design_systems_m3_expressive_description,
                     R.drawable.ic_mtrl_tune,
-                    GROUP_EFFECTS,
-                    true,
-                    "https://github.com/Dimezis/BlurView",
-                    "XML\n<eightbitlab.com.blurview.BlurTarget\n    android:id=\"@+id/target\"\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"match_parent\">\n    <!-- Content to blur -->\n</eightbitlab.com.blurview.BlurTarget>\n\n<eightbitlab.com.blurview.BlurView\n    android:id=\"@+id/blurView\"\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"wrap_content\" />\n\nJAVA\nBlurView blurView = findViewById(R.id.blurView);\nBlurTarget target = findViewById(R.id.target);\nblurView.setupWith(target)\n        .setBlurRadius(16f);"
-            ),
-            new DesignSystemDefinition(
-                    "com.github.PhilJay:MPAndroidChart:v3.1.0",
-                    R.string.design_systems_charts_title,
-                    R.string.design_systems_charts_description,
-                    R.drawable.ic_mtrl_animation,
-                    GROUP_COMPONENTS,
-                    true,
-                    "https://github.com/PhilJay/MPAndroidChart",
-                    "XML\n<com.github.mikephil.charting.charts.LineChart\n    android:id=\"@+id/chart\"\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"240dp\" />\n\nJAVA\nLineChart chart = findViewById(R.id.chart);\nArrayList<Entry> entries = new ArrayList<>();\nentries.add(new Entry(0f, 4f));\nentries.add(new Entry(1f, 7f));\nLineDataSet set = new LineDataSet(entries, \"Values\");\nchart.setData(new LineData(set));\nchart.invalidate();"
-            ),
-            new DesignSystemDefinition(
-                    "com.github.chrisbanes:PhotoView:2.3.0",
-                    R.string.design_systems_photo_view_title,
-                    R.string.design_systems_photo_view_description,
-                    R.drawable.ic_mtrl_image,
-                    GROUP_COMPONENTS,
-                    true,
-                    "https://github.com/Baseflow/PhotoView",
-                    "XML\n<com.github.chrisbanes.photoview.PhotoView\n    android:id=\"@+id/photo_view\"\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"match_parent\" />\n\nJAVA\nPhotoView photoView = findViewById(R.id.photo_view);\nphotoView.setImageResource(R.drawable.your_image);"
-            ),
-            new DesignSystemDefinition(
-                    "com.ramotion.foldingcell:folding-cell:1.2.3",
-                    R.string.design_systems_folding_cell_title,
-                    R.string.design_systems_folding_cell_description,
-                    R.drawable.ic_mtrl_animation,
-                    GROUP_COMPONENTS,
+                    GROUP_ANDROID_VIEWS,
                     false,
-                    "https://github.com/Ramotion/folding-cell-android",
-                    "XML\n<com.ramotion.foldingcell.FoldingCell\n    android:id=\"@+id/folding_cell\"\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"wrap_content\">\n    <!-- Add exactly two child layouts: content first, title second. -->\n</com.ramotion.foldingcell.FoldingCell>\n\nJAVA\nFoldingCell cell = findViewById(R.id.folding_cell);\ncell.setOnClickListener(view -> cell.toggle(false));\n\nSet the content child to visibility=gone and use wrap_content heights. The content layout must be at least twice as tall as the title layout."
+                    "https://github.com/material-components/material-components-android",
+                    "XML — use the style on only the component you want to change:\n"
+                            + "<Button\n"
+                            + "    android:layout_width=\"wrap_content\"\n"
+                            + "    android:layout_height=\"wrap_content\"\n"
+                            + "    android:theme=\"@style/Theme.Flux.Material3Expressive\"\n"
+                            + "    style=\"@style/Widget.Flux.Material3Expressive.Button\"\n"
+                            + "    android:text=\"Continue\" />\n\n"
+                            + "The theme overlay and button style are generated in this project. "
+                            + "The project-wide theme is not replaced."
             ),
             new DesignSystemDefinition(
-                    "com.ramotion.circlemenu:circle-menu:0.3.2",
-                    R.string.design_systems_circle_menu_title,
-                    R.string.design_systems_circle_menu_description,
+                    DesignSystemProjectConfig.COMPOSE_MATERIAL3,
+                    "androidx.compose.material3:material3-android:1.4.0",
+                    R.string.design_systems_compose_m3_title,
+                    R.string.design_systems_compose_m3_description,
                     R.drawable.ic_mtrl_tune,
-                    GROUP_COMPONENTS,
-                    false,
-                    "https://github.com/Ramotion/circle-menu-android",
-                    "JAVA\nList<Integer> icons = Arrays.asList(\n        R.drawable.ic_home,\n        R.drawable.ic_search,\n        R.drawable.ic_settings);\nList<Integer> colors = Arrays.asList(\n        Color.BLUE, Color.GREEN, Color.RED);\nCircleMenuView menu = new CircleMenuView(this, icons, colors);\ncontainer.addView(menu);\n\nReplace the sample drawable names with icons that exist in your project."
+                    GROUP_COMPOSE,
+                    true,
+                    "https://developer.android.com/jetpack/androidx/releases/compose-material3",
+                    "Kotlin — set Compose content in the ComposeView from the existing View editor:\n\n"
+                            + "composeView.setContent {\n"
+                            + "    MaterialTheme {\n"
+                            + "        Button(onClick = {}) { Text(\"Material 3\") }\n"
+                            + "    }\n"
+                            + "}\n\n"
+                            + "Imports: androidx.compose.ui.platform.ComposeView and "
+                            + "androidx.compose.material3.*"
             ),
             new DesignSystemDefinition(
-                    "com.ramotion.paperonboarding:paper-onboarding:1.1.3",
-                    R.string.design_systems_paper_onboarding_title,
-                    R.string.design_systems_paper_onboarding_description,
-                    R.drawable.ic_library_books_24,
-                    GROUP_COMPONENTS,
+                    DesignSystemProjectConfig.IBM_CARBON,
+                    null,
+                    R.string.design_systems_carbon_title,
+                    R.string.design_systems_carbon_description,
+                    R.drawable.ic_mtrl_tune,
+                    GROUP_NATIVE_TOKENS,
                     false,
-                    "https://github.com/Ramotion/paper-onboarding-android",
-                    "JAVA\nPaperOnboardingPage page = new PaperOnboardingPage(\n        \"Welcome\",\n        \"A short description\",\n        Color.parseColor(\"#607D8B\"),\n        R.drawable.your_main_icon,\n        R.drawable.your_small_icon);\nArrayList<PaperOnboardingPage> pages = new ArrayList<>();\npages.add(page);\nPaperOnboardingFragment fragment =\n        PaperOnboardingFragment.newInstance(pages);\ngetSupportFragmentManager().beginTransaction()\n        .add(R.id.fragment_container, fragment)\n        .commit();\n\nCreate a fragment_container in your screen layout and replace the sample drawable names with project resources."
+                    "https://carbondesignsystem.com/",
+                    "XML — styles and light/dark Carbon tokens are generated in this project:\n\n"
+                            + "<com.google.android.material.button.MaterialButton\n"
+                            + "    style=\"@style/Widget.FluxCarbon.Button\"\n"
+                            + "    android:layout_width=\"wrap_content\"\n"
+                            + "    android:layout_height=\"wrap_content\"\n"
+                            + "    android:text=\"Continue\" />\n\n"
+                            + "Surface: @style/Widget.FluxCarbon.Surface\n"
+                            + "Primary text: @style/TextAppearance.FluxCarbon.Body\n"
+                            + "Token resources use the flux_carbon_ prefix and do not replace your app theme."
+            ),
+            new DesignSystemDefinition(
+                    DesignSystemProjectConfig.FLUENT_UI,
+                    "io.github.compose-fluent:fluent-android:0.1.0",
+                    R.string.design_systems_fluent_title,
+                    R.string.design_systems_fluent_description,
+                    R.drawable.ic_mtrl_tune,
+                    GROUP_COMPOSE,
+                    true,
+                    "https://github.com/compose-fluent/compose-fluent-ui",
+                    "Kotlin — official Compose Fluent API:\n\n"
+                            + "FluentTheme {\n"
+                            + "    Mica(Modifier.fillMaxSize()) {\n"
+                            + "        Column(Modifier.padding(24.dp)) {\n"
+                            + "            Button(onClick = {}) {\n"
+                            + "                Text(\"Hello Fluent Design\")\n"
+                            + "            }\n"
+                            + "        }\n"
+                            + "    }\n"
+                            + "}\n\n"
+                            + "Imports: io.github.composefluent.component.* and "
+                            + "io.github.composefluent.background.Mica. This project is experimental."
+            ),
+            new DesignSystemDefinition(
+                    DesignSystemProjectConfig.CUPERTINO,
+                    "io.github.alexzhirkevich:cupertino-android:0.1.0-alpha04",
+                    R.string.design_systems_cupertino_title,
+                    R.string.design_systems_cupertino_description,
+                    R.drawable.ic_mtrl_tune,
+                    GROUP_COMPOSE,
+                    true,
+                    "https://github.com/alexzhirkevich/compose-cupertino",
+                    "Kotlin — use CupertinoTheme as a local style scope:\n\n"
+                            + "CupertinoTheme {\n"
+                            + "    Column {\n"
+                            + "        CupertinoButton(onClick = {}) {\n"
+                            + "            Text(\"Continue\")\n"
+                            + "        }\n"
+                            + "        CupertinoSwitch(checked = enabled, onCheckedChange = { enabled = it })\n"
+                            + "    }\n"
+                            + "}\n\n"
+                            + "The library also provides CupertinoDatePicker, CupertinoDialog, "
+                            + "CupertinoNavigationBar and CupertinoSlider. See the linked component guide for imports."
+            ),
+            new DesignSystemDefinition(
+                    DesignSystemProjectConfig.LIQUID_GLASS,
+                    "io.github.kyant0:backdrop:1.0.2",
+                    R.string.design_systems_liquid_glass_title,
+                    R.string.design_systems_liquid_glass_description,
+                    R.drawable.ic_mtrl_tune,
+                    GROUP_COMPOSE,
+                    true,
+                    "https://github.com/Kyant0/AndroidLiquidGlass",
+                    "This dependency is the Liquid Glass effect engine, not a prebuilt widget pack. "
+                            + "It supplies backdrop rendering, blur, vibrancy, lens refraction and interactive transforms.\n\n"
+                            + "Use it from a ComposeView and build controls with the Backdrop API. "
+                            + "The upstream catalog includes LiquidButton, LiquidToggle, LiquidSlider and LiquidBottomTabs; "
+                            + "the actual high-level controls must be authored in the project."
             )
     };
 
@@ -131,8 +182,6 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
             finish();
             return;
         }
-
-        LocalLibrariesUtil.getLocalLibraries(scId);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -163,9 +212,9 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
         toolbar.setNavigationOnClickListener(view -> finish());
 
         ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
-            androidx.core.graphics.Insets systemBars = insets.getInsets(
-                    androidx.core.view.WindowInsetsCompat.Type.systemBars());
-            root.setPadding(0, systemBars.top, 0, systemBars.bottom);
+            androidx.core.graphics.Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars());
+            root.setPadding(0, bars.top, 0, bars.bottom);
             return insets;
         });
 
@@ -187,20 +236,21 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
 
         itemsContainer.addView(createInfoCard());
 
-        addSection(R.string.design_systems_group_effects);
-        for (DesignSystemDefinition definition : LIBRARIES) {
-            if (definition.group == GROUP_EFFECTS) {
-                itemsContainer.addView(createLibraryCard(definition));
-            }
-        }
-
-        addSection(R.string.design_systems_group_components);
-        for (DesignSystemDefinition definition : LIBRARIES) {
-            if (definition.group == GROUP_COMPONENTS) {
-                itemsContainer.addView(createLibraryCard(definition));
-            }
-        }
+        addSection(R.string.design_systems_group_android_views);
+        addGroup(GROUP_ANDROID_VIEWS);
+        addSection(R.string.design_systems_group_compose);
+        addGroup(GROUP_COMPOSE);
+        addSection(R.string.design_systems_group_native_tokens);
+        addGroup(GROUP_NATIVE_TOKENS);
         rebuildingRows = false;
+    }
+
+    private void addGroup(int group) {
+        for (DesignSystemDefinition definition : LIBRARIES) {
+            if (definition.group == group) {
+                itemsContainer.addView(createLibraryCard(definition));
+            }
+        }
     }
 
     private View createInfoCard() {
@@ -239,7 +289,7 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
 
     @NonNull
     private View createLibraryCard(DesignSystemDefinition definition) {
-        boolean installed = isEnabledForProject(definition.coordinate);
+        boolean enabled = DesignSystemProjectConfig.isEnabled(scId, definition.id);
 
         MaterialCardView card = new MaterialCardView(this);
         card.setRadius(dp(20));
@@ -291,7 +341,7 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         SwitchCompat toggle = new SwitchCompat(this);
-        toggle.setChecked(installed);
+        toggle.setChecked(enabled);
         toggle.setContentDescription(getString(definition.titleResource));
         topRow.addView(toggle, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -303,16 +353,10 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
         actions.setPadding(0, dp(12), 0, 0);
 
         TextView status = new TextView(this);
-        status.setText(!installed
-                ? R.string.design_systems_not_installed
-                : definition.paletteComponent
-                        ? R.string.design_systems_installed_palette
-                        : R.string.design_systems_installed_api);
+        status.setText(enabled ? definition.statusResource : R.string.design_systems_not_enabled);
         status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         status.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        status.setTextColor(color(installed
-                ? R.attr.colorPrimary
-                : R.attr.colorOnSurfaceVariant));
+        status.setTextColor(color(enabled ? R.attr.colorPrimary : R.attr.colorOnSurfaceVariant));
         actions.addView(status, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -336,16 +380,13 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                 rebuildingRows = true;
                 button.setChecked(false);
                 rebuildingRows = false;
-                confirmInstall(definition);
+                confirmEnable(definition);
             } else {
-                confirmRemove(definition);
+                confirmDisable(definition);
             }
         });
 
-        card.setOnClickListener(view -> {
-            if (view == exampleButton || view == docsButton || view == toggle) return;
-            toggle.setChecked(!toggle.isChecked());
-        });
+        card.setOnClickListener(view -> toggle.setChecked(!toggle.isChecked()));
 
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -370,23 +411,50 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
         return button;
     }
 
-    private boolean isEnabledForProject(String coordinate) {
-        for (HashMap<String, Object> library : LocalLibrariesUtil.getLocalLibraries(scId)) {
-            if (coordinate.equals(library.get("dependency"))) return true;
-        }
-        return false;
-    }
-
-    private void confirmInstall(DesignSystemDefinition definition) {
+    private void confirmEnable(DesignSystemDefinition definition) {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.design_systems_enable_title)
-                .setMessage(getString(definition.descriptionResource))
-                .setPositiveButton(R.string.design_systems_install,
-                        (dialog, which) -> openDependencyDownloader(definition))
+                .setMessage(getString(R.string.design_systems_enable_message,
+                        getString(definition.titleResource)))
+                .setPositiveButton(R.string.design_systems_enable,
+                        (dialog, which) -> enableDefinition(definition))
                 .setNegativeButton(R.string.common_word_cancel,
                         (dialog, which) -> rebuildRows())
                 .setOnCancelListener(dialog -> rebuildRows())
                 .show();
+    }
+
+    private void enableDefinition(DesignSystemDefinition definition) {
+        if (DesignSystemProjectConfig.IBM_CARBON.equals(definition.id)) {
+            if (DesignSystemResources.installCarbon(scId)
+                    && DesignSystemProjectConfig.setEnabled(scId, definition.id, true)) {
+                rebuildRows();
+            } else {
+                DesignSystemResources.removeCarbon(scId);
+                showError(getString(R.string.design_systems_resource_install_failed));
+            }
+            return;
+        }
+
+        if (definition.requiresComposeCompiler) {
+            showProgressMessage(R.string.design_systems_compiler_setup);
+            ComposeCompilerPluginInstaller.ensureCached(scId,
+                    new ComposeCompilerPluginInstaller.Callback() {
+                        @Override
+                        public void onReady() {
+                            if (isFinishing() || isDestroyed()) return;
+                            openDependencyDownloader(definition);
+                        }
+
+                        @Override
+                        public void onError(Exception error) {
+                            if (isFinishing() || isDestroyed()) return;
+                            showError(getString(R.string.design_systems_compiler_failed, error.getMessage()));
+                        }
+                    });
+        } else {
+            openDependencyDownloader(definition);
+        }
     }
 
     private void openDependencyDownloader(DesignSystemDefinition definition) {
@@ -399,31 +467,83 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                 LocalLibrariesUtil.getLocalLibFile(scId).getAbsolutePath());
         arguments.putInt("minSdk", new ProjectSettings(scId).getMinSdkVersion());
         arguments.putString("presetDependency", definition.coordinate);
+        arguments.putBoolean("skipSubdependencies", false);
 
         LibraryDownloaderDialogFragment fragment = new LibraryDownloaderDialogFragment();
         fragment.setArguments(arguments);
-        fragment.setOnLibraryDownloadedTask(this::rebuildRows);
+        fragment.setOnLibraryDownloadedTask(() -> {
+            boolean resourcesReady = true;
+            if (DesignSystemProjectConfig.MATERIAL3_EXPRESSIVE.equals(definition.id)) {
+                resourcesReady = DesignSystemResources.installMaterial3Expressive(scId);
+            }
+            if (!resourcesReady) {
+                removeDependencyGroup(definition.coordinate);
+                showError(getString(R.string.design_systems_resource_install_failed));
+                rebuildRows();
+                return;
+            }
+            if (definition.requiresComposeCompiler
+                    && !ComposeCompilerPluginInstaller.activate(scId)) {
+                removeDependencyGroup(definition.coordinate);
+                showError(getString(R.string.design_systems_compiler_activate_failed));
+                rebuildRows();
+                return;
+            }
+            if (!DesignSystemProjectConfig.setEnabled(scId, definition.id, true)) {
+                removeDependencyGroup(definition.coordinate);
+                if (DesignSystemProjectConfig.MATERIAL3_EXPRESSIVE.equals(definition.id)) {
+                    DesignSystemResources.removeMaterial3Expressive(scId);
+                }
+                if (!DesignSystemProjectConfig.hasAnyComposeSystem(scId)) {
+                    ComposeCompilerPluginInstaller.deactivate(scId);
+                }
+                showError(getString(R.string.design_systems_state_save_failed));
+            }
+            rebuildRows();
+        });
         fragment.show(getSupportFragmentManager(), FRAGMENT_TAG);
     }
 
-    private void confirmRemove(DesignSystemDefinition definition) {
+    private void confirmDisable(DesignSystemDefinition definition) {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.design_systems_disable_title)
-                .setMessage(R.string.design_systems_disable_message)
-                .setPositiveButton(R.string.design_systems_remove,
-                        (dialog, which) -> removeDependencyGroup(definition.coordinate))
+                .setMessage(getString(R.string.design_systems_disable_message,
+                        getString(definition.titleResource)))
+                .setPositiveButton(R.string.design_systems_disable,
+                        (dialog, which) -> disableDefinition(definition))
                 .setNegativeButton(R.string.common_word_cancel,
                         (dialog, which) -> rebuildRows())
                 .setOnCancelListener(dialog -> rebuildRows())
                 .show();
     }
 
+    private void disableDefinition(DesignSystemDefinition definition) {
+        if (DesignSystemProjectConfig.IBM_CARBON.equals(definition.id)) {
+            DesignSystemResources.removeCarbon(scId);
+        } else {
+            removeDependencyGroup(definition.coordinate);
+        }
+
+        if (DesignSystemProjectConfig.MATERIAL3_EXPRESSIVE.equals(definition.id)) {
+            DesignSystemResources.removeMaterial3Expressive(scId);
+        }
+
+        if (!DesignSystemProjectConfig.setEnabled(scId, definition.id, false)) {
+            showError(getString(R.string.design_systems_state_save_failed));
+            rebuildRows();
+            return;
+        }
+        if (!DesignSystemProjectConfig.hasAnyComposeSystem(scId)) {
+            ComposeCompilerPluginInstaller.deactivate(scId);
+        }
+        rebuildRows();
+    }
+
     private void removeDependencyGroup(String coordinate) {
-        ArrayList<HashMap<String, Object>> libraries =
-                LocalLibrariesUtil.getLocalLibraries(scId);
+        if (coordinate == null) return;
+        ArrayList<HashMap<String, Object>> libraries = LocalLibrariesUtil.getLocalLibraries(scId);
         libraries.removeIf(library -> coordinate.equals(library.get("dependency")));
         LocalLibrariesUtil.rewriteLocalLibFile(scId, new Gson().toJson(libraries));
-        rebuildRows();
     }
 
     private void showUsageDialog(DesignSystemDefinition definition) {
@@ -439,11 +559,11 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
         scrollView.addView(code, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this)
+        new MaterialAlertDialogBuilder(this)
                 .setTitle(getString(definition.titleResource) + " — "
                         + getString(R.string.design_systems_usage))
                 .setView(scrollView)
-                .setPositiveButton(R.string.design_systems_copy_example, (d, which) -> {
+                .setPositiveButton(R.string.design_systems_copy_example, (dialog, which) -> {
                     ClipboardManager clipboard = (ClipboardManager)
                             getSystemService(Context.CLIPBOARD_SERVICE);
                     if (clipboard != null) {
@@ -453,17 +573,30 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                                 Snackbar.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton(R.string.design_systems_close, null);
-        dialog.show();
+                .setNegativeButton(R.string.design_systems_close, null)
+                .show();
     }
 
     private void openDocumentation(DesignSystemDefinition definition) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(definition.documentationUrl)));
         } catch (Exception e) {
-            Snackbar.make(itemsContainer, R.string.design_systems_docs_unavailable,
-                    Snackbar.LENGTH_LONG).show();
+            showError(getString(R.string.design_systems_docs_unavailable));
         }
+    }
+
+    private void showProgressMessage(int messageResource) {
+        Snackbar.make(itemsContainer, messageResource, Snackbar.LENGTH_LONG)
+                .setAction(R.string.design_systems_dismiss, view -> { })
+                .show();
+    }
+
+    private void showError(String message) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.design_systems_error_title)
+                .setMessage(message)
+                .setPositiveButton(R.string.common_word_ok, null)
+                .show();
     }
 
     private int color(int attribute) {
@@ -475,26 +608,35 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
     }
 
     private static final class DesignSystemDefinition {
+        final String id;
         final String coordinate;
         final int titleResource;
         final int descriptionResource;
         final int iconResource;
         final int group;
-        final boolean paletteComponent;
+        final boolean requiresComposeCompiler;
+        final int statusResource;
         final String documentationUrl;
         final String usageExample;
 
-        DesignSystemDefinition(String coordinate, int titleResource, int descriptionResource,
-                               int iconResource, int group, boolean paletteComponent,
-                               String documentationUrl, String usageExample) {
+        DesignSystemDefinition(String id, String coordinate, int titleResource,
+                               int descriptionResource, int iconResource, int group,
+                               boolean requiresComposeCompiler, String documentationUrl,
+                               String usageExample) {
+            this.id = id;
             this.coordinate = coordinate;
             this.titleResource = titleResource;
             this.descriptionResource = descriptionResource;
             this.iconResource = iconResource;
             this.group = group;
-            this.paletteComponent = paletteComponent;
+            this.requiresComposeCompiler = requiresComposeCompiler;
             this.documentationUrl = documentationUrl;
             this.usageExample = usageExample;
+            this.statusResource = requiresComposeCompiler
+                    ? R.string.design_systems_status_compose
+                    : id.equals(DesignSystemProjectConfig.IBM_CARBON)
+                            ? R.string.design_systems_status_tokens
+                            : R.string.design_systems_status_android_views;
         }
     }
 }
