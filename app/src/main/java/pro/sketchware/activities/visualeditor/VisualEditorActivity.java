@@ -169,6 +169,7 @@ public class VisualEditorActivity extends AppCompatActivity {
             this.source = source;
             this.type = type;
             this.text = ComponentCatalog.defaultText(type);
+            this.widthMode = ComponentCatalog.prefersWrapContent(type) ? 1 : 0;
             List<String> variants = ComponentCatalog.getVariants(source, type);
             this.variant = variants.isEmpty() ? "Default" : variants.get(0);
             this.treatment = "None";
@@ -467,7 +468,8 @@ public class VisualEditorActivity extends AppCompatActivity {
                 .replaceAll("[^A-Za-z0-9_-]", "_");
         String layout = (projectFileName == null ? "main" : projectFileName)
                 .replaceAll("[^A-Za-z0-9_-]", "_");
-        return getSharedPreferences(PREFS + "_" + project + "_" + layout, MODE_PRIVATE);
+        String key = PREFS + "_" + Integer.toHexString((project + ":" + layout).hashCode());
+        return getSharedPreferences(key, MODE_PRIVATE);
     }
 
     private boolean isContainerType(String type) {
@@ -998,14 +1000,14 @@ public class VisualEditorActivity extends AppCompatActivity {
             if ("Icon".equals(node.type)) {
                 panel.addView(label("Icon glyph", 12, uiOnSurfaceVariant), lp(-1, 24));
                 String[] iconOptions = ComponentCatalog.getIconNames();
-                TextView chooseIcon = inspectorAction(node.text + "  ▾");
+                TextView chooseIcon = optionButton(node.text);
                 panel.addView(chooseIcon, lp(-1, 42));
                 chooseIcon.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
                         .setTitle("Choose icon")
                         .setItems(iconOptions, (d, which) -> {
                             node.text = iconOptions[which];
                             value.setText(node.text);
-                            chooseIcon.setText(node.text + "  ▾");
+                            setOptionText(chooseIcon, node.text);
                             saveDocument();
                             renderCanvas();
                         }).show());
@@ -1027,7 +1029,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                     new MaterialAlertDialogBuilder(this).setTitle("Icon tint")
                             .setItems(names, (d, which) -> {
                                 node.textColor = colors[which];
-                                iconTintPicker.setText(names[which] + "  ▾");
+                                setOptionText(iconTintPicker, names[which]);
                                 saveDocument();
                                 renderCanvas();
                             }).show();
@@ -1066,7 +1068,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                     new MaterialAlertDialogBuilder(this).setTitle("Indicator color")
                             .setItems(names, (d, which) -> {
                                 node.textColor = colors[which];
-                                indicatorColor.setText(names[which] + "  ▾");
+                                setOptionText(indicatorColor, names[which]);
                                 saveDocument();
                                 renderCanvas();
                             }).show();
@@ -1083,7 +1085,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                         .setTitle("Variant")
                         .setItems(availableVariants.toArray(new String[0]), (d, which) -> {
                             node.variant = availableVariants.get(which);
-                            variant.setText(node.variant + "  ▾");
+                            setOptionText(variant, node.variant);
                             saveDocument();
                             renderCanvas();
                         }).show());
@@ -1116,7 +1118,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                         .setTitle("Font family")
                         .setItems(fontFamilies, (d, which) -> {
                             node.fontFamily = which == 0 ? "" : fontFamilies[which];
-                            fontFamilyPicker.setText(fontFamilyName(node.fontFamily) + "  ▾");
+                            setOptionText(fontFamilyPicker, fontFamilyName(node.fontFamily));
                             saveDocument();
                             renderCanvas();
                         }).show());
@@ -1129,7 +1131,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                     new MaterialAlertDialogBuilder(this).setTitle("Font weight")
                             .setItems(weights, (d, which) -> {
                                 node.fontWeight = which;
-                                fontWeightPicker.setText(weights[which] + "  ▾");
+                                setOptionText(fontWeightPicker, weights[which]);
                                 saveDocument();
                                 renderCanvas();
                             }).show();
@@ -1158,7 +1160,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                     new MaterialAlertDialogBuilder(this).setTitle("Text alignment")
                             .setItems(alignments, (d, which) -> {
                                 node.textAlignment = which;
-                                alignmentPicker.setText(alignments[which] + "  ▾");
+                                setOptionText(alignmentPicker, alignments[which]);
                                 saveDocument();
                                 renderCanvas();
                             }).show();
@@ -1180,7 +1182,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                     new MaterialAlertDialogBuilder(this).setTitle("Text color")
                             .setItems(names, (d, which) -> {
                                 node.textColor = colors[which];
-                                textColorPicker.setText(names[which] + "  ▾");
+                                setOptionText(textColorPicker, names[which]);
                                 saveDocument();
                                 renderCanvas();
                             }).show();
@@ -1200,7 +1202,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                 new MaterialAlertDialogBuilder(this).setTitle("Component width")
                         .setItems(choices, (d, which) -> {
                             node.widthMode = which;
-                            widthMode.setText(choices[which] + "  ▾");
+                            setOptionText(widthMode, choices[which]);
                             saveDocument();
                             renderCanvas();
                         }).show();
@@ -1233,7 +1235,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                         .setTitle("Component treatment")
                         .setItems(treatmentOptions, (d, which) -> {
                             node.treatment = treatmentOptions[which];
-                            treatment.setText(node.treatment + "  ▾");
+                            setOptionText(treatment, node.treatment);
                             saveDocument();
                             renderCanvas();
                         }).show());
@@ -1382,7 +1384,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                 new MaterialAlertDialogBuilder(this).setTitle("Container width")
                         .setItems(choices, (d, which) -> {
                             node.widthMode = which;
-                            widthMode.setText(choices[which] + "  ▾");
+                            setOptionText(widthMode, choices[which]);
                             saveDocument();
                             renderCanvas();
                         }).show();
@@ -1409,7 +1411,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                     .setTitle("Children alignment")
                     .setItems(alignments, (d, which) -> {
                         node.layoutAlignment = which;
-                        alignment.setText(alignments[which] + "  ▾");
+                        setOptionText(alignment, alignments[which]);
                         saveDocument();
                         renderCanvas();
                     }).show());
@@ -1439,7 +1441,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                 new MaterialAlertDialogBuilder(this).setTitle("Width")
                         .setItems(choices, (d, which) -> {
                             node.widthMode = which;
-                            widthMode.setText(choices[which] + "  ▾");
+                            setOptionText(widthMode, choices[which]);
                             saveDocument();
                             renderCanvas();
                         }).show();
@@ -1468,7 +1470,7 @@ public class VisualEditorActivity extends AppCompatActivity {
                     new MaterialAlertDialogBuilder(this).setTitle("Divider color")
                             .setItems(names, (d, which) -> {
                                 node.textColor = colors[which];
-                                colorPicker.setText(names[which] + "  ▾");
+                                setOptionText(colorPicker, names[which]);
                                 saveDocument();
                                 renderCanvas();
                             }).show();
