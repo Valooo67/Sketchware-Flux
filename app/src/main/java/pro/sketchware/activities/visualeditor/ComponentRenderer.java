@@ -173,10 +173,13 @@ public final class ComponentRenderer {
             slider.setPadding(dp(c, 8), 0, dp(c, 8), 0);
             boolean carbonSlider = "IBM Carbon".equals(t.source);
             boolean appleSlider = "Apple HIG · iOS 18".equals(t.source);
-            int trackHeight = appleSlider ? 4 : carbonSlider ? 2
-                    : "Material 2".equals(t.source) ? 2 : 4;
+            boolean antSlider = "Ant Design".equals(t.source);
+            boolean fluentSlider = "Microsoft Fluent 2".equals(t.source);
+            boolean material2Slider = "Material 2".equals(t.source);
+            int trackHeight = appleSlider ? 3 : carbonSlider || material2Slider ? 2
+                    : antSlider ? 4 : fluentSlider ? 2 : 4;
             int thumbSize = appleSlider ? 28 : carbonSlider ? 12
-                    : "Material 2".equals(t.source) ? 12 : 18;
+                    : material2Slider ? 12 : antSlider ? 14 : fluentSlider ? 16 : 18;
             int trackRadius = carbonSlider ? 0 : trackHeight / 2;
             GradientDrawable trackBackground = rounded(c, t.colors.surfaceVariant,
                     trackRadius, 0, 0);
@@ -191,8 +194,9 @@ public final class ComponentRenderer {
             slider.setProgressDrawable(progressLayers);
             GradientDrawable thumb = new GradientDrawable();
             thumb.setShape(carbonSlider ? GradientDrawable.RECTANGLE : GradientDrawable.OVAL);
-            thumb.setColor(appleSlider ? Color.WHITE : t.colors.surface);
-            thumb.setStroke(dp(c, carbonSlider ? 1 : 2), t.colors.primary);
+            thumb.setColor(appleSlider ? Color.WHITE : (antSlider || fluentSlider
+                    ? Color.WHITE : t.colors.surface));
+            thumb.setStroke(dp(c, carbonSlider ? 1 : antSlider ? 2 : 1), t.colors.primary);
             thumb.setSize(dp(c, thumbSize), dp(c, thumbSize));
             slider.setThumb(thumb);
             slider.setThumbOffset(dp(c, thumbSize / 2));
@@ -1319,7 +1323,7 @@ public final class ComponentRenderer {
             leadingParams.rightMargin = dp(c, 12);
             row.addView(leading, leadingParams);
         } else if (carbon) {
-            ImageView leading = materialIcon(c, t, "document", 20);
+            ImageView leading = materialIcon(c, t, "article", 20);
             LinearLayout.LayoutParams leadingParams = lpLocal(c, 20, 20);
             leadingParams.rightMargin = dp(c, 16);
             row.addView(leading, leadingParams);
@@ -1874,7 +1878,7 @@ public final class ComponentRenderer {
         int resource = context.getResources().getIdentifier(
                 "ic_mtrl_" + normalized, "drawable", context.getPackageName());
         if (resource != 0) return resource;
-        return android.R.drawable.ic_menu_help;
+        return R.drawable.ic_mtrl_help;
     }
 
     private static ImageView materialIcon(Context c, DesignTokens t, String name, int sizeDp) {
