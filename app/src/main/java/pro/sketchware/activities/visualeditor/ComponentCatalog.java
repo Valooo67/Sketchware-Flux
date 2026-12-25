@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Component sources for the Flux Visual Editor.
+ * Component catalog for native Sketchware View palette design systems.
  *
  * A source is a component family, not a project-wide theme. Each Entry is
  * placed independently, so a screen can freely combine components from
