@@ -283,6 +283,16 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
                 }
 
                 @Override
+                public void onInvalidPOM(@NonNull Artifact dep) {
+                    handler.post(() -> {
+                        if (!isAdded() || binding == null) return;
+                        setDownloadState(false);
+                        SketchwareUtil.showAnErrorOccurredDialog(getActivity(),
+                                "The metadata for dependency '" + dep + "' is invalid.");
+                    });
+                }
+
+                @Override
                 public void onInvalidScope(@NonNull Artifact dep, @NonNull String scope) {
                     handler.post(() -> {
                         if (!isAdded() || binding == null) return;
