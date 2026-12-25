@@ -94,7 +94,6 @@
             android:theme="@style/Theme.SketchwarePro.SmallToolbar" />
         <activity android:name="pro.sketchware.activities.visualeditor.FluxHierarchyActivity" android:exported="false" />
         <activity android:name="pro.sketchware.activities.visualeditor.FluxNodeGraphActivity" android:exported="false" />
-        <activity android:name="pro.sketchware.activities.visualeditor.VisualEditorActivity" android:exported="false" />
         <activity
             android:name="pro.sketchware.activities.main.activities.MainActivity"
             android:configChanges="orientation|screenSize"
