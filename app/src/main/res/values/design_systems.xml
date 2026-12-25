@@ -23,6 +23,8 @@
     <string name="design_systems_copy_example">Copy example</string>
     <string name="design_systems_not_installed">Not installed</string>
     <string name="design_systems_installed">Installed</string>
+    <string name="design_systems_installed_palette">Installed · palette</string>
+    <string name="design_systems_installed_api">Installed · API only</string>
     <string name="design_systems_installed_palette">Installed · available in the Native UI palette</string>
     <string name="design_systems_installed_api">Installed · use through Java or Fragment code</string>
     <string name="design_systems_palette_category">Native UI</string>
