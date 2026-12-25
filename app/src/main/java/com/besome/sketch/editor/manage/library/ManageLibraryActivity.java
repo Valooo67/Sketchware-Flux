@@ -25,6 +25,8 @@ import com.besome.sketch.editor.manage.library.firebase.ManageFirebaseActivity;
 import com.besome.sketch.editor.manage.library.googlemap.ManageGoogleMapActivity;
 import com.besome.sketch.editor.manage.library.material3.Material3LibraryActivity;
 import com.besome.sketch.editor.manage.library.material3.Material3LibraryItemView;
+import com.besome.sketch.editor.manage.library.designsystems.DesignSystemsLibraryActivity;
+import com.besome.sketch.editor.manage.library.designsystems.DesignSystemsLibraryItemView;
 import com.besome.sketch.lib.base.BaseAppCompatActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -171,6 +173,9 @@ public class ManageLibraryActivity extends BaseAppCompatActivity implements View
         if (type == ProjectLibraryBean.PROJECT_LIB_TYPE_EXCLUDE_BUILTIN_LIBRARIES) {
             libraryItemView = new ExcludeBuiltInLibrariesLibraryItemView(this, sc_id);
             libraryItemView.setData(null);
+        } else if (type == ProjectLibraryBean.PROJECT_LIB_TYPE_DESIGN_SYSTEMS) {
+            libraryItemView = new DesignSystemsLibraryItemView(this);
+            libraryItemView.setData(null);
         } else {
             libraryItemView = new Material3LibraryItemView(this);
             libraryItemView.setData(compatLibraryBean);
@@ -209,6 +214,8 @@ public class ManageLibraryActivity extends BaseAppCompatActivity implements View
                 itemView.setData(null);
             } else if (itemView instanceof Material3LibraryItemView) {
                 itemView.setData(compatLibraryBean);
+            } else if (itemView instanceof DesignSystemsLibraryItemView) {
+                itemView.setData(null);
             } else if (tag instanceof Integer && libraryBean != null && ((Integer) tag) == libraryBean.libType) {
                 itemView.setData(libraryBean);
             }
@@ -318,6 +325,10 @@ public class ManageLibraryActivity extends BaseAppCompatActivity implements View
 
                     case ProjectLibraryBean.PROJECT_LIB_TYPE_MATERIAL3:
                         toMaterial3Activity();
+                        break;
+
+                    case ProjectLibraryBean.PROJECT_LIB_TYPE_DESIGN_SYSTEMS:
+                        launchActivity(DesignSystemsLibraryActivity.class);
                 }
             }
         }
@@ -412,6 +423,7 @@ public class ManageLibraryActivity extends BaseAppCompatActivity implements View
         LibraryCategoryView basicCategory = addCategoryItem(null);
         addLibraryItem(compatLibraryBean, basicCategory);
         addCustomLibraryItem(ProjectLibraryBean.PROJECT_LIB_TYPE_MATERIAL3, basicCategory);
+        addCustomLibraryItem(ProjectLibraryBean.PROJECT_LIB_TYPE_DESIGN_SYSTEMS, basicCategory);
         addLibraryItem(firebaseLibraryBean, basicCategory);
         addLibraryItem(admobLibraryBean, basicCategory);
         addLibraryItem(googleMapLibraryBean, basicCategory, false);
