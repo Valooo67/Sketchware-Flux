@@ -252,10 +252,9 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
                 public void onVersionNotFound(@NonNull Artifact dep) {
                     handler.post(() -> {
                         if (!isAdded() || binding == null) return;
-                        DependencyDownloadItem item = findOrCreateDependencyItem(dep);
-                        item.setError(Helper.getResString(R.string.library_downloader_version_not_available));
-                        dependencyAdapter.updateDependency(item);
                         setDownloadState(false);
+                        SketchwareUtil.showAnErrorOccurredDialog(getActivity(),
+                                Helper.getResString(R.string.library_downloader_version_not_available));
                     });
                 }
 
