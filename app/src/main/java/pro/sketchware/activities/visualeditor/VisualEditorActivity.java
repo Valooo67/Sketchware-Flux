@@ -102,8 +102,8 @@ public class VisualEditorActivity extends AppCompatActivity {
     private final Deque<String> undoHistory = new ArrayDeque<>();
     private final Deque<String> redoHistory = new ArrayDeque<>();
     private String lastSavedSnapshot;
-    private View undoButton;
-    private View redoButton;
+    private TextView undoButton;
+    private TextView redoButton;
     private String projectId;
     private String projectFileName;
 
@@ -390,8 +390,8 @@ public class VisualEditorActivity extends AppCompatActivity {
         dock.setBackgroundColor(frostedAppearance ? Color.TRANSPARENT : uiSurface);
         dock.setElevation(dp(8));
 
-        LinearLayout undo = dockItem(R.drawable.ic_mtrl_undo, "Undo");
-        LinearLayout redo = dockItem(R.drawable.ic_mtrl_redo, "Redo");
+        TextView undo = dockItem(R.drawable.ic_mtrl_undo, "Undo");
+        TextView redo = dockItem(R.drawable.ic_mtrl_redo, "Redo");
         undoButton = undo;
         redoButton = redo;
         undo.setContentDescription("Undo last change");
@@ -401,9 +401,9 @@ public class VisualEditorActivity extends AppCompatActivity {
         dock.addView(undo, new LinearLayout.LayoutParams(0, dp(56), 1));
         dock.addView(redo, new LinearLayout.LayoutParams(0, dp(56), 1));
 
-        LinearLayout components = dockItem(R.drawable.ic_mtrl_component, "Components");
-        LinearLayout layers = dockItem(R.drawable.ic_mtrl_list, "Layers");
-        LinearLayout properties = dockItem(R.drawable.ic_mtrl_tune, "Properties");
+        TextView components = dockItem(R.drawable.ic_mtrl_component, "Components");
+        TextView layers = dockItem(R.drawable.ic_mtrl_list, "Layers");
+        TextView properties = dockItem(R.drawable.ic_mtrl_tune, "Properties");
         dock.addView(components, new LinearLayout.LayoutParams(0, dp(56), 1));
         dock.addView(layers, new LinearLayout.LayoutParams(0, dp(56), 1));
         dock.addView(properties, new LinearLayout.LayoutParams(0, dp(56), 1));
@@ -427,15 +427,19 @@ public class VisualEditorActivity extends AppCompatActivity {
         updateHistoryButtons();
     }
 
-    private LinearLayout dockItem(int iconRes, String title) {
-        LinearLayout item = column();
+    private TextView dockItem(int iconRes, String title) {
+        TextView item = label(title, 10, uiOnSurfaceVariant);
         item.setGravity(Gravity.CENTER);
-        item.setPadding(dp(4), dp(3), dp(4), dp(3));
+        item.setPadding(dp(3), dp(4), dp(3), dp(4));
+        Drawable icon = getDrawable(iconRes);
+        if (icon != null) {
+            icon = icon.mutate();
+            icon.setTint(uiOnSurfaceVariant);
+            item.setCompoundDrawablesWithIntrinsicBounds(null, icon, null, null);
+            item.setCompoundDrawablePadding(dp(3));
+        }
+        item.setMinHeight(dp(56));
         item.setBackground(shape(uiSurfaceVariant, 12, 0));
-        item.addView(iconView(iconRes, uiOnSurfaceVariant, title), lp(24, 24));
-        TextView caption = label(title, 10, uiOnSurfaceVariant);
-        caption.setGravity(Gravity.CENTER);
-        item.addView(caption, lp(-1, 18));
         item.setClickable(true);
         item.setFocusable(true);
         return item;
