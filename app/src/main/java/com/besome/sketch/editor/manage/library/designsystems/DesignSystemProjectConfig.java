@@ -39,7 +39,11 @@ public final class DesignSystemProjectConfig {
 
     private static JSONObject read(String projectId) {
         File file = getConfigFile(projectId);
-        if (!file.isFile()) return new JSONObject();
+        if (!file.isFile()) {
+            File backup = new File(file.getParentFile(), file.getName() + ".bak");
+            if (backup.exists() && !backup.renameTo(file)) return null;
+            if (!file.isFile()) return new JSONObject();
+        }
         try (FileInputStream input = new FileInputStream(file);
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[4096];
