@@ -762,6 +762,9 @@ public final class DesignSystemResources {
                     import io.github.composefluent.component.TextField as FluentTextField
                     import io.github.composefluent.component.ProgressBar as FluentProgressBar
                     import io.github.composefluent.component.ProgressRing as FluentProgressRing
+                    import io.github.composefluent.component.ComboBox as FluentComboBox
+                    import io.github.composefluent.component.Expander as FluentExpander
+                    import io.github.composefluent.component.ListItem as FluentListItem
                     import androidx.compose.ui.text.input.TextFieldValue
                     """);
             branches.append("""
@@ -808,6 +811,30 @@ public final class DesignSystemResources {
                             )
                             "Progress" -> FluentProgressBar(progress, Modifier.fillMaxWidth())
                             "Circular Progress", "Spinner" -> FluentProgressRing(progress)
+                            "Dropdown", "Select" -> {
+                                var selected by remember { mutableIntStateOf(0) }
+                                FluentComboBox(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = title,
+                                    items = listOf("Option 1", "Option 2", "Option 3"),
+                                    selected = selected,
+                                    onSelectionChange = { index, _ -> selected = index }
+                                )
+                            }
+                            "Accordion" -> {
+                                var expanded by remember { mutableStateOf(false) }
+                                FluentExpander(
+                                    expanded = expanded,
+                                    onExpandedChanged = { expanded = it },
+                                    heading = { BasicText(title) },
+                                    expandContent = { BasicText("Details") }
+                                )
+                            }
+                            "List Item" -> FluentListItem(
+                                onClick = {},
+                                text = { BasicText(title) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
                             else -> BasicText(title)
                         }
                     }
@@ -824,6 +851,15 @@ public final class DesignSystemResources {
                     import io.github.alexzhirkevich.cupertino.CupertinoSlider
                     import io.github.alexzhirkevich.cupertino.CupertinoTextField
                     import io.github.alexzhirkevich.cupertino.CupertinoActivityIndicator
+                    import io.github.alexzhirkevich.cupertino.CupertinoSearchTextField
+                    import io.github.alexzhirkevich.cupertino.CupertinoSegmentedControl
+                    import io.github.alexzhirkevich.cupertino.CupertinoSegmentedControlTab
+                    import io.github.alexzhirkevich.cupertino.CupertinoDatePicker
+                    import io.github.alexzhirkevich.cupertino.rememberCupertinoDatePickerState
+                    import io.github.alexzhirkevich.cupertino.CupertinoTimePicker
+                    import io.github.alexzhirkevich.cupertino.rememberCupertinoTimePickerState
+                    import io.github.alexzhirkevich.cupertino.CupertinoNavigationBar
+                    import io.github.alexzhirkevich.cupertino.CupertinoNavigationBarItem
                     """);
             branches.append("""
                             "Apple HIG · iOS 18" -> CupertinoDesignContent(componentName, label)
@@ -839,12 +875,19 @@ public final class DesignSystemResources {
                             "Button", "Icon Button" -> CupertinoButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
                                 BasicText(title)
                             }
-                            "Text Field", "Search Field" -> CupertinoTextField(
+                            "Text Field" -> CupertinoTextField(
                                 value = text,
                                 onValueChange = { text = it },
                                 modifier = Modifier.fillMaxWidth(),
                                 placeholder = { BasicText(title) },
                                 singleLine = true
+                            )
+                            "Search Field" -> CupertinoSearchTextField(
+                                value = text,
+                                onValueChange = { text = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { BasicText(title) },
+                                cancelButton = null
                             )
                             "Switch" -> Row(verticalAlignment = Alignment.CenterVertically) {
                                 BasicText(title, modifier = Modifier.weight(1f))
@@ -859,6 +902,27 @@ public final class DesignSystemResources {
                                 onValueChange = { progress = it },
                                 modifier = Modifier.fillMaxWidth()
                             )
+                            "Segmented Control" -> {
+                                var selected by remember { mutableIntStateOf(0) }
+                                CupertinoSegmentedControl(selectedTabIndex = selected, modifier = Modifier.fillMaxWidth()) {
+                                    CupertinoSegmentedControlTab(onClick = { selected = 0 }, isSelected = selected == 0) { BasicText("One") }
+                                    CupertinoSegmentedControlTab(onClick = { selected = 1 }, isSelected = selected == 1) { BasicText("Two") }
+                                    CupertinoSegmentedControlTab(onClick = { selected = 2 }, isSelected = selected == 2) { BasicText("Three") }
+                                }
+                            }
+                            "Date Picker" -> CupertinoDatePicker(
+                                state = rememberCupertinoDatePickerState(),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            "Time Picker" -> CupertinoTimePicker(
+                                state = rememberCupertinoTimePickerState(),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            "Bottom Navigation" -> CupertinoNavigationBar(modifier = Modifier.fillMaxWidth()) {
+                                CupertinoNavigationBarItem(selected = true, onClick = {}, icon = { BasicText("⌂") }, label = { BasicText("Home") })
+                                CupertinoNavigationBarItem(selected = false, onClick = {}, icon = { BasicText("⌕") }, label = { BasicText("Search") })
+                                CupertinoNavigationBarItem(selected = false, onClick = {}, icon = { BasicText("○") }, label = { BasicText("Profile") })
+                            }
                             "Progress", "Circular Progress", "Spinner" -> CupertinoActivityIndicator()
                             else -> BasicText(title)
                         }
