@@ -461,7 +461,10 @@ public final class FluxPalette {
             int trackHeight = carbon || fluent ? 2 : 4;
             int thumbSize = liquid ? 30 : ios ? 28 : carbon ? 12 : fluent ? 16 : ant ? 14 : 16;
             int trackColor = liquid ? 0x66D9EAFE : ios ? 0x553C91FF
-                    : carbon ? 0xFFB8B8B8 : fluent ? 0xFFBDBDBD : ant ? 0xFFBFBFBF : 0xFFCAC4D0;
+                    : carbon ? 0xFFB8B8B8 : fluent ? 0xFFBDBDBD : ant ? 0xFFBFBFBF
+                    : neoBrutalism ? 0xFF171717 : synthwave ? 0xFF6D28D9
+                    : glassmorphism ? 0x66FFFFFF : frostedGlass ? 0x99FFFFFF
+                    : neumorphism ? 0xFFB8C0CC : 0xFFCAC4D0;
             GradientDrawable background = new GradientDrawable();
             background.setColor(trackColor);
             background.setCornerRadius((carbon ? 0 : trackHeight) * density);
@@ -478,8 +481,9 @@ public final class FluxPalette {
             layers.setLayerGravity(1, Gravity.CENTER_VERTICAL);
             seekBar.setProgressDrawable(layers);
             GradientDrawable thumb = new GradientDrawable();
-            thumb.setShape(carbon ? GradientDrawable.RECTANGLE : GradientDrawable.OVAL);
-            thumb.setColor(liquid ? 0xF5FFFFFF : carbon ? accent : Color.WHITE);
+            thumb.setShape(carbon || neoBrutalism ? GradientDrawable.RECTANGLE : GradientDrawable.OVAL);
+            thumb.setColor(liquid ? 0xF5FFFFFF : carbon || neoBrutalism ? accent
+                    : synthwave ? 0xFF26F7FD : Color.WHITE);
             thumb.setStroke(density, liquid ? 0xD9FFFFFF : accent);
             thumb.setSize(thumbSize * density, thumbSize * density);
             seekBar.setThumb(thumb);
@@ -554,16 +558,19 @@ public final class FluxPalette {
 
         if (view instanceof SwitchCompat switchView) {
             int trackColor = ios ? 0xFFE5E5EA : fluent ? 0xFFF0F0F0
-                    : carbon ? 0xFF8D8D8D : ant ? 0xFFBFBFBF : 0xFFCAC4D0;
+                    : carbon ? 0xFF8D8D8D : ant ? 0xFFBFBFBF
+                    : neoBrutalism ? 0xFF171717 : synthwave ? 0xFF6D28D9
+                    : glassmorphism ? 0x66DDEBFF : frostedGlass ? 0x99E8F0FA
+                    : neumorphism ? 0xFFB8C0CC : 0xFFCAC4D0;
             GradientDrawable track = new GradientDrawable();
             track.setShape(GradientDrawable.RECTANGLE);
             track.setCornerRadius(20 * density);
             track.setColor(trackColor);
             GradientDrawable thumb = new GradientDrawable();
-            thumb.setShape(GradientDrawable.OVAL);
-            thumb.setColor(Color.WHITE);
-            thumb.setStroke(density, liquid ? 0xCCFFFFFF : 0xFFE0E0E0);
-            int size = ios ? 26 : carbon ? 18 : fluent ? 12 : ant ? 18 : 20;
+            thumb.setShape(neoBrutalism ? GradientDrawable.RECTANGLE : GradientDrawable.OVAL);
+            thumb.setColor(synthwave ? 0xFF26F7FD : Color.WHITE);
+            thumb.setStroke(density, liquid ? 0xCCFFFFFF : neoBrutalism ? 0xFF171717 : 0xFFE0E0E0);
+            int size = ios ? 26 : carbon ? 18 : fluent ? 12 : ant ? 18 : neoBrutalism ? 16 : 20;
             thumb.setSize(size * density, size * density);
             switchView.setTrackDrawable(track);
             switchView.setThumbDrawable(thumb);
@@ -601,20 +608,47 @@ public final class FluxPalette {
                 tabs.setBackgroundColor(Color.WHITE);
                 tabs.setSelectedTabIndicatorColor(0xFF1677FF);
                 tabs.setTabIndicatorFullWidth(false);
+            } else if (neoBrutalism) {
+                tabs.setBackgroundColor(0xFFFFFDF5);
+                tabs.setSelectedTabIndicatorColor(0xFF171717);
+                tabs.setTabIndicatorFullWidth(true);
+            } else if (synthwave) {
+                tabs.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                        new int[]{0xFF160B2B, 0xFF35105B}));
+                tabs.setSelectedTabIndicatorColor(0xFF26F7FD);
+                tabs.setTabIndicatorFullWidth(false);
+            } else if (glassmorphism || frostedGlass) {
+                tabs.setBackground(new GradientDrawable(
+                        GradientDrawable.Orientation.TOP_BOTTOM,
+                        new int[]{glassmorphism ? 0x88FFFFFF : 0xCCF4F8FF,
+                                glassmorphism ? 0x44FFFFFF : 0x99E8F0FA}));
+                tabs.setSelectedTabIndicatorColor(accent);
+                tabs.setTabIndicatorFullWidth(false);
+            } else if (neumorphism) {
+                tabs.setBackgroundColor(0xFFE7EBF2);
+                tabs.setSelectedTabIndicatorColor(0xFF536DFE);
+                tabs.setTabIndicatorFullWidth(false);
             }
         }
 
         if (view instanceof EditText editText) {
             GradientDrawable field = new GradientDrawable();
-            int radius = liquid ? 18 : ios ? 10 : carbon ? 0 : fluent ? 4 : ant ? 6 : 4;
-            field.setColor(liquid ? 0xBFFFFFFF : ios ? 0xFFF2F2F7
+            int radius = liquid ? 18 : ios ? 10 : carbon ? 0 : fluent ? 4
+                    : ant ? 6 : neoBrutalism ? 0 : synthwave ? 12 : 14;
+            int fieldColor = liquid ? 0xBFFFFFFF : ios ? 0xFFF2F2F7
                     : carbon ? 0xFFF4F4F4 : fluent ? 0xFFFFFFFF
-                    : ant ? 0xFFFFFFFF : 0xFFF5F5F5);
+                    : ant ? 0xFFFFFFFF : neoBrutalism ? 0xFFFFFDF5
+                    : synthwave ? 0xFF160B2B : glassmorphism ? 0x66FFFFFF
+                    : frostedGlass ? 0xB3F4F8FF : neumorphism ? 0xFFE7EBF2 : 0xFFF5F5F5;
+            field.setColor(fieldColor);
             field.setCornerRadius(radius * density);
-            field.setStroke((carbon || fluent) ? 0 : density,
-                    liquid ? 0xBFFFFFFF : ios ? 0xFFE0E0E5
+            int fieldStroke = liquid ? 0xBFFFFFFF : ios ? 0xFFE0E0E5
                     : fluent ? 0xFF8A8886 : carbon ? 0xFF8D8D8D
-                    : ant ? 0xFFD9D9D9 : 0xFFCAC4D0);
+                    : ant ? 0xFFD9D9D9 : neoBrutalism ? 0xFF171717
+                    : synthwave ? 0xFF26F7FD : glassmorphism || frostedGlass ? 0xCCFFFFFF
+                    : neumorphism ? 0xFFB8C0CC : 0xFFCAC4D0;
+            field.setStroke(neoBrutalism ? 3 * density : synthwave ? 2 * density : density,
+                    fieldStroke);
             editText.setBackground(field);
             editText.setPadding(14 * density, 0, 14 * density, 0);
             editText.setTextColor(0xFF1C1C1E);
@@ -623,12 +657,17 @@ public final class FluxPalette {
         }
 
         if (view instanceof CardView card) {
-            int radius = liquid || ios ? 14 : carbon ? 0 : fluent || ant ? 8 : 12;
+            int radius = liquid || ios ? 14 : carbon ? 0 : fluent || ant ? 8
+                    : neoBrutalism ? 0 : synthwave ? 14 : glassmorphism ? 20
+                    : frostedGlass ? 18 : 14;
             card.setRadius(radius * density);
-            card.setCardElevation(ios || carbon ? 0 : 2 * density);
-            card.setCardBackgroundColor(liquid || ios ? 0xFFF2F2F7
+            card.setCardElevation(ios || carbon ? 0 : neumorphism ? 6 * density : 2 * density);
+            int cardColor = liquid || ios ? 0xFFF2F2F7
                     : carbon ? 0xFFF4F4F4 : fluent ? 0xFFFFFFFF
-                    : ant ? 0xFFFFFFFF : 0xFFF5F5F5);
+                    : ant ? 0xFFFFFFFF : neoBrutalism ? 0xFFFFFDF5
+                    : synthwave ? 0xFF160B2B : glassmorphism ? 0x66FFFFFF
+                    : frostedGlass ? 0xB3F4F8FF : neumorphism ? 0xFFE7EBF2 : 0xFFF5F5F5;
+            card.setCardBackgroundColor(cardColor);
         }
 
         if (view instanceof TextView text) {
@@ -644,6 +683,20 @@ public final class FluxPalette {
             } else if (ant) {
                 text.setTextSize(14);
                 text.setTextColor(0xFF262626);
+            } else if (neoBrutalism) {
+                text.setTextSize(14);
+                text.setTextColor(0xFF171717);
+                text.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            } else if (synthwave) {
+                text.setTextSize(15);
+                text.setTextColor(0xFF26F7FD);
+                text.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            } else if (neumorphism) {
+                text.setTextSize(14);
+                text.setTextColor(0xFF303846);
+            } else if (glassmorphism || frostedGlass) {
+                text.setTextSize(14);
+                text.setTextColor(0xFF243247);
             }
         }
     }
