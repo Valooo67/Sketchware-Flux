@@ -369,7 +369,8 @@ class DependencyResolver(
      * DEX a lower-minSdk project still builds against (stale output = runtime crashes
      * on old devices).
      */
-    private fun dirName(dep: Artifact) = "${dep.artifactId}-v${dep.version}-api$minApiLevel"
+    private fun dirName(dep: Artifact) =
+        "${dep.groupId}-${dep.artifactId}-v${dep.version}-api$minApiLevel"
 
     private fun clearExtractedFiles(archive: Path) {
         val directory = archive.parent ?: return
