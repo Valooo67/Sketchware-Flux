@@ -52,7 +52,9 @@ public class IconCustomWidget extends IconBase {
                 viewBean.layout.orientation = "horizontal".equals(fluxOrientation)
                         ? android.widget.LinearLayout.HORIZONTAL : VERTICAL;
                 break;
-            case 3, 13, 4, 11, 19, 41:
+            case 3, 13, 4, 11, 19, 41, 49:
+                // Flux Compose controls are a custom Android View type, but
+                // still need the text value carried into the placed ViewBean.
                 viewBean.text.text = componentText;
                 break;
             case 5:
