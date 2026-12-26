@@ -43,7 +43,9 @@ public final class FluxPalette {
         };
         int position = 0;
         for (String source : sources) {
-            editor.paletteWidget.extraTitle(localSource(context, source), 1);
+            int categoryTarget = "Layout primitives".equals(source) ? 0 : 1;
+            editor.paletteWidget.extraTitle(
+                    localSource(context, source), categoryTarget, source);
             List<ComponentCatalog.Entry> entries = ComponentCatalog.getEntries(source, "");
             for (ComponentCatalog.Entry entry : entries) {
                 List<String> variants = ComponentCatalog.getVariants(source, entry.type);
@@ -51,6 +53,7 @@ public final class FluxPalette {
                 editor.createCustomWidget(createWidget(context, entry, variant, position++));
             }
         }
+        editor.paletteWidget.finishExtraTitleGroups();
     }
 
     private static HashMap<String, Object> createWidget(Context context,
