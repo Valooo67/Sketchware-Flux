@@ -106,7 +106,10 @@ public final class FluxPalette {
                 || "Menu".equals(type) || "Table".equals(type)
                 || "Tree".equals(type) || "File Upload".equals(type)
                 || "Carousel".equals(type) || "Pagination".equals(type)
-                || "Breadcrumb".equals(type)) return false;
+                || "Breadcrumb".equals(type) || "Top App Bar".equals(type)
+                || "Bottom App Bar".equals(type) || "Navigation Rail".equals(type)
+                || "Stepper".equals(type) || "Alert".equals(type)) return false;
+        if ("Accordion".equals(type) && !"Microsoft Fluent 2".equals(source)) return false;
 
         // Compose libraries expose their real control families through their
         // original component APIs. Keep this palette restricted to controls
