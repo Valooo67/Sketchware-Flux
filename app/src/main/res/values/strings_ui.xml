@@ -590,4 +590,5 @@
     <string name="widgets_creator_select_json_widgets_files">Select .json widgets files</string>
     <string name="widgets_creator_widget_missing_keys">Missing required keys for widget: %1$s</string>
     <string name="xmlcommand_reference_value">Reference: %1$s</string>
+    <string name="property_design_style">Select design style</string>
 </resources>
