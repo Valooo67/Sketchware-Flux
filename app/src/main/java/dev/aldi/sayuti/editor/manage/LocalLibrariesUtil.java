@@ -270,7 +270,6 @@ public class LocalLibrariesUtil {
                 String selectedName = name;
                 String selectedVersion = version;
                 String selectedGroupId = groupId;
-                String selectedArtifactId = artifactId;
 
                 for (Map.Entry<String, HashMap<String, Object>> entry : byName.entrySet()) {
                     HashMap<String, Object> existing = entry.getValue();
@@ -297,7 +296,6 @@ public class LocalLibrariesUtil {
                         selectedName = entry.getKey();
                         selectedVersion = existingVersion;
                         selectedGroupId = existingGroup;
-                        selectedArtifactId = existingArtifact;
                     }
                 }
 
@@ -312,7 +310,7 @@ public class LocalLibrariesUtil {
                 }
                 owners.add(dependency);
                 selected.put("groupId", "null".equals(selectedGroupId) ? groupId : selectedGroupId);
-                selected.put("artifactId", selectedArtifactId);
+                selected.put("artifactId", artifactId);
                 selected.put("version", selectedVersion);
                 if (manual) selected.put("manual", true);
                 setDependencyOwners(selected, owners);
