@@ -66,13 +66,16 @@ public class LocalLibrariesUtil {
     public static void deleteSelectedLocalLibraries(String scId, List<LocalLibrary> localLibraries, ArrayList<HashMap<String, Object>> projectUsedLibs) {
         localLibraries.removeIf(library -> {
             if (library.isSelected()) {
-                deleteFile(localLibsPath.concat(library.getName()));
+                String libraryName = library.getName();
+                if (!isUsedByAnotherProject(scId, libraryName)) {
+                    deleteFile(localLibsPath.concat(libraryName));
+                }
                 if (projectUsedLibs != null) {
                     int indexToRemove = -1;
                     for (int i = 0; i < projectUsedLibs.size(); i++) {
                         Map<String, Object> libraryMap = projectUsedLibs.get(i);
                         Object usedName = libraryMap.get("name");
-                        if (usedName instanceof String && library.getName().equals(usedName)) {
+                        if (usedName instanceof String && libraryName.equals(usedName)) {
                             indexToRemove = i;
                             break;
                         }
@@ -87,6 +90,41 @@ public class LocalLibrariesUtil {
         });
         if (projectUsedLibs != null)
             rewriteLocalLibFile(scId, new Gson().toJson(projectUsedLibs));
+    }
+
+    /**
+     * Local library files are shared on disk by every project. Removing a
+     * project's reference must not delete an artifact another project still uses.
+     * If another project's manifest is unreadable, keep the shared files as the
+     * safe fallback.
+     */
+    private static boolean isUsedByAnotherProject(String currentScId, String libraryName) {
+        File projectsDirectory = new File(getExternalStorageDir() + "/.sketchware/data");
+        File[] projects = projectsDirectory.listFiles();
+        if (projects == null) return false;
+
+        Gson gson = new Gson();
+        for (File projectDirectory : projects) {
+            if (!projectDirectory.isDirectory()
+                    || projectDirectory.getName().equals(currentScId)) continue;
+
+            File manifest = new File(projectDirectory, "local_library");
+            if (!manifest.isFile()) continue;
+
+            String content = readFile(manifest.getAbsolutePath());
+            if (content == null || content.trim().isEmpty()) continue;
+            try {
+                ArrayList<HashMap<String, Object>> libraries =
+                        gson.fromJson(content, Helper.TYPE_MAP_LIST);
+                if (libraries == null) continue;
+                for (HashMap<String, Object> library : libraries) {
+                    if (library != null && libraryName.equals(library.get("name"))) return true;
+                }
+            } catch (RuntimeException unreadableManifest) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static File getLocalLibFile(String scId) {
