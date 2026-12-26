@@ -129,6 +129,17 @@ public final class ComposeCompilerPluginInstaller {
         File cached = getCachedFile(projectId);
         if (!isValidJar(cached)) return false;
 
+        // Verify that the registrar is present in the app's DEX, not merely in
+        // the downloaded JAR. ART cannot define JVM class files from URLClassLoader.
+        String registrarClass = getRegistrarClassName(cached);
+        if (registrarClass == null) return false;
+        try {
+            Class.forName(registrarClass, false,
+                    ComposeCompilerPluginInstaller.class.getClassLoader());
+        } catch (ClassNotFoundException | LinkageError unavailableOnArt) {
+            return false;
+        }
+
         File active = getActiveFile(projectId);
         File parent = active.getParentFile();
         if (parent == null || (!parent.exists() && !parent.mkdirs())) return false;
@@ -158,6 +169,29 @@ public final class ComposeCompilerPluginInstaller {
         if (active.exists()) active.delete();
     }
 
+    private static String getRegistrarClassName(File file) {
+        try (ZipFile zip = new ZipFile(file)) {
+            ZipEntry service = zip.getEntry(
+                    "META-INF/services/org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar");
+            return service == null ? null : readRegistrarClassName(zip, service);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static String readRegistrarClassName(ZipFile zip, ZipEntry service) throws Exception {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                zip.getInputStream(service), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                line = line.trim();
+                if (line.isEmpty() || line.startsWith("#")) continue;
+                return line;
+            }
+        }
+        return null;
+    }
+
     private static boolean isValidJar(File file) {
         if (file == null || !file.isFile() || file.length() < 1024 || file.length() > MAX_BYTES) {
             return false;
@@ -179,17 +213,7 @@ public final class ComposeCompilerPluginInstaller {
                     "META-INF/services/org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar");
             if (registrarService == null || registrarService.getSize() <= 0) return false;
 
-            String registrarClass = null;
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-                    zip.getInputStream(registrarService), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    line = line.trim();
-                    if (line.isEmpty() || line.startsWith("#")) continue;
-                    registrarClass = line;
-                    break;
-                }
-            }
+            String registrarClass = readRegistrarClassName(zip, registrarService);
             if (registrarClass == null) return false;
             String registrarEntry = registrarClass.replace('.', '/') + ".class";
             if (zip.getEntry(registrarEntry) == null) return false;
