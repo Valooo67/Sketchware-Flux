@@ -89,6 +89,10 @@
 -keep class com.github.megatronking.stringfog.** { *; }
 -keep class org.objectweb.asm.** { *; }
 -keep class org.eclipse.jdt.** { *; }
+# Kotlin Compose compiler registrar is discovered through kotlinc ServiceLoader at runtime.
+# Keep it in the app DEX so the downloaded project plugin JAR can delegate to the parent loader.
+-keep class androidx.compose.compiler.plugins.kotlin.** { *; }
+-keep class org.jetbrains.kotlin.compose.compiler.plugins.kotlin.** { *; }
 -keep class com.android.tools.r8.** { *; }
 -keep class com.android.apksig.** { *; }
 -keep class com.android.dx.** { *; }

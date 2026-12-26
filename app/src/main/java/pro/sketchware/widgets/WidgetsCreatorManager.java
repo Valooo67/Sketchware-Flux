@@ -33,14 +33,18 @@ import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import a.a.a.ViewEditorFragment;
+import dev.aldi.sayuti.editor.manage.LocalLibrariesUtil;
+import com.besome.sketch.editor.manage.library.designsystems.DesignSystemProjectConfig;
 import dev.pranav.filepicker.FilePickerCallback;
 import dev.pranav.filepicker.FilePickerDialogFragment;
 import dev.pranav.filepicker.FilePickerOptions;
@@ -107,7 +111,38 @@ public class WidgetsCreatorManager {
         } else {
             createWidgetsFile();
         }
+        addInstalledNativeWidgets();
         initializeCategoriesList();
+    }
+
+    /**
+     * Adds optional native View libraries to the existing drag-and-drop palette.
+     * These entries are created in memory only and are gated by this project's
+     * local_library manifest. They never get written into the user's global
+     * widgets.json file.
+     */
+    private void addInstalledNativeWidgets() {
+        String projectId = viewEditorFragment.getProjectId();
+        if (projectId == null || projectId.trim().isEmpty()
+                || !DesignSystemProjectConfig.hasAnyComposeSystem(projectId)) {
+            return;
+        }
+
+        // Every enabled Compose style uses the same native View host.
+        for (HashMap<String, Object> existing : widgetConfigurationsList) {
+            if (isNativeComposeHost(existing)) return;
+        }
+
+        HashMap<String, Object> composeHost = new HashMap<>();
+        composeHost.put("Class", context.getString(R.string.design_systems_palette_category));
+        composeHost.put("title", "ComposeView");
+        composeHost.put("name", "androidx.compose.ui.platform.ComposeView");
+        composeHost.put("inject", "android:layout_width=\"match_parent\"\n"
+                + "android:layout_height=\"240dp\"");
+        composeHost.put("type", ViewBean.VIEW_TYPE_WIDGET_TEXTVIEW);
+        composeHost.put("fluxNative", true);
+        composeHost.put("position", widgetConfigurationsList.size());
+        widgetConfigurationsList.add(composeHost);
     }
 
     private void loadCustomWidgets() {
@@ -117,7 +152,15 @@ public class WidgetsCreatorManager {
                     Helper.TYPE_MAP_LIST
             );
             widgetConfigurationsList = loaded != null ? loaded : new ArrayList<>();
+            // Older builds accidentally persisted the transient ComposeView palette
+            // entry. Remove that legacy row so it cannot leak into projects without
+            // an enabled Compose system.
+            boolean removedLegacyComposeHost =
+                    widgetConfigurationsList.removeIf(this::isNativeComposeHost);
             widgetConfigurationsList.removeIf(this::isInvalidWidget);
+            if (removedLegacyComposeHost) {
+                persistWidgetsAsync(serializePersistableWidgets());
+            }
         } catch (Exception e) {
             SketchwareUtil.toastError(Helper.getResString(R.string.widgets_creator_error_loading_widgets, e.getMessage()));
             createWidgetsFile();
@@ -125,6 +168,7 @@ public class WidgetsCreatorManager {
     }
 
     private boolean isInvalidWidget(HashMap<String, Object> widgetData) {
+        if (widgetData == null) return true;
         List<String> requiredKeys = Arrays.asList("Class", "title", "name", "inject", "type", "position");
 
         if (!widgetData.keySet().containsAll(requiredKeys)) {
@@ -146,6 +190,24 @@ public class WidgetsCreatorManager {
         return false;
     }
 
+    private boolean isNativeComposeHost(HashMap<String, Object> widget) {
+        return widget != null
+                && "androidx.compose.ui.platform.ComposeView".equals(widget.get("name"));
+    }
+
+    private ArrayList<HashMap<String, Object>> getPersistableWidgets() {
+        ArrayList<HashMap<String, Object>> persistable = new ArrayList<>();
+        if (widgetConfigurationsList == null) return persistable;
+        for (HashMap<String, Object> widget : widgetConfigurationsList) {
+            if (!isNativeComposeHost(widget)) persistable.add(widget);
+        }
+        return persistable;
+    }
+
+    private String serializePersistableWidgets() {
+        return getGson().toJson(getPersistableWidgets());
+    }
+
     private void initializeAvailableWidgetTypesList() {
         for (String widgetName : availableWidgetsNames) {
             availableWidgetsTypes.add(String.valueOf(ViewBean.getViewTypeByTypeName(widgetName)));
@@ -165,7 +227,7 @@ public class WidgetsCreatorManager {
 
     private void createWidgetsFile() {
         if (widgetConfigurationsList != null) widgetConfigurationsList.clear();
-        persistWidgetsAsync(getGson().toJson(new ArrayList<>(widgetConfigurationsList != null ? widgetConfigurationsList : new ArrayList<>())));
+        persistWidgetsAsync(serializePersistableWidgets());
     }
 
     private void persistWidgetsAsync(String serializedWidgets) {
@@ -266,7 +328,7 @@ public class WidgetsCreatorManager {
                     }
                     isSaving[0] = true;
                     v.setEnabled(false);
-                    String serializedWidgets = getGson().toJson(new ArrayList<>(widgetConfigurationsList));
+                    String serializedWidgets = serializePersistableWidgets();
                     writeExecutor.execute(() -> {
                         try {
                             FileUtil.writeFile(widgetsJsonFilePath, serializedWidgets);
@@ -328,7 +390,7 @@ public class WidgetsCreatorManager {
                 new FilePickerDialogFragment(options, callback).show(viewEditorFragment.getChildFragmentManager(), "file_picker");
             } else {
                 String exportFilePath = widgetExportDirectoryPath + "allWidgets.json";
-                FileUtil.writeFile(exportFilePath, getGson().toJson(widgetConfigurationsList));
+                FileUtil.writeFile(exportFilePath, serializePersistableWidgets());
                 SketchwareUtil.toast(Helper.getResString(R.string.block_selector_exported_in, exportFilePath));
             }
             return true;
@@ -348,12 +410,15 @@ public class WidgetsCreatorManager {
                 }.getType();
                 ArrayList<HashMap<String, Object>> importedWidgets = getGson().fromJson(value, listType);
 
-                if (importedWidgets.isEmpty()) {
+                if (importedWidgets == null || importedWidgets.isEmpty()) {
                     SketchwareUtil.toastError(String.format(ERROR_MESSAGE, i + 1));
                     continue;
                 }
 
                 for (HashMap<String, Object> widget : importedWidgets) {
+                    // ComposeView is a native host managed by the active project
+                    // design-system state, not an importable custom widget.
+                    if (isNativeComposeHost(widget)) continue;
                     if (isInvalidWidget(widget)) return;
                     widget.put("position", widgetConfigurationsList.size());
                     widgetConfigurationsList.add(widget);
@@ -369,7 +434,7 @@ public class WidgetsCreatorManager {
         }
 
         if (!widgetConfigurationsList.isEmpty()) {
-            persistWidgetsAsync(getGson().toJson(new ArrayList<>(widgetConfigurationsList)));
+            persistWidgetsAsync(serializePersistableWidgets());
             viewEditorFragment.e();
             SketchwareUtil.toast(Helper.getResString(R.string.widgets_creator_imported_excl));
         }
@@ -517,7 +582,8 @@ public class WidgetsCreatorManager {
         AlertDialog dialog = dialogBuilder.create();
 
         int position = getWidgetPosition(tag);
-        if (position < 0 || position >= widgetConfigurationsList.size()) {
+        if (position < 0 || position >= widgetConfigurationsList.size()
+                || isNativeComposeHost(widgetConfigurationsList.get(position))) {
             return;
         }
 
@@ -528,6 +594,10 @@ public class WidgetsCreatorManager {
         dialogBinding.export.setOnClickListener(v -> {
             HashMap<String, Object> mapToExport = widgetConfigurationsList.get(position);
             String exportFilePath = widgetExportDirectoryPath + mapToExport.get("title") + ".json";
+            if (isNativeComposeHost(mapToExport)) {
+                dialog.dismiss();
+                return;
+            }
             FileUtil.writeFile(exportFilePath, "[" + getGson().toJson(mapToExport) + "]");
             SketchwareUtil.toast(Helper.getResString(R.string.block_selector_exported_in, exportFilePath));
             dialog.dismiss();
@@ -559,7 +629,7 @@ public class WidgetsCreatorManager {
             if (isClassEmpty(Class) && !mainCategories.contains(Class)) {
                 allCategories.remove(Class);
             }
-            persistWidgetsAsync(getGson().toJson(new ArrayList<>(widgetConfigurationsList)));
+            persistWidgetsAsync(serializePersistableWidgets());
             viewEditorFragment.e();
             v.dismiss();
         });

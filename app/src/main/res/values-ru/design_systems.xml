@@ -1,0 +1,64 @@
+<resources>
+    <string name="design_systems_library_title">Дизайн-системы</string>
+    <string name="design_systems_library_description">Подключение дизайн-систем к этому проекту. Каждая система выключена, пока не установлены её зависимости и ресурсы.</string>
+    <string name="design_systems_activity_title">Дизайн-системы</string>
+
+    <string name="design_systems_m3_expressive_title">Material 3 Expressive</string>
+    <string name="design_systems_m3_expressive_description">Официальная реализация Android Views из Material Components 1.14.0. Добавляет Expressive-тему и стили компонентов, не заменяя тему всего проекта.</string>
+    <string name="design_systems_compose_m3_title">Compose Material 3</string>
+    <string name="design_systems_compose_m3_description">Компоненты Jetpack Compose Material 3. Устанавливает Android AAR и совместимый Compose Compiler для Kotlin 2.3.21.</string>
+    <string name="design_systems_carbon_title">IBM Carbon</string>
+    <string name="design_systems_carbon_description">Нативная адаптация официальных токенов Carbon для Android: светлые/тёмные цвета и стили Button, Surface и текста. Без выдуманной сторонней Android-библиотеки Carbon.</string>
+    <string name="design_systems_fluent_title">Fluent UI</string>
+    <string name="design_systems_fluent_description">Компоненты Compose Fluent: кнопки, переключатели, карточки, слайдеры, поля ввода, навигация и поверхности в стиле Mica/Acrylic. Исходная библиотека экспериментальная.</string>
+    <string name="design_systems_cupertino_title">Cupertino</string>
+    <string name="design_systems_cupertino_description">iOS-подобные Compose-компоненты: кнопки, переключатели, выбор даты, диалоги, панели навигации, слайдеры и индикаторы.</string>
+    <string name="design_systems_liquid_glass_title">Liquid Glass</string>
+    <string name="design_systems_liquid_glass_description">Движок AndroidLiquidGlass Backdrop для Compose: размытие, vibrancy, рефракция линзой и интерактивные трансформации. Это низкоуровневые эффекты, а не готовый набор высокоуровневых контролов.</string>
+
+    <string name="design_systems_enable_title">Включить эту дизайн-систему?</string>
+    <string name="design_systems_enable_message">Установить и настроить %1$s для проекта? Её зависимости будут добавлены в сборку.</string>
+    <string name="design_systems_disable_title">Выключить эту дизайн-систему?</string>
+    <string name="design_systems_disable_message">Убрать %1$s из проекта? Её ресурсы и записи зависимостей будут удалены. Скачанные файлы останутся в общем кэше.</string>
+    <string name="design_systems_enable">Включить</string>
+    <string name="design_systems_disable">Выключить</string>
+    <string name="design_systems_not_enabled">Выключена</string>
+    <string name="design_systems_status_android_views">Включена · Android Views</string>
+    <string name="design_systems_status_compose">Включена · Compose + compiler</string>
+    <string name="design_systems_status_tokens">Включена · Carbon-токены и стили</string>
+
+    <string name="design_systems_group_android_views">ANDROID VIEWS</string>
+    <string name="design_systems_group_compose">JETPACK COMPOSE</string>
+    <string name="design_systems_group_native_tokens">НАТИВНАЯ АДАПТАЦИЯ ТОКЕНОВ</string>
+    <string name="design_systems_palette_category">Compose UI</string>
+    <string name="design_systems_note">Все системы привязаны к проекту и изначально выключены. При включении устанавливаются реальные зависимости и необходимые ресурсы. Для Compose-систем также настраивается Kotlin Compose Compiler 2.3.21, а в существующей палитре View появляется ComposeView: его содержимое пишется на Kotlin. Carbon создаёт Android-ресурсы на основе токенов IBM. Стили независимы — их можно смешивать для отдельных компонентов.</string>
+
+    <string name="design_systems_usage">Пример использования</string>
+    <string name="design_systems_copy_example">Скопировать пример</string>
+    <string name="design_systems_docs">Документация</string>
+    <string name="design_systems_example_copied">Пример скопирован</string>
+    <string name="design_systems_docs_unavailable">Не удалось открыть документацию</string>
+    <string name="design_systems_close">Закрыть</string>
+    <string name="design_systems_dismiss">Скрыть</string>
+    <string name="design_systems_error_title">Не удалось настроить дизайн-систему</string>
+    <string name="design_systems_resource_install_failed">Не удалось записать ресурсы проекта. Дизайн-система не была включена.</string>
+    <string name="design_systems_compiler_setup">Подготовка совместимого Kotlin Compose Compiler…</string>
+    <string name="design_systems_compiler_failed">Не удалось установить Compose Compiler: %1$s</string>
+    <string name="design_systems_compiler_activate_failed">Compose Compiler скачан, но не удалось его активировать. Дизайн-система не была включена.</string>
+    <string name="design_systems_state_save_failed">Не удалось сохранить настройки дизайн-систем проекта.</string>
+    <string name="design_systems_install">Установить</string>
+
+    <string name="design_systems_neumorphism_title">Neumorphism</string>
+    <string name="design_systems_neumorphism_description">Мягкие выпуклые и вдавленные поверхности с парными светлыми и тёмными тенями, адаптивные светлые/тёмные токены и готовые стили кнопок, поверхностей и текста.</string>
+    <string name="design_systems_neo_brutalism_title">Neo-Brutalism</string>
+    <string name="design_systems_neo_brutalism_description">Яркие цветовые блоки, толстые чёрные контуры, жёсткие смещённые тени и контрастная типографика. Нативные Android drawable и styles.</string>
+    <string name="design_systems_retro_synthwave_title">Retro / Synthwave</string>
+    <string name="design_systems_retro_synthwave_description">Неоновые градиенты, голубые и розовые контуры, тёмные ретро-поверхности и готовые стили кнопок и заголовков.</string>
+    <string name="design_systems_glassmorphism_title">Glassmorphism</string>
+    <string name="design_systems_glassmorphism_description">Настоящее размытие фона через BlurView, полупрозрачные градиентные поверхности, тонкие стеклянные границы и светлые/тёмные токены текста.</string>
+    <string name="design_systems_frosted_glass_title">Frosted Glass</string>
+    <string name="design_systems_frosted_glass_description">Настоящее размытие фона через BlurView, плотный матовый оттенок, мягкая граница, светлые/тёмные ресурсы и готовые стили панелей и кнопок.</string>
+    <string name="design_systems_group_native_styles">НАТИВНЫЕ НАБОРЫ СТИЛЕЙ КОМПОНЕНТОВ</string>
+    <string name="design_systems_status_native_styles">Включена · нативные стили и ресурсы</string>
+
+</resources>

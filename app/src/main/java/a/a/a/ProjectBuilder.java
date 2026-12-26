@@ -66,6 +66,7 @@ import java.util.zip.ZipFile;
 
 import mod.agus.jcoderz.editor.library.ExtLibSelected;
 import mod.agus.jcoderz.editor.manage.library.locallibrary.ManageLocalLibrary;
+import com.besome.sketch.editor.manage.library.designsystems.DesignSystemProjectConfig;
 import mod.hey.studios.build.BuildSettings;
 import mod.hey.studios.compiler.kotlin.KotlinCompilerBridge;
 import mod.hey.studios.project.ProjectSettings;
@@ -482,6 +483,15 @@ public class ProjectBuilder {
             }
         }
 
+        // Kotlin must run before ECJ so Java can resolve Kotlin declarations and
+        // Compose compiler plug-ins can process @Composable sources.
+        try {
+            KotlinCompilerBridge.compileKotlinCodeIfPossible(progressReceiver, this);
+        } catch (Throwable error) {
+            if (error instanceof Error) throw (Error) error;
+            throw new IOException("Failed to compile Kotlin source files", error);
+        }
+
         class EclipseOutOutputStream extends OutputStream {
 
             private final StringBuffer mBuffer = new StringBuffer();
@@ -753,7 +763,12 @@ public class ProjectBuilder {
         if (yq.N.g) {
             builtInLibraryManager.addLibrary(BuiltInLibraries.ANDROIDX_APPCOMPAT);
             builtInLibraryManager.addLibrary(BuiltInLibraries.ANDROIDX_COORDINATORLAYOUT);
-            builtInLibraryManager.addLibrary(BuiltInLibraries.MATERIAL);
+            // Material Components 1.14.0 is a project-local AAR when Expressive
+            // is enabled. Avoid injecting the older built-in Material 1.13.0 copy.
+            if (!DesignSystemProjectConfig.isEnabled(
+                    yq.sc_id, DesignSystemProjectConfig.MATERIAL3_EXPRESSIVE)) {
+                builtInLibraryManager.addLibrary(BuiltInLibraries.MATERIAL);
+            }
         }
         if (yq.N.isFirebaseEnabled) {
             builtInLibraryManager.addLibrary(BuiltInLibraries.FIREBASE_COMMON);

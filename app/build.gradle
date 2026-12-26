@@ -39,6 +39,13 @@ android {
     packaging {
         resources.excludes += "license/*"
         resources.excludes += "META-INF/DEPENDENCIES"
+        // Keep Compose registrar classes in DEX, but expose ServiceLoader descriptors
+        // only through the project-scoped plugin JAR when Compose is enabled.
+        resources.excludes += [
+                "META-INF/services/org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar",
+                "META-INF/services/org.jetbrains.kotlin.compiler.plugin.CommandLineProcessor",
+                "META-INF/services/org.jetbrains.kotlin.compiler.plugin.ComponentRegistrar"
+        ]
         resources.pickFirsts += "api_database/*"
     }
 
@@ -135,6 +142,12 @@ dependencies {
     implementation libs.ecj
 
     implementation libs.bundles.kotlin.compiler
+    // ART cannot define JVM .class files from a downloaded compiler-plugin JAR.
+    // Bundle the registrar into the app DEX; the project plugin JAR supplies its
+    // ServiceLoader descriptor and is loaded only while a Compose system is enabled.
+    implementation(libs.kotlin.compose.compiler.plugin) {
+        transitive = false
+    }
     compileOnly libs.kotlin.compiler
 
     implementation libs.dependencyresolver

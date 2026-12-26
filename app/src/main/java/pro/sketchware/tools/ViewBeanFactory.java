@@ -29,7 +29,10 @@ public class ViewBeanFactory {
             case "MaterialCardView", "CardView" -> ViewBeans.VIEW_TYPE_LAYOUT_CARDVIEW;
             case "TextInputEditText" -> ViewBean.VIEW_TYPE_WIDGET_EDITTEXT;
             //idk should I use ImageView(ViewBean.VIEW_TYPE_WIDGET_IMAGEVIEW) or Button(ViewBean.VIEW_TYPE_WIDGET_BUTTON)?
-            case "ImageButton" -> ViewBean.VIEW_TYPE_WIDGET_IMAGEVIEW;
+            case "ImageButton", "PhotoView" -> ViewBean.VIEW_TYPE_WIDGET_IMAGEVIEW;
+            case "BlurView", "LineChart" -> ViewBean.VIEW_TYPE_LAYOUT_LINEAR;
+            // ComposeView hosts Compose content, not regular Android child Views.
+            case "ComposeView" -> ViewBean.VIEW_TYPE_WIDGET_TEXTVIEW;
             case "NestedScrollView" -> ViewBean.VIEW_TYPE_LAYOUT_VSCROLLVIEW;
             default -> def;
         };

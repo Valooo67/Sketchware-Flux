@@ -70,8 +70,11 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        // Do not interrupt an active resolver: it uses runBlocking() internally,
+        // and shutdownNow() turns a normal view teardown into InterruptedException.
+        // Let the current dependency transaction finish even if this sheet is recreated.
         if (downloadExecutor != null && !downloadExecutor.isShutdown()) {
-            downloadExecutor.shutdownNow();
+            downloadExecutor.shutdown();
         }
         unregisterNetworkCallback();
         binding = null;
@@ -93,6 +96,16 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
         buildSettings = (BuildSettings) getArguments().getSerializable("buildSettings");
         localLibFile = getArguments().getString("localLibFile");
         minSdk = getArguments().getInt("minSdk", 21);
+
+        String presetDependency = getArguments().getString("presetDependency");
+        if (presetDependency != null && !presetDependency.trim().isEmpty()) {
+            binding.dependencyInput.setText(presetDependency);
+            binding.dependencyInput.setEnabled(false);
+            binding.dependencyInputLayout.setVisibility(View.GONE);
+            binding.cbSkipSubdependencies.setChecked(false);
+            binding.cbSkipSubdependencies.setVisibility(View.GONE);
+            binding.btnDownload.setText(R.string.design_systems_install);
+        }
 
         binding.btnDownload.setOnClickListener(v -> initDownloadFlow());
 
@@ -242,9 +255,9 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
                 public void onVersionNotFound(@NonNull Artifact dep) {
                     handler.post(() -> {
                         if (!isAdded() || binding == null) return;
-                        DependencyDownloadItem item = findOrCreateDependencyItem(dep);
-                        item.setError(Helper.getResString(R.string.library_downloader_version_not_available));
-                        dependencyAdapter.updateDependency(item);
+                        setDownloadState(false);
+                        SketchwareUtil.showAnErrorOccurredDialog(getActivity(),
+                                Helper.getResString(R.string.library_downloader_version_not_available));
                     });
                 }
 
@@ -265,6 +278,19 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
                         DependencyDownloadItem item = findOrCreateDependencyItem(dep);
                         item.setError(Helper.getResString(R.string.library_downloader_dependencies_not_found));
                         dependencyAdapter.updateDependency(item);
+                        setDownloadState(false);
+                        SketchwareUtil.showAnErrorOccurredDialog(getActivity(),
+                                Helper.getResString(R.string.library_downloader_dependencies_not_found));
+                    });
+                }
+
+                @Override
+                public void onInvalidPOM(@NonNull Artifact dep) {
+                    handler.post(() -> {
+                        if (!isAdded() || binding == null) return;
+                        setDownloadState(false);
+                        SketchwareUtil.showAnErrorOccurredDialog(getActivity(),
+                                "The metadata for dependency '" + dep + "' is invalid.");
                     });
                 }
 
@@ -353,22 +379,57 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
 
                 @Override
                 public void onTaskCompleted(@NonNull List<String> dependencies) {
-                    handler.post(() -> {
-                        SketchwareUtil.toast(Helper.getResString(R.string.library_downloader_library_downloaded));
-                        if (!notAssociatedWithProject) {
-                            var fileContent = FileUtil.readFile(localLibFile);
-                            var enabledLibs = gson.fromJson(fileContent, Helper.TYPE_MAP_LIST);
-                            enabledLibs.addAll(dependencies.stream()
-                                    .map(name -> createLibraryMap(name, dependencyName))
-                                    .toList());
-                            FileUtil.writeFile(localLibFile, gson.toJson(enabledLibs));
-                        }
-                        if (!isAdded() || getActivity() == null) return;
-                        dismiss();
-                        if (onLibraryDownloadedTask != null) onLibraryDownloadedTask.invoke();
-                    });
+                    handleTaskCompleted(dependencies, null, handler);
+                }
+
+                @Override
+                public void onTaskCompleted(@NonNull List<String> dependencies,
+                                            @NonNull List<Artifact> resolvedArtifacts) {
+                    handleTaskCompleted(dependencies, resolvedArtifacts, handler);
                 }
             });
+        });
+    }
+
+    private void handleTaskCompleted(List<String> dependencies,
+                                      List<Artifact> resolvedArtifacts, Handler handler) {
+        // This callback runs on the resolver worker. Persist the resolved dependency
+        // group before touching the view so a configuration change cannot leave
+        // downloaded AARs unregistered merely because the BottomSheet was recreated.
+        Exception registrationError = null;
+        try {
+            if (!notAssociatedWithProject) {
+                ArrayList<String> resolvedLibraries = new ArrayList<>(dependencies);
+                String[] coordinateParts = dependencyName.split(":");
+                if (coordinateParts.length == 3) {
+                    String rootLibraryName = coordinateParts[0] + "-" + coordinateParts[1]
+                            + "-v" + coordinateParts[2] + "-api" + minSdk;
+                    if (!resolvedLibraries.contains(rootLibraryName)) {
+                        resolvedLibraries.add(0, rootLibraryName);
+                    }
+                }
+
+                LocalLibrariesUtil.registerDependencyGroup(
+                        localLibFile, dependencyName, resolvedLibraries, resolvedArtifacts);
+            }
+        } catch (Exception e) {
+            registrationError = e;
+        }
+
+        final Exception error = registrationError;
+        handler.post(() -> {
+            if (!isAdded() || binding == null || getActivity() == null) return;
+            if (error != null) {
+                setDownloadState(false);
+                SketchwareUtil.showAnErrorOccurredDialog(getActivity(),
+                        "The dependency was downloaded, but could not be registered in this project: "
+                                + Log.getStackTraceString(error));
+                return;
+            }
+
+            SketchwareUtil.toast(Helper.getResString(R.string.library_downloader_library_downloaded));
+            dismiss();
+            if (onLibraryDownloadedTask != null) onLibraryDownloadedTask.invoke();
         });
     }
 

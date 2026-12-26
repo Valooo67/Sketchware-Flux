@@ -459,7 +459,14 @@
     <string name="manifest_injection_manifest_permissions">Permissions</string>
     <string name="manifest_injection_manifest_permissions_desc">Add custom Permissions to the app</string>
     <string name="manifest_injection_new_activity_added">New Activity added</string>
-    <string name="manifest_injection_show_manifest_source">Show Manifest Source</string>
+    <string name="component_palette_collapse_category">Collapse %1$s</string>
+    <string name="component_palette_expand_category">Expand %1$s</string>
+    <string name="manifest_injection_show_manifest_source">Edit Manifest Source</string>
+    <string name="manifest_injection_reset_manifest_source">Reset custom source</string>
+    <string name="manifest_injection_reset_manifest_source_title">Reset manifest source?</string>
+    <string name="manifest_injection_reset_manifest_source_message">This deletes the custom AndroidManifest.xml source and returns to the manifest generated from project settings.</string>
+    <string name="manifest_injection_reset_manifest_source_done">Custom manifest source removed. The generated manifest will be used again.</string>
+    <string name="manifest_injection_reset_manifest_source_failed">Could not remove the custom manifest source.</string>
     <string name="material3_library_appcompat_disabled">AppCompat is disabled!</string>
     <string name="material3_library_enable_appcompat_first">Please enable AppCompat first to use this feature</string>
     <string name="material3_library_item_material3_description">Modern Material design with adaptive dynamic theming</string>
