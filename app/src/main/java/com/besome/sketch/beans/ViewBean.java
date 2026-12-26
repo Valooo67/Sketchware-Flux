@@ -255,7 +255,6 @@ public class ViewBean extends nA implements Parcelable {
             case VIEW_TYPE_LAYOUT_HSCROLLVIEW -> "HScrollView";
             case VIEW_TYPE_WIDGET_BUTTON -> "Button";
             case VIEW_TYPE_WIDGET_FAB -> "FloatingActionButton";
-            case VIEW_TYPE_WIDGET_FAB -> "FloatingActionButton";
             case VIEW_TYPE_WIDGET_TEXTVIEW -> "TextView";
             case VIEW_TYPE_WIDGET_EDITTEXT -> "EditText";
             case VIEW_TYPE_WIDGET_IMAGEVIEW -> "ImageView";
@@ -293,7 +292,6 @@ public class ViewBean extends nA implements Parcelable {
             case VIEW_TYPE_WIDGET_SWITCH -> R.drawable.ic_mtrl_toggle;
             case VIEW_TYPE_WIDGET_SEEKBAR -> R.drawable.ic_mtrl_seekbar;
             case VIEW_TYPE_WIDGET_CALENDARVIEW -> R.drawable.ic_mtrl_calendar;
-            case VIEW_TYPE_WIDGET_FAB -> R.drawable.ic_mtrl_fab;
             case VIEW_TYPE_WIDGET_ADVIEW -> R.drawable.ic_mtrl_ad;
             case VIEW_TYPE_WIDGET_MAPVIEW -> R.drawable.ic_mtrl_map;
             default -> ViewBeans.getViewTypeResId(type);
