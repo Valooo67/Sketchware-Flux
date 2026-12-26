@@ -921,6 +921,7 @@ public final class DesignSystemResources {
             imports.append("""
                     import io.github.alexzhirkevich.cupertino.ExperimentalCupertinoApi
                     import io.github.alexzhirkevich.cupertino.CupertinoTheme
+                    import io.github.alexzhirkevich.cupertino.CupertinoText
                     import io.github.alexzhirkevich.cupertino.CupertinoButton
                     import io.github.alexzhirkevich.cupertino.CupertinoSwitch
                     import io.github.alexzhirkevich.cupertino.CupertinoCheckBox
@@ -957,20 +958,20 @@ public final class DesignSystemResources {
                         var progress by remember { mutableFloatStateOf(0.58f) }
                         when (type) {
                             "Button", "Icon Button" -> CupertinoButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
-                                BasicText(title)
+                                CupertinoText(title)
                             }
                             "Text Field" -> CupertinoTextField(
                                 value = text,
                                 onValueChange = { text = it },
                                 modifier = Modifier.fillMaxWidth(),
-                                placeholder = { BasicText(title) },
+                                placeholder = { CupertinoText(title) },
                                 singleLine = true
                             )
                             "Search Field" -> CupertinoSearchTextField(
                                 value = text,
                                 onValueChange = { text = it },
                                 modifier = Modifier.fillMaxWidth(),
-                                placeholder = { BasicText(title) },
+                                placeholder = { CupertinoText(title) },
                                 cancelButton = null
                             )
                             "Switch" -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -979,7 +980,7 @@ public final class DesignSystemResources {
                             }
                             "Checkbox" -> Row(verticalAlignment = Alignment.CenterVertically) {
                                 CupertinoCheckBox(checked = checked, onCheckedChange = { checked = it })
-                                BasicText(title)
+                                CupertinoText(title)
                             }
                             "Slider" -> CupertinoSlider(
                                 value = progress,
@@ -989,9 +990,9 @@ public final class DesignSystemResources {
                             "Segmented Control" -> {
                                 var selected by remember { mutableIntStateOf(0) }
                                 CupertinoSegmentedControl(selectedTabIndex = selected, modifier = Modifier.fillMaxWidth()) {
-                                    CupertinoSegmentedControlTab(onClick = { selected = 0 }, isSelected = selected == 0) { BasicText("One") }
-                                    CupertinoSegmentedControlTab(onClick = { selected = 1 }, isSelected = selected == 1) { BasicText("Two") }
-                                    CupertinoSegmentedControlTab(onClick = { selected = 2 }, isSelected = selected == 2) { BasicText("Three") }
+                                    CupertinoSegmentedControlTab(onClick = { selected = 0 }, isSelected = selected == 0) { CupertinoText("One") }
+                                    CupertinoSegmentedControlTab(onClick = { selected = 1 }, isSelected = selected == 1) { CupertinoText("Two") }
+                                    CupertinoSegmentedControlTab(onClick = { selected = 2 }, isSelected = selected == 2) { CupertinoText("Three") }
                                 }
                             }
                             "Date Picker" -> CupertinoDatePicker(
@@ -1003,12 +1004,12 @@ public final class DesignSystemResources {
                                 modifier = Modifier.fillMaxWidth()
                             )
                             "Bottom Navigation" -> CupertinoNavigationBar(modifier = Modifier.fillMaxWidth()) {
-                                CupertinoNavigationBarItem(selected = true, onClick = {}, icon = { BasicText("⌂") }, label = { BasicText("Home") })
-                                CupertinoNavigationBarItem(selected = false, onClick = {}, icon = { BasicText("⌕") }, label = { BasicText("Search") })
-                                CupertinoNavigationBarItem(selected = false, onClick = {}, icon = { BasicText("○") }, label = { BasicText("Profile") })
+                                CupertinoNavigationBarItem(selected = true, onClick = {}, icon = { BasicText("⌂") }, label = { CupertinoText("Home") })
+                                CupertinoNavigationBarItem(selected = false, onClick = {}, icon = { BasicText("⌕") }, label = { CupertinoText("Search") })
+                                CupertinoNavigationBarItem(selected = false, onClick = {}, icon = { BasicText("○") }, label = { CupertinoText("Profile") })
                             }
                             "Progress", "Circular Progress", "Spinner" -> CupertinoActivityIndicator()
-                            else -> BasicText(title)
+                            else -> CupertinoText(title)
                         }
                     }
                     """);
