@@ -305,6 +305,17 @@ public final class FluxPalette {
         if ("IBM Carbon".equals(source)) {
             if ("Button".equals(component)) return "@style/Widget.FluxCarbon.Button";
             if ("Card".equals(component)) return "@style/Widget.FluxCarbon.Surface";
+            if ("TextField".equals(component)) return "@style/Widget.FluxCarbon.TextField";
+            if ("Switch".equals(component)) return "@style/Widget.FluxCarbon.Switch";
+            if ("CheckBox".equals(component)) return "@style/Widget.FluxCarbon.CheckBox";
+            if ("RadioButton".equals(component)) return "@style/Widget.FluxCarbon.RadioButton";
+            if ("Slider".equals(component)) return "@style/Widget.FluxCarbon.Slider";
+            if ("Tabs".equals(component)) return "@style/Widget.FluxCarbon.Tabs";
+            if ("NavigationBar".equals(component)) return "@style/Widget.FluxCarbon.NavigationBar";
+            if ("Progress".equals(component)) return "@style/Widget.FluxCarbon.Progress";
+            if ("Text".equals(component)) return "@style/Widget.FluxCarbon.Text";
+            if ("Badge".equals(component)) return "@style/Widget.FluxCarbon.Badge";
+            if ("Divider".equals(component)) return "@style/Widget.FluxCarbon.Divider";
             return "";
         }
         if ("Neumorphism".equals(source)) return "@style/Widget.Flux.Neumorphism." + component;
