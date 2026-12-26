@@ -60,7 +60,7 @@ public class ViewBean extends nA implements Parcelable {
     public static final int VIEW_TYPE_WIDGET_FAB = 16;
     public static final int VIEW_TYPE_WIDGET_ADVIEW = 17;
     public static final int VIEW_TYPE_WIDGET_MAPVIEW = 18;
-    public static final int VIEW_TYPE_COUNT = 19;
+    public static final int VIEW_TYPE_COUNT = 50;
 
     @Expose
     public String adSize;
