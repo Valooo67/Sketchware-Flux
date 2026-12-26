@@ -117,9 +117,11 @@ public final class FluxPalette {
         // that are rendered by the generated Compose host.
         if ("Compose Material 3".equals(source)) {
             return isOneOf(type, "Text", "Heading", "Button", "Icon Button", "Floating Action Button",
-                    "Text Field", "Text Area", "Password Field", "Search Field", "Switch",
-                    "Checkbox", "Radio Button", "Slider", "Card", "Chip", "Progress",
-                    "Circular Progress", "Spinner", "Divider");
+                    "Text Field", "Text Area", "Password Field", "Search Field", "Dropdown",
+                    "Select", "Combobox", "Switch", "Checkbox", "Radio Button", "Slider",
+                    "Card", "Chip", "Progress", "Circular Progress", "Spinner", "Divider",
+                    "Tabs", "Segmented Control", "Bottom Navigation", "Date Picker",
+                    "Time Picker", "List Item");
         }
         if ("Microsoft Fluent 2".equals(source)) {
             return isOneOf(type, "Text", "Heading", "Button", "Icon Button", "Text Field",
