@@ -9,6 +9,8 @@
     <string name="main_android11_storage_permission_message">Начиная с Android 11, Sketchware Flux требуется новое разрешение, чтобы сборка проектов не занимала слишком много времени.</string>
     <string name="storage_auto_delete_desc">Автоматически удалять временные файлы сборки Sketchware Flux и кэш приложения</string>
     <string name="storage_clean_message">Удалить временные файлы сборки Sketchware Flux и кэш приложения? Они будут созданы снова при следующей сборке.</string>
+    <string name="component_palette_collapse_category">Свернуть: %1$s</string>
+    <string name="component_palette_expand_category">Развернуть: %1$s</string>
     <string name="manifest_injection_show_manifest_source">Редактировать исходный код манифеста</string>
     <string name="manifest_injection_reset_manifest_source">Сбросить исходный код</string>
     <string name="manifest_injection_reset_manifest_source_title">Сбросить исходный код манифеста?</string>
