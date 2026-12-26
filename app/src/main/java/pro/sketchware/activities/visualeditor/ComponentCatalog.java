@@ -299,6 +299,17 @@ public final class ComponentCatalog {
     public static List<String> getVariants(String source, String type) {
         List<String> values = new ArrayList<>();
 
+        if ("Compose Material 3".equals(source)) {
+            if ("Button".equals(type)) Collections.addAll(values,
+                    "Filled", "Tonal", "Outlined", "Elevated", "Text");
+            else if ("Icon Button".equals(type)) Collections.addAll(values,
+                    "Filled", "Tonal", "Outlined", "Standard");
+            else if ("Floating Action Button".equals(type)) Collections.addAll(values,
+                    "Default", "Large");
+            else values.add("Default");
+            return values;
+        }
+
         if ("Material 3 Expressive".equals(source)) {
             if ("Button".equals(type)) Collections.addAll(values,
                     "Filled", "Tonal", "Outlined", "Elevated", "Text");
