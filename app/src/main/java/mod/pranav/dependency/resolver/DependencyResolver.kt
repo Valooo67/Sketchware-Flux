@@ -135,6 +135,9 @@ class DependencyResolver(
         open fun unzipping(artifact: Artifact) {}
         open fun dexing(artifact: Artifact) {}
         open fun onTaskCompleted(artifacts: List<String>) {}
+        open fun onTaskCompleted(artifacts: List<String>, resolvedArtifacts: List<Artifact>) {
+            onTaskCompleted(artifacts)
+        }
         open fun dexingFailed(artifact: Artifact, e: Exception) {}
         open fun invalidPackaging(artifact: Artifact) {}
         open fun onResolutionError(error: Exception) {}
@@ -251,7 +254,7 @@ class DependencyResolver(
 
         if (skipDependencies) {
             callback.onSkippingResolution(dependency)
-            callback.onTaskCompleted(listOf(dirName(dependency)))
+            callback.onTaskCompleted(listOf(dirName(dependency)), listOf(dependency))
             return@runBlocking
         }
         if (downloadFailed || resolutionFailed) return@runBlocking
