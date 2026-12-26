@@ -4,11 +4,14 @@ import android.os.Handler;
 import android.os.Looper;
 
 import java.io.BufferedInputStream;
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.zip.ZipEntry;
@@ -168,6 +171,28 @@ public final class ComposeCompilerPluginInstaller {
                 if (name.endsWith(".class")) hasClass = true;
                 if (name.startsWith("META-INF/")) hasMetadata = true;
             }
+
+            // The Kotlin compiler discovers this registrar through ServiceLoader.
+            // On ART the descriptor is read from this JAR while the implementation
+            // class is resolved from the app's pre-dexed parent classloader.
+            ZipEntry registrarService = zip.getEntry(
+                    "META-INF/services/org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar");
+            if (registrarService == null || registrarService.getSize() <= 0) return false;
+
+            String registrarClass = null;
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                    zip.getInputStream(registrarService), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    line = line.trim();
+                    if (line.isEmpty() || line.startsWith("#")) continue;
+                    registrarClass = line;
+                    break;
+                }
+            }
+            if (registrarClass == null) return false;
+            String registrarEntry = registrarClass.replace('.', '/') + ".class";
+            if (zip.getEntry(registrarEntry) == null) return false;
         } catch (Exception ignored) {
             return false;
         }
