@@ -132,7 +132,7 @@ public final class ComposeCompilerPluginInstaller {
     }
 
     public static boolean activate(String projectId) {
-        File cached = getCachedFile(projectId);
+        File cached = getCachedFile();
         if (!isValidJar(cached)) return false;
 
         // Verify that the registrar is present in the app's DEX, not merely in
