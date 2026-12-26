@@ -3,9 +3,13 @@ package com.besome.sketch.editor.view.palette;
 import static pro.sketchware.utility.SketchwareUtil.dpToPx;
 
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Typeface;
 import android.util.AttributeSet;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -58,6 +62,8 @@ public class PaletteWidget extends LinearLayout {
     private TextView titleLayouts;
     private TextView titleWidgets;
     private CustomScrollView scrollView;
+    private LinearLayout activeLayoutCategory;
+    private LinearLayout activeWidgetCategory;
 
     public PaletteWidget(Context context) {
         super(context);
@@ -76,25 +82,29 @@ public class PaletteWidget extends LinearLayout {
     public View customWidget(HashMap<String, Object> map) {
         String title = map.get("title").toString();
         String name = map.get("name").toString();
-        if (map.get("Class").toString().equals("Layouts")) {
-            LinearLayout iconBase;
-            Context context = getContext();
-            iconBase = new IconCustomWidget(map, context);
-            layoutContainer.addView(iconBase);
-            return iconBase;
-        } else {
-            IconBase iconBase;
-            Context context = getContext();
-            iconBase = new IconCustomWidget(map, context);
-            iconBase.setText(title);
-            iconBase.setName(name);
-            if (map.get("Class").toString().equals("AndroidX")) {
-                layoutContainer.addView(iconBase);
+        String widgetClass = String.valueOf(map.get("Class"));
+
+        if (widgetClass.equals("Layouts")) {
+            IconCustomWidget iconBase = new IconCustomWidget(map, getContext());
+            if (activeLayoutCategory != null) {
+                activeLayoutCategory.addView(iconBase);
             } else {
-                widgetsContainer.addView(iconBase);
+                layoutContainer.addView(iconBase);
             }
             return iconBase;
         }
+
+        IconBase iconBase = new IconCustomWidget(map, getContext());
+        iconBase.setText(title);
+        iconBase.setName(name);
+        if (widgetClass.equals("AndroidX")) {
+            layoutContainer.addView(iconBase);
+        } else if (activeWidgetCategory != null) {
+            activeWidgetCategory.addView(iconBase);
+        } else {
+            widgetsContainer.addView(iconBase);
+        }
+        return iconBase;
     }
 
     public View a(PaletteWidget.a layoutType, String tag) {
@@ -148,6 +158,7 @@ public class PaletteWidget extends LinearLayout {
 
     public void removeWidgetLayouts() {
         layoutContainer.removeAllViews();
+        activeLayoutCategory = null;
     }
 
     private void initialize(Context context) {
@@ -164,19 +175,107 @@ public class PaletteWidget extends LinearLayout {
 
     public void removeWidgets() {
         widgetsContainer.removeAllViews();
+        activeWidgetCategory = null;
     }
 
     public void extraTitle(String title, int targetType) {
+        extraTitle(title, targetType, title);
+    }
+
+    /**
+     * Adds a persistent, collapsible section to the existing component palette.
+     * targetType 0 is the Layouts column; targetType 1 is the Widgets column.
+     */
+    public void extraTitle(String title, int targetType, String categoryKey) {
+        Context context = getContext();
         LinearLayout target = targetType == 0 ? layoutContainer : widgetsContainer;
 
-        TextView titleView = new TextView(getContext());
-        LayoutParams layoutParams = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        layoutParams.setMargins(dpToPx(4), dpToPx(4), dpToPx(4), dpToPx(4));
-        titleView.setLayoutParams(layoutParams);
+        LinearLayout section = new LinearLayout(context);
+        section.setOrientation(LinearLayout.VERTICAL);
+        section.setLayoutParams(new LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        MaterialCardView header = new MaterialCardView(context);
+        LayoutParams headerParams = new LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(40));
+        headerParams.setMargins(dpToPx(4), dpToPx(6), dpToPx(4), dpToPx(3));
+        header.setLayoutParams(headerParams);
+        header.setRadius(dpToPx(10));
+        header.setCardElevation(0f);
+        header.setStrokeWidth(dpToPx(1));
+        header.setCardBackgroundColor(MaterialColors.getColor(
+                header, R.attr.colorSurfaceContainerLow));
+        header.setStrokeColor(MaterialColors.getColor(
+                header, R.attr.colorOutlineVariant));
+        header.setClickable(true);
+        header.setFocusable(true);
+
+        LinearLayout headerContent = new LinearLayout(context);
+        headerContent.setOrientation(LinearLayout.HORIZONTAL);
+        headerContent.setGravity(Gravity.CENTER_VERTICAL);
+        headerContent.setPadding(dpToPx(12), 0, dpToPx(10), 0);
+
+        TextView titleView = new TextView(context);
         titleView.setText(title);
-        titleView.setTextSize(12);
-        titleView.setTextColor(MaterialColors.getColor(titleView, R.attr.colorPrimary));
-        target.addView(titleView);
+        titleView.setTextSize(13);
+        titleView.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        titleView.setSingleLine(true);
+        titleView.setTextColor(MaterialColors.getColor(
+                titleView, R.attr.colorOnSurface));
+        headerContent.addView(titleView, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+
+        ImageView expandIcon = new ImageView(context);
+        expandIcon.setImageResource(R.drawable.ic_mtrl_arrow_down);
+        expandIcon.setColorFilter(MaterialColors.getColor(
+                expandIcon, R.attr.colorOnSurfaceVariant));
+        headerContent.addView(expandIcon, new LinearLayout.LayoutParams(
+                dpToPx(22), dpToPx(22)));
+        header.addView(headerContent);
+
+        LinearLayout content = new LinearLayout(context);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setLayoutParams(new LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        String safeKey = categoryKey == null ? title : categoryKey;
+        safeKey = safeKey.replaceAll("[^A-Za-z0-9_-]", "_")
+                + "_" + Integer.toHexString((categoryKey == null ? title : categoryKey).hashCode());
+        String preferenceKey = "expanded_" + targetType + "_" + safeKey;
+        SharedPreferences preferences = context.getSharedPreferences(
+                "flux_component_palette", Context.MODE_PRIVATE);
+        boolean initiallyExpanded = preferences.getBoolean(preferenceKey, true);
+        content.setVisibility(initiallyExpanded ? View.VISIBLE : View.GONE);
+        expandIcon.setImageResource(initiallyExpanded
+                ? R.drawable.ic_mtrl_arrow_up : R.drawable.ic_mtrl_arrow_down);
+        header.setContentDescription(title + (initiallyExpanded
+                ? " — collapse category" : " — expand category"));
+
+        header.setOnClickListener(v -> {
+            boolean expand = content.getVisibility() != View.VISIBLE;
+            content.setVisibility(expand ? View.VISIBLE : View.GONE);
+            expandIcon.setImageResource(expand
+                    ? R.drawable.ic_mtrl_arrow_up : R.drawable.ic_mtrl_arrow_down);
+            header.setContentDescription(title + (expand
+                    ? " — collapse category" : " — expand category"));
+            preferences.edit().putBoolean(preferenceKey, expand).apply();
+        });
+
+        section.addView(header);
+        section.addView(content);
+        target.addView(section);
+
+        if (targetType == 0) {
+            activeLayoutCategory = content;
+        } else {
+            activeWidgetCategory = content;
+        }
+    }
+
+    /** Ends category capture after a batch of generated palette entries. */
+    public void finishExtraTitleGroups() {
+        activeLayoutCategory = null;
+        activeWidgetCategory = null;
     }
 
     public View extraWidget(String tag, String title, String name) {
