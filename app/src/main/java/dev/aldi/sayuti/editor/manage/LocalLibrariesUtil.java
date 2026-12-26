@@ -269,6 +269,8 @@ public class LocalLibrariesUtil {
                 HashMap<String, Object> selected = candidate;
                 String selectedName = name;
                 String selectedVersion = version;
+                String selectedGroupId = groupId;
+                String selectedArtifactId = artifactId;
 
                 for (Map.Entry<String, HashMap<String, Object>> entry : byName.entrySet()) {
                     HashMap<String, Object> existing = entry.getValue();
@@ -279,8 +281,10 @@ public class LocalLibrariesUtil {
                     String existingVersion = existing.get("version") == null
                             ? legacyArtifactVersion(entry.getKey())
                             : String.valueOf(existing.get("version"));
-                    boolean sameCoordinate = groupId.equals(existingGroup)
-                            && artifactId.equals(existingArtifact);
+                    boolean sameComposeArtifactFamily =
+                            isComposeGroup(groupId) && isComposeGroup(existingGroup);
+                    boolean sameCoordinate = artifactId.equals(existingArtifact)
+                            && (groupId.equals(existingGroup) || sameComposeArtifactFamily);
                     // Migrate entries created by the older artifactId-only cache naming.
                     if (!sameCoordinate && existing.get("groupId") == null) {
                         sameCoordinate = artifactId.equals(legacyArtifactId(entry.getKey()));
@@ -292,6 +296,8 @@ public class LocalLibrariesUtil {
                         selected = existing;
                         selectedName = entry.getKey();
                         selectedVersion = existingVersion;
+                        selectedGroupId = existingGroup;
+                        selectedArtifactId = existingArtifact;
                     }
                 }
 
@@ -305,8 +311,8 @@ public class LocalLibrariesUtil {
                     manual |= Boolean.TRUE.equals(conflict.get("manual"));
                 }
                 owners.add(dependency);
-                selected.put("groupId", groupId);
-                selected.put("artifactId", artifactId);
+                selected.put("groupId", "null".equals(selectedGroupId) ? groupId : selectedGroupId);
+                selected.put("artifactId", selectedArtifactId);
                 selected.put("version", selectedVersion);
                 if (manual) selected.put("manual", true);
                 setDependencyOwners(selected, owners);
@@ -320,6 +326,12 @@ public class LocalLibrariesUtil {
         }
 
         writeFile(localLibFile, new Gson().toJson(new ArrayList<>(byName.values())));
+    }
+
+    private static boolean isComposeGroup(String groupId) {
+        return groupId != null
+                && (groupId.startsWith("androidx.compose.")
+                    || groupId.startsWith("org.jetbrains.compose."));
     }
 
     private static String legacyArtifactId(String name) {
