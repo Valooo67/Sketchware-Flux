@@ -170,6 +170,7 @@ public class WidgetsCreatorManager {
     }
 
     private boolean isInvalidWidget(HashMap<String, Object> widgetData) {
+        if (widgetData == null) return true;
         List<String> requiredKeys = Arrays.asList("Class", "title", "name", "inject", "type", "position");
 
         if (!widgetData.keySet().containsAll(requiredKeys)) {
@@ -413,12 +414,15 @@ public class WidgetsCreatorManager {
                 }.getType();
                 ArrayList<HashMap<String, Object>> importedWidgets = getGson().fromJson(value, listType);
 
-                if (importedWidgets.isEmpty()) {
+                if (importedWidgets == null || importedWidgets.isEmpty()) {
                     SketchwareUtil.toastError(String.format(ERROR_MESSAGE, i + 1));
                     continue;
                 }
 
                 for (HashMap<String, Object> widget : importedWidgets) {
+                    // ComposeView is a native host managed by the active project
+                    // design-system state, not an importable custom widget.
+                    if (isNativeComposeHost(widget)) continue;
                     if (isInvalidWidget(widget)) return;
                     widget.put("position", widgetConfigurationsList.size());
                     widgetConfigurationsList.add(widget);
