@@ -21,6 +21,7 @@ import androidx.appcompat.widget.SwitchCompat;
 
 import com.besome.sketch.beans.ViewBean;
 import com.besome.sketch.editor.view.ViewEditor;
+import com.besome.sketch.editor.manage.library.designsystems.DesignSystemProjectConfig;
 
 import java.util.HashMap;
 import java.util.List;
@@ -33,27 +34,109 @@ public final class FluxPalette {
     private FluxPalette() {}
 
     public static void populatePalette(ViewEditor editor, Context context) {
-        String[] sources = {
-                "Apple HIG · iOS 18",
-                "Apple Liquid Glass · iOS 27",
-                "Microsoft Fluent 2",
-                "IBM Carbon",
-                "Ant Design",
-                "Layout primitives"
-        };
+        populatePalette(editor, context, null);
+    }
+
+    /**
+     * Adds only the design systems enabled for this project. A component from
+     * one library must never leak into another project merely because the app
+     * itself has that library available.
+     */
+    public static void populatePalette(ViewEditor editor, Context context, String projectId) {
+        java.util.ArrayList<String> sources = new java.util.ArrayList<>();
+        // Ant Design has no official Android widget SDK. Its source is a native
+        // guideline preset rather than a falsely labelled downloaded library.
+        sources.add("Ant Design");
+
+        if (DesignSystemProjectConfig.isEnabled(projectId, DesignSystemProjectConfig.MATERIAL3_EXPRESSIVE)) {
+            sources.add("Material 3 Expressive");
+        }
+        if (DesignSystemProjectConfig.isEnabled(projectId, DesignSystemProjectConfig.COMPOSE_MATERIAL3)) {
+            sources.add("Compose Material 3");
+        }
+        if (DesignSystemProjectConfig.isEnabled(projectId, DesignSystemProjectConfig.CUPERTINO)) {
+            sources.add("Apple HIG · iOS 18");
+        }
+        if (DesignSystemProjectConfig.isEnabled(projectId, DesignSystemProjectConfig.LIQUID_GLASS)) {
+            sources.add("Apple Liquid Glass · iOS 27");
+        }
+        if (DesignSystemProjectConfig.isEnabled(projectId, DesignSystemProjectConfig.FLUENT_UI)) {
+            sources.add("Microsoft Fluent 2");
+        }
+        if (DesignSystemProjectConfig.isEnabled(projectId, DesignSystemProjectConfig.IBM_CARBON)) {
+            sources.add("IBM Carbon");
+        }
+        if (DesignSystemProjectConfig.isEnabled(projectId, DesignSystemProjectConfig.NEUMORPHISM)) {
+            sources.add("Neumorphism");
+        }
+        if (DesignSystemProjectConfig.isEnabled(projectId, DesignSystemProjectConfig.NEO_BRUTALISM)) {
+            sources.add("Neo-Brutalism");
+        }
+        if (DesignSystemProjectConfig.isEnabled(projectId, DesignSystemProjectConfig.RETRO_SYNTHWAVE)) {
+            sources.add("Retro / Synthwave");
+        }
+        if (DesignSystemProjectConfig.isEnabled(projectId, DesignSystemProjectConfig.GLASSMORPHISM)) {
+            sources.add("Glassmorphism");
+        }
+        if (DesignSystemProjectConfig.isEnabled(projectId, DesignSystemProjectConfig.FROSTED_GLASS)) {
+            sources.add("Frosted Glass");
+        }
+        sources.add("Layout primitives");
+
         int position = 0;
         for (String source : sources) {
             int categoryTarget = "Layout primitives".equals(source) ? 0 : 1;
-            editor.paletteWidget.extraTitle(
-                    localSource(context, source), categoryTarget, source);
+            editor.paletteWidget.extraTitle(localSource(context, source), categoryTarget, source);
             List<ComponentCatalog.Entry> entries = ComponentCatalog.getEntries(source, "");
             for (ComponentCatalog.Entry entry : entries) {
+                if (!isCanvasComponent(source, entry.type)) continue;
                 List<String> variants = ComponentCatalog.getVariants(source, entry.type);
                 String variant = variants.isEmpty() ? "Default" : variants.get(0);
                 editor.createCustomWidget(createWidget(context, entry, variant, position++));
             }
         }
         editor.paletteWidget.finishExtraTitleGroups();
+    }
+
+    private static boolean isCanvasComponent(String source, String type) {
+        // Dialogs, Toasts, tooltips and data structures are not standalone
+        // Android Views. Do not expose fake Button/TextView substitutes.
+        if ("Dialog".equals(type) || "Bottom Sheet".equals(type)
+                || "Toast".equals(type) || "Tooltip".equals(type)
+                || "Menu".equals(type) || "Table".equals(type)
+                || "Tree".equals(type) || "File Upload".equals(type)
+                || "Carousel".equals(type) || "Pagination".equals(type)
+                || "Breadcrumb".equals(type)) return false;
+
+        // Compose libraries expose their real control families through their
+        // original component APIs. Keep this palette restricted to controls
+        // that are rendered by the generated Compose host.
+        if ("Compose Material 3".equals(source)) {
+            return isOneOf(type, "Text", "Heading", "Button", "Icon Button", "Floating Action Button",
+                    "Text Field", "Text Area", "Password Field", "Search Field", "Switch",
+                    "Checkbox", "Radio Button", "Slider", "Card", "Chip", "Progress",
+                    "Circular Progress", "Spinner", "Divider");
+        }
+        if ("Microsoft Fluent 2".equals(source)) {
+            return isOneOf(type, "Text", "Heading", "Button", "Icon Button", "Text Field",
+                    "Search Field", "Dropdown", "Select", "Switch", "Checkbox", "Radio Button",
+                    "Slider", "Progress", "Circular Progress", "Spinner", "Accordion", "List Item");
+        }
+        if ("Apple HIG · iOS 18".equals(source)) {
+            return isOneOf(type, "Text", "Heading", "Button", "Icon Button", "Text Field",
+                    "Search Field", "Switch", "Checkbox", "Slider", "Segmented Control",
+                    "Tabs", "Date Picker", "Progress", "Circular Progress", "Spinner", "List Item");
+        }
+        if ("Apple Liquid Glass · iOS 27".equals(source)) {
+            return isOneOf(type, "Button", "Icon Button", "Card", "Switch", "Slider",
+                    "Bottom Navigation");
+        }
+        return true;
+    }
+
+    private static boolean isOneOf(String value, String... candidates) {
+        for (String candidate : candidates) if (candidate.equals(value)) return true;
+        return false;
     }
 
     private static HashMap<String, Object> createWidget(Context context,
