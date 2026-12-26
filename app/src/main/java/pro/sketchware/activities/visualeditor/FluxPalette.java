@@ -336,7 +336,8 @@ public final class FluxPalette {
                 : "Card".equals(type) ? "Card"
                 : "Text Field".equals(type) || "Text Area".equals(type)
                 || "Password Field".equals(type) || "Number Input".equals(type)
-                || "Search Field".equals(type) ? "TextField"
+                || "Search Field".equals(type) || "Dropdown".equals(type)
+                || "Select".equals(type) || "Combobox".equals(type) ? "TextField"
                 : "Chip".equals(type) ? "Button"
                 : "Switch".equals(type) ? "Switch"
                 : "Checkbox".equals(type) ? "CheckBox"
@@ -375,6 +376,9 @@ public final class FluxPalette {
             }
         }
         if ("IBM Carbon".equals(source)) {
+            if ("IconButton".equals(component) || "FloatingActionButton".equals(component)) {
+                return "@style/Widget.FluxCarbon.Button";
+            }
             if ("Button".equals(component)) return "@style/Widget.FluxCarbon.Button";
             if ("Card".equals(component)) return "@style/Widget.FluxCarbon.Surface";
             if ("TextField".equals(component)) return "@style/Widget.FluxCarbon.TextField";
@@ -390,12 +394,39 @@ public final class FluxPalette {
             if ("Divider".equals(component)) return "@style/Widget.FluxCarbon.Divider";
             return "";
         }
-        if ("Neumorphism".equals(source)) return "@style/Widget.Flux.Neumorphism." + component;
-        if ("Neo-Brutalism".equals(source)) return "@style/Widget.Flux.NeoBrutalism." + component;
-        if ("Retro / Synthwave".equals(source)) return "@style/Widget.Flux.Synthwave." + component;
-        if ("Glassmorphism".equals(source)) return "@style/Widget.Flux.Glassmorphism." + component;
-        if ("Frosted Glass".equals(source)) return "@style/Widget.Flux.FrostedGlass." + component;
+        String family = "Neumorphism".equals(source) ? "Neumorphism"
+                : "Neo-Brutalism".equals(source) ? "NeoBrutalism"
+                : "Retro / Synthwave".equals(source) ? "Synthwave"
+                : "Glassmorphism".equals(source) ? "Glassmorphism"
+                : "Frosted Glass".equals(source) ? "FrostedGlass" : "";
+        if (!family.isEmpty()) {
+            if ("IconButton".equals(component) || "FloatingActionButton".equals(component)) {
+                component = "Button";
+            }
+            if (("Button".equals(component) || "Card".equals(component)
+                    || "TextField".equals(component))
+                    && variant != null && !variant.isEmpty() && !"Default".equals(variant)) {
+                return "@style/Widget.Flux." + family + "." + component + "."
+                        + styleVariantSuffix(variant);
+            }
+            return "@style/Widget.Flux." + family + "." + component;
+        }
         return "";
+    }
+
+    private static String styleVariantSuffix(String variant) {
+        StringBuilder suffix = new StringBuilder();
+        boolean upper = true;
+        for (int i = 0; i < variant.length(); i++) {
+            char c = variant.charAt(i);
+            if (!Character.isLetterOrDigit(c)) {
+                upper = true;
+                continue;
+            }
+            suffix.append(upper ? Character.toUpperCase(c) : c);
+            upper = false;
+        }
+        return suffix.toString();
     }
 
     private static void applyComposeEditorPreview(ItemFluxDesignView view,
