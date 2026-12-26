@@ -139,6 +139,9 @@ public final class DesignSystemResources {
                     </style>
                     <style name="Widget.FluxCarbon.Surface">
                         <item name="android:background">@color/flux_carbon_layer_01</item>
+                        <item name="cardBackgroundColor">@color/flux_carbon_layer_01</item>
+                        <item name="cardCornerRadius">0dp</item>
+                        <item name="cardElevation">0dp</item>
                         <item name="android:padding">16dp</item>
                     </style>
                     <style name="Widget.FluxCarbon.TextField" parent="@android:style/Widget.Material.EditText">
@@ -379,6 +382,9 @@ public final class DesignSystemResources {
                     </style>
                     <style name="Widget.Flux.Neumorphism.Card">
                         <item name="android:background">@drawable/flux_neumorphism_surface</item>
+                        <item name="cardBackgroundColor">@color/flux_neu_surface</item>
+                        <item name="cardCornerRadius">14dp</item>
+                        <item name="cardElevation">6dp</item>
                         <item name="android:padding">18dp</item>
                     </style>
                     <style name="Widget.Flux.Neumorphism.TextField" parent="@android:style/Widget.Material.EditText">
@@ -468,6 +474,9 @@ public final class DesignSystemResources {
                     </style>
                     <style name="Widget.Flux.NeoBrutalism.Card">
                         <item name="android:background">@drawable/flux_neo_brutal_surface</item>
+                        <item name="cardBackgroundColor">@color/flux_neo_paper</item>
+                        <item name="cardCornerRadius">0dp</item>
+                        <item name="cardElevation">0dp</item>
                         <item name="android:padding">18dp</item>
                     </style>
                     <style name="Widget.Flux.NeoBrutalism.TextField" parent="@android:style/Widget.Material.EditText">
@@ -548,6 +557,9 @@ public final class DesignSystemResources {
                     </style>
                     <style name="Widget.Flux.Synthwave.Card">
                         <item name="android:background">@drawable/flux_synthwave_surface</item>
+                        <item name="cardBackgroundColor">@color/flux_synthwave_ink</item>
+                        <item name="cardCornerRadius">14dp</item>
+                        <item name="cardElevation">0dp</item>
                         <item name="android:padding">18dp</item>
                     </style>
                     <style name="Widget.Flux.Synthwave.TextField" parent="@android:style/Widget.Material.EditText">
@@ -624,6 +636,9 @@ public final class DesignSystemResources {
                     </style>
                     <style name="Widget.Flux.Glassmorphism.Card">
                         <item name="android:background">@drawable/flux_glassmorphism_surface</item>
+                        <item name="cardBackgroundColor">@color/flux_glass_surface</item>
+                        <item name="cardCornerRadius">20dp</item>
+                        <item name="cardElevation">2dp</item>
                         <item name="android:padding">18dp</item>
                     </style>
                     <style name="Widget.Flux.Glassmorphism.TextField" parent="@android:style/Widget.Material.EditText">
@@ -699,6 +714,9 @@ public final class DesignSystemResources {
                     </style>
                     <style name="Widget.Flux.FrostedGlass.Card">
                         <item name="android:background">@drawable/flux_frosted_glass_surface</item>
+                        <item name="cardBackgroundColor">@color/flux_frosted_surface</item>
+                        <item name="cardCornerRadius">18dp</item>
+                        <item name="cardElevation">2dp</item>
                         <item name="android:padding">18dp</item>
                     </style>
                     <style name="Widget.Flux.FrostedGlass.TextField" parent="@android:style/Widget.Material.EditText">
