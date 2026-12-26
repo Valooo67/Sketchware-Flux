@@ -155,7 +155,7 @@ public final class FluxPalette {
         else if ("Column".equals(entry.type)) map.put("fluxOrientation", "vertical");
         map.put("type", ViewBean.getViewTypeByTypeName(className));
         map.put("position", -position - 1);
-        map.put("inject", buildInject(entry.source, entry.type, variant, className));
+        map.put("inject", buildInject(entry.source, entry.type, variant, className, defaultText(context, entry.type)));
         return map;
     }
 
@@ -206,12 +206,15 @@ public final class FluxPalette {
                 || "Microsoft Fluent 2".equals(source);
     }
 
-    private static String buildInject(String source, String type, String variant, String className) {
+    private static String buildInject(String source, String type, String variant, String className, String initialText) {
         StringBuilder out = new StringBuilder();
         append(out, "android:tag", "flux|" + source + "|" + type + "|" + variant);
         if (isComposeSource(source)) {
             append(out, "android:importantForAccessibility", "yes");
             append(out, "android:contentDescription", type);
+            // AbstractComposeView is not a TextView, so its label must be
+            // serialized as an explicit Android attribute and read by the host.
+            append(out, "android:text", initialText);
             return out.toString();
         }
 
@@ -311,6 +314,80 @@ public final class FluxPalette {
         return "";
     }
 
+    private static void applyComposeEditorPreview(ItemFluxDesignView view,
+            String source, String component, String variant, Context context) {
+        int density = Math.max(1, Math.round(context.getResources().getDisplayMetrics().density));
+        int background;
+        int foreground = Color.rgb(32, 32, 32);
+        int radius = 12;
+        int stroke = Color.TRANSPARENT;
+        int accent = Color.rgb(103, 80, 164);
+        if ("Apple HIG · iOS 18".equals(source)) {
+            background = Color.rgb(242, 242, 247);
+            foreground = Color.rgb(28, 28, 30);
+            accent = Color.rgb(0, 122, 255);
+            radius = 12;
+            stroke = Color.rgb(224, 224, 229);
+        } else if ("Microsoft Fluent 2".equals(source)) {
+            background = Color.rgb(243, 243, 243);
+            foreground = Color.rgb(36, 36, 36);
+            accent = Color.rgb(15, 108, 189);
+            radius = 4;
+            stroke = Color.rgb(210, 210, 210);
+        } else if ("Apple Liquid Glass · iOS 27".equals(source)) {
+            background = 0xDDEAF5FF;
+            foreground = Color.rgb(23, 67, 111);
+            accent = Color.rgb(76, 145, 232);
+            radius = 24;
+            stroke = 0xE6FFFFFF;
+            view.setElevation(5 * density);
+        } else {
+            // Material 3 Compose components keep the authentic rounded,
+            // tonal preview rather than receiving a foreign system's style.
+            background = Color.rgb(232, 224, 247);
+            foreground = Color.rgb(35, 25, 55);
+            accent = Color.rgb(103, 80, 164);
+            radius = 20;
+        }
+
+        boolean button = "Button".equals(component) || "Icon Button".equals(component);
+        boolean card = "Card".equals(component);
+        boolean field = "Text Field".equals(component) || "Search Field".equals(component);
+        boolean control = "Switch".equals(component) || "Checkbox".equals(component)
+                || "Radio Button".equals(component);
+        if (button) {
+            background = accent;
+            foreground = Color.WHITE;
+            view.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.MEDIUM);
+            view.setGravity(Gravity.CENTER);
+        } else if (card) {
+            background = source.startsWith("Apple") ? 0xFFF2F2F7 : 0xFFF8F7FC;
+            view.setGravity(Gravity.TOP | Gravity.START);
+            view.setMinHeight(88 * density);
+        } else if (field) {
+            view.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            view.setMinHeight(48 * density);
+        } else if (control) {
+            view.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            view.setMinHeight(44 * density);
+        } else {
+            view.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        }
+
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(background);
+        surface.setCornerRadius(radius * density);
+        if (stroke != Color.TRANSPARENT) surface.setStroke(density, stroke);
+        view.setBackground(surface);
+        view.setTextColor(foreground);
+        view.setTextSize(14);
+        view.setPadding((button ? 18 : 12) * density, 8 * density,
+                (button ? 18 : 12) * density, 8 * density);
+        if (!"Apple HIG · iOS 18".equals(source)) {
+            view.setElevation(Math.max(view.getElevation(), density));
+        }
+    }
+
     /**
      * Gives the existing editor canvas a source-specific native preview.
      * The component remains a regular Android ViewBean in the project XML.
@@ -324,6 +401,13 @@ public final class FluxPalette {
         if (end < 0) return;
         String[] parts = bean.inject.substring(start, end).split("\\|", 3);
         if (parts.length < 3) return;
+
+        if (view instanceof ItemFluxDesignView composePreview) {
+            String label = bean.text == null ? "" : bean.text.text;
+            composePreview.setText(label == null || label.isEmpty() ? parts[1] : label);
+            applyComposeEditorPreview(composePreview, parts[0], parts[1], parts[2], context);
+            return;
+        }
 
         String source = parts[0];
         boolean liquid = "Apple Liquid Glass · iOS 27".equals(source);
