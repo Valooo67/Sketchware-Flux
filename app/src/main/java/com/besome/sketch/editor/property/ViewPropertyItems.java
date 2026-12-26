@@ -8,7 +8,9 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import com.besome.sketch.beans.BlockBean;
@@ -36,6 +38,7 @@ import a.a.a.oq;
 import mod.hey.studios.project.ProjectSettings;
 import mod.pranav.viewbinding.ViewBindingBuilder;
 import pro.sketchware.R;
+import pro.sketchware.activities.visualeditor.ComponentCatalog;
 import pro.sketchware.utility.FontUtil;
 import pro.sketchware.utility.InjectAttributeHandler;
 
@@ -686,6 +689,7 @@ public class ViewPropertyItems extends LinearLayout implements Kw, View.OnClickL
     public void setupSpecialWidgetProperties(ViewBean bean) {
         if (!bean.id.equals("_fab")) {
             Gx classInfo = bean.getClassInfo();
+            setupFluxDesignStyleProperty(bean);
             setupPropertyByKey(bean, "property_inject");
             setupPropertyByKey(bean, "property_convert");
             if (classInfo.b("Spinner")) {
@@ -752,6 +756,90 @@ public class ViewPropertyItems extends LinearLayout implements Kw, View.OnClickL
                 setupPropertyByKey(bean, "property_indeterminate");
             }
         }
+    }
+
+    private void setupFluxDesignStyleProperty(ViewBean bean) {
+        if (bean.inject == null) return;
+        Matcher tagMatcher = Pattern.compile("android:tag\\s*=\\s*\"([^\"]*)\"").matcher(bean.inject);
+        if (!tagMatcher.find()) return;
+
+        String[] parts = tagMatcher.group(1).split("\\|", 4);
+        if (parts.length < 4 || !"flux".equals(parts[0])) return;
+
+        List<String> variants = ComponentCatalog.getVariants(parts[1], parts[2]);
+        if (variants.size() < 2) return;
+
+        LinearLayout row = new LinearLayout(getContext());
+        row.setOrientation(HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int horizontal = Math.round(12 * getResources().getDisplayMetrics().density);
+        int vertical = Math.round(6 * getResources().getDisplayMetrics().density);
+        row.setPadding(horizontal, vertical, horizontal, vertical);
+        row.setLayoutParams(new LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView label = new TextView(getContext());
+        label.setText(R.string.property_design_style);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        label.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(label, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        Spinner selector = new Spinner(getContext());
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                getContext(), android.R.layout.simple_spinner_item, variants);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        selector.setAdapter(adapter);
+
+        int selected = variants.indexOf(parts[3]);
+        selector.setSelection(Math.max(0, selected), false);
+        row.addView(selector, new LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final String source = parts[1];
+        final String component = parts[2];
+        final String[] selectedVariant = {parts[3]};
+        selector.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            private boolean first = true;
+
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view,
+                    int position, long id) {
+                if (first) {
+                    first = false;
+                    return;
+                }
+                String nextVariant = variants.get(position);
+                if (nextVariant.equals(selectedVariant[0]) || bean.inject == null) return;
+
+                Matcher current = Pattern.compile("android:tag\\s*=\\s*\"([^\"]*)\"").matcher(bean.inject);
+                if (!current.find()) return;
+                String oldInject = bean.inject;
+                String nextTag = "flux|" + source + "|" + component + "|" + nextVariant;
+                bean.inject = current.replaceFirst(Matcher.quoteReplacement(
+                        "android:tag=\"" + nextTag + "\""));
+                selectedVariant[0] = nextVariant;
+
+                View cached = f.get("property_inject");
+                if (cached instanceof PropertyInputItem propertyInput) {
+                    propertyInput.setValue(bean.inject);
+                }
+
+                if (d != null && !b) {
+                    ViewBean previous = bean.clone();
+                    previous.inject = oldInject;
+                    if (e != null) {
+                        cC.c(sc_id).a(e.getXmlName(), previous, bean.clone());
+                    }
+                    d.a(bean);
+                }
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {
+            }
+        });
+
+        addView(row);
     }
 
     public void setupTextProperties(ViewBean bean) {
