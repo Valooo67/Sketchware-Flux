@@ -608,14 +608,18 @@ public final class FluxPalette {
                 }
                 face.setStroke(2 * density, 0xFF26F7FD);
             } else if (glassmorphism) {
-                face.setColor("Clear".equals(variant) ? 0x33FFFFFF : 0x88FFFFFF);
-                face.setStroke(density, 0x99FFFFFF);
+                face.setColor("Clear".equals(variant) ? 0x22FFFFFF
+                        : "Tinted".equals(variant) ? 0x668A9CFF : 0x88FFFFFF);
+                if (!"Borderless".equals(variant)) face.setStroke(density, 0x99FFFFFF);
             } else if (frostedGlass) {
-                face.setColor("Clear Frost".equals(variant) ? 0x66F4F8FF : 0xB3F4F8FF);
+                face.setColor("Clear Frost".equals(variant) ? 0x66F4F8FF
+                        : "Tinted".equals(variant) ? 0x99C8D9F0 : 0xB3F4F8FF);
                 face.setStroke(density, 0xAAFFFFFF);
             } else if (neumorphism) {
-                face.setColor(0xFFE7EBF2);
-                face.setStroke(density, 0xFFF9FBFF);
+                face.setColor("Inset".equals(variant) ? 0xFFD8DEE8
+                        : "Flat".equals(variant) ? 0xFFE7EBF2 : 0xFFE7EBF2);
+                face.setStroke(density, "Flat".equals(variant) ? 0xFFE7EBF2
+                        : "Inset".equals(variant) ? 0xFFB8C0CC : 0xFFF9FBFF);
             } else {
                 face.setColor(liquid ? 0xDDEAF5FF : fill);
                 if (liquid) face.setStroke(density, 0xE6FFFFFF);
@@ -727,9 +731,15 @@ public final class FluxPalette {
                     : ant ? 6 : neoBrutalism ? 0 : synthwave ? 12 : 14;
             int fieldColor = liquid ? 0xBFFFFFFF : ios ? 0xFFF2F2F7
                     : carbon ? 0xFFF4F4F4 : fluent ? 0xFFFFFFFF
-                    : ant ? 0xFFFFFFFF : neoBrutalism ? 0xFFFFFDF5
-                    : synthwave ? 0xFF160B2B : glassmorphism ? 0x66FFFFFF
-                    : frostedGlass ? 0xB3F4F8FF : neumorphism ? 0xFFE7EBF2 : 0xFFF5F5F5;
+                    : ant ? 0xFFFFFFFF
+                    : neoBrutalism ? ("Outlined".equals(variant) ? 0x00FFFFF5 : 0xFFFFE66D)
+                    : synthwave ? ("Holographic".equals(variant) ? 0xFF35105B : 0xFF160B2B)
+                    : glassmorphism ? ("Borderless".equals(variant) ? 0x22FFFFFF
+                            : "Tinted".equals(variant) ? 0x668A9CFF : 0x66FFFFFF)
+                    : frostedGlass ? ("Clear Frost".equals(variant) ? 0x66F4F8FF
+                            : "Tinted".equals(variant) ? 0x99C8D9F0 : 0xB3F4F8FF)
+                    : neumorphism ? ("Raised".equals(variant) ? 0xFFF2F5FA : 0xFFE7EBF2)
+                    : 0xFFF5F5F5;
             field.setColor(fieldColor);
             field.setCornerRadius(radius * density);
             int fieldStroke = liquid ? 0xBFFFFFFF : ios ? 0xFFE0E0E5
@@ -737,8 +747,10 @@ public final class FluxPalette {
                     : ant ? 0xFFD9D9D9 : neoBrutalism ? 0xFF171717
                     : synthwave ? 0xFF26F7FD : glassmorphism || frostedGlass ? 0xCCFFFFFF
                     : neumorphism ? 0xFFB8C0CC : 0xFFCAC4D0;
-            field.setStroke(neoBrutalism ? 3 * density : synthwave ? 2 * density : density,
-                    fieldStroke);
+            int fieldStrokeWidth = neoBrutalism ? 3 * density
+                    : synthwave ? 2 * density
+                    : "Underline".equals(variant) || "Borderless".equals(variant) ? 0 : density;
+            if (fieldStrokeWidth > 0) field.setStroke(fieldStrokeWidth, fieldStroke);
             editText.setBackground(field);
             editText.setPadding(14 * density, 0, 14 * density, 0);
             editText.setTextColor(0xFF1C1C1E);
@@ -754,9 +766,16 @@ public final class FluxPalette {
             card.setCardElevation(ios || carbon ? 0 : neumorphism ? 6 * density : 2 * density);
             int cardColor = liquid || ios ? 0xFFF2F2F7
                     : carbon ? 0xFFF4F4F4 : fluent ? 0xFFFFFFFF
-                    : ant ? 0xFFFFFFFF : neoBrutalism ? 0xFFFFFDF5
-                    : synthwave ? 0xFF160B2B : glassmorphism ? 0x66FFFFFF
-                    : frostedGlass ? 0xB3F4F8FF : neumorphism ? 0xFFE7EBF2 : 0xFFF5F5F5;
+                    : ant ? 0xFFFFFFFF
+                    : neoBrutalism ? ("Hard Shadow".equals(variant) ? 0xFFFFE66D
+                            : "Outline".equals(variant) ? 0x00FFFFF5 : 0xFFFFFDF5)
+                    : synthwave ? ("Holo".equals(variant) ? 0xFF35105B : 0xFF160B2B)
+                    : glassmorphism ? ("Tinted Glass".equals(variant) ? 0x668A9CFF
+                            : "Clear".equals(variant) ? 0x22FFFFFF : 0x66FFFFFF)
+                    : frostedGlass ? ("Clear Frost".equals(variant) ? 0x66F4F8FF
+                            : 0xB3F4F8FF)
+                    : neumorphism ? ("Inset".equals(variant) ? 0xFFD8DEE8 : 0xFFE7EBF2)
+                    : 0xFFF5F5F5;
             card.setCardBackgroundColor(cardColor);
         }
 
