@@ -39,6 +39,13 @@ android {
     packaging {
         resources.excludes += "license/*"
         resources.excludes += "META-INF/DEPENDENCIES"
+        // Keep Compose registrar classes in DEX, but expose ServiceLoader descriptors
+        // only through the project-scoped plugin JAR when Compose is enabled.
+        resources.excludes += [
+                "META-INF/services/org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar",
+                "META-INF/services/org.jetbrains.kotlin.compiler.plugin.CommandLineProcessor",
+                "META-INF/services/org.jetbrains.kotlin.compiler.plugin.ComponentRegistrar"
+        ]
         resources.pickFirsts += "api_database/*"
     }
 
