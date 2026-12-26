@@ -47,23 +47,27 @@ public final class DesignSystemProjectConfig {
             int total = 0;
             while ((count = input.read(buffer)) != -1) {
                 total += count;
-                if (total > 64 * 1024) return new JSONObject();
+                if (total > 64 * 1024) return null;
                 output.write(buffer, 0, count);
             }
             return new JSONObject(new String(output.toByteArray(), StandardCharsets.UTF_8));
         } catch (Exception ignored) {
-            return new JSONObject();
+            // Do not silently replace a damaged configuration with an empty one.
+            // Callers can treat null as a failed read and preserve the original file.
+            return null;
         }
     }
 
     public static synchronized boolean isEnabled(String projectId, String id) {
         if (projectId == null || projectId.trim().isEmpty()) return false;
-        return read(projectId).optBoolean(id, false);
+        JSONObject config = read(projectId);
+        return config != null && config.optBoolean(id, false);
     }
 
     public static synchronized boolean hasAnyComposeSystem(String projectId) {
         if (projectId == null || projectId.trim().isEmpty()) return false;
         JSONObject config = read(projectId);
+        if (config == null) return false;
         for (String id : COMPOSE_SYSTEMS) {
             if (config.optBoolean(id, false)) return true;
         }
@@ -77,6 +81,9 @@ public final class DesignSystemProjectConfig {
         if (parent == null || (!parent.exists() && !parent.mkdirs())) return false;
 
         JSONObject config = read(projectId);
+        if (config == null) return false;
+        File backup = new File(parent, target.getName() + ".bak");
+        File temporary = new File(parent, target.getName() + ".tmp");
         try {
             if (enabled) {
                 config.put(id, true);
@@ -84,7 +91,9 @@ public final class DesignSystemProjectConfig {
                 config.remove(id);
             }
 
-            File temporary = new File(parent, target.getName() + ".tmp");
+            if (temporary.exists() && !temporary.delete()) return false;
+            if (backup.exists() && !backup.delete()) return false;
+
             try (FileOutputStream output = new FileOutputStream(temporary);
                  OutputStreamWriter writer = new OutputStreamWriter(output, StandardCharsets.UTF_8)) {
                 writer.write(config.toString(2));
@@ -92,16 +101,20 @@ public final class DesignSystemProjectConfig {
                 output.getFD().sync();
             }
 
-            if (target.exists() && !target.delete()) {
+            if (target.exists() && !target.renameTo(backup)) {
                 temporary.delete();
                 return false;
             }
             if (!temporary.renameTo(target)) {
                 temporary.delete();
+                if (backup.exists()) backup.renameTo(target);
                 return false;
             }
+            if (backup.exists()) backup.delete();
             return true;
         } catch (Exception e) {
+            temporary.delete();
+            if (backup.exists() && !target.exists()) backup.renameTo(target);
             return false;
         }
     }
