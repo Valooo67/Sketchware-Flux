@@ -665,6 +665,306 @@ public final class DesignSystemResources {
         remove(new File(valuesDir(projectId, "values"), "flux_frosted_glass_styles.xml"));
     }
 
+    private static File composeComponentHostSourceFile(String projectId) {
+        return new File(new File(new FilePathUtil().getPathJava(projectId),
+                "flux-generated"), "FluxDesignComposeView.kt");
+    }
+
+    /**
+     * Generates the project-side Android View bridge for the original Compose
+     * widget libraries. The imports are generated only for enabled libraries,
+     * so disabling one never leaves unresolved references in another project.
+     */
+    public static boolean updateComposeComponentHost(String projectId) {
+        boolean material = DesignSystemProjectConfig.isEnabled(projectId,
+                DesignSystemProjectConfig.COMPOSE_MATERIAL3);
+        boolean fluent = DesignSystemProjectConfig.isEnabled(projectId,
+                DesignSystemProjectConfig.FLUENT_UI);
+        boolean cupertino = DesignSystemProjectConfig.isEnabled(projectId,
+                DesignSystemProjectConfig.CUPERTINO);
+        boolean liquid = DesignSystemProjectConfig.isEnabled(projectId,
+                DesignSystemProjectConfig.LIQUID_GLASS);
+
+        File target = composeComponentHostSourceFile(projectId);
+        if (!material && !fluent && !cupertino && !liquid) {
+            return !target.exists() || target.delete();
+        }
+
+        StringBuilder imports = new StringBuilder();
+        StringBuilder branches = new StringBuilder();
+        StringBuilder helpers = new StringBuilder();
+
+        if (material) {
+            imports.append("""
+                    import androidx.compose.material3.*
+                    import androidx.compose.ui.text.input.PasswordVisualTransformation
+                    """);
+            branches.append("""
+                            "Compose Material 3" -> MaterialTheme {
+                                MaterialDesignContent(componentName, label)
+                            }
+                    """);
+            helpers.append("""
+                    @OptIn(ExperimentalMaterial3Api::class)
+                    @Composable
+                    private fun MaterialDesignContent(type: String, title: String) {
+                        var checked by remember { mutableStateOf(false) }
+                        var text by remember { mutableStateOf("") }
+                        var progress by remember { mutableFloatStateOf(0.58f) }
+                        when (type) {
+                            "Button" -> Button(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text(title) }
+                            "Icon Button" -> IconButton(onClick = {}) { Text("+") }
+                            "Floating Action Button" -> FloatingActionButton(onClick = {}) { Text("+") }
+                            "Text Field", "Search Field", "Number Input" ->
+                                OutlinedTextField(text, { text = it }, label = { Text(title) }, modifier = Modifier.fillMaxWidth())
+                            "Text Area" ->
+                                OutlinedTextField(text, { text = it }, label = { Text(title) }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                            "Password Field" ->
+                                OutlinedTextField(text, { text = it }, label = { Text(title) },
+                                    visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                            "Switch" -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(title, modifier = Modifier.weight(1f))
+                                Switch(checked, { checked = it })
+                            }
+                            "Checkbox" -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked, { checked = it })
+                                Text(title)
+                            }
+                            "Radio Button" -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(checked, { checked = it })
+                                Text(title)
+                            }
+                            "Slider" -> Slider(progress, { progress = it }, modifier = Modifier.fillMaxWidth())
+                            "Card" -> Card(modifier = Modifier.fillMaxWidth()) {
+                                Text(title, modifier = Modifier.padding(16.dp))
+                            }
+                            "Chip" -> AssistChip(onClick = {}, label = { Text(title) })
+                            "Progress" -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            "Circular Progress", "Spinner" -> CircularProgressIndicator()
+                            "List Item" -> ListItem(headlineContent = { Text(title) })
+                            "Divider" -> HorizontalDivider()
+                            else -> Text(title)
+                        }
+                    }
+                    """);
+        }
+
+        if (fluent) {
+            imports.append("""
+                    import io.github.composefluent.ExperimentalFluentApi
+                    import io.github.composefluent.FluentTheme
+                    import io.github.composefluent.component.Button as FluentButton
+                    import io.github.composefluent.component.AccentButton as FluentAccentButton
+                    import io.github.composefluent.component.Switcher as FluentSwitcher
+                    import io.github.composefluent.component.CheckBox as FluentCheckBox
+                    import io.github.composefluent.component.RadioButton as FluentRadioButton
+                    import io.github.composefluent.component.Slider as FluentSlider
+                    import io.github.composefluent.component.TextField as FluentTextField
+                    import io.github.composefluent.component.ProgressBar as FluentProgressBar
+                    import io.github.composefluent.component.ProgressRing as FluentProgressRing
+                    import androidx.compose.ui.text.input.TextFieldValue
+                    """);
+            branches.append("""
+                            "Microsoft Fluent 2" -> FluentDesignContent(componentName, label)
+                    """);
+            helpers.append("""
+                    @OptIn(ExperimentalFluentApi::class)
+                    @Composable
+                    private fun FluentDesignContent(type: String, title: String) {
+                        var checked by remember { mutableStateOf(false) }
+                        var text by remember { mutableStateOf("") }
+                        var progress by remember { mutableFloatStateOf(0.58f) }
+                        when (type) {
+                            "Button" -> FluentAccentButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
+                                BasicText(title)
+                            }
+                            "Icon Button" -> FluentButton(onClick = {}, iconOnly = true) { BasicText("+") }
+                            "Text Field", "Search Field" -> FluentTextField(
+                                value = TextFieldValue(text),
+                                onValueChange = { text = it.text },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { BasicText(title) },
+                                singleLine = true
+                            )
+                            "Switch" -> FluentSwitcher(
+                                checked = checked,
+                                onCheckStateChange = { checked = it },
+                                text = title
+                            )
+                            "Checkbox" -> FluentCheckBox(
+                                checked = checked,
+                                label = title,
+                                onCheckStateChange = { checked = it }
+                            )
+                            "Radio Button" -> FluentRadioButton(
+                                selected = checked,
+                                onClick = { checked = !checked },
+                                label = title
+                            )
+                            "Slider" -> FluentSlider(
+                                value = progress,
+                                onValueChange = { progress = it },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            "Progress" -> FluentProgressBar(progress, Modifier.fillMaxWidth())
+                            "Circular Progress", "Spinner" -> FluentProgressRing(progress)
+                            else -> BasicText(title)
+                        }
+                    }
+                    """);
+        }
+
+        if (cupertino) {
+            imports.append("""
+                    import io.github.alexzhirkevich.cupertino.ExperimentalCupertinoApi
+                    import io.github.alexzhirkevich.cupertino.CupertinoTheme
+                    import io.github.alexzhirkevich.cupertino.CupertinoButton
+                    import io.github.alexzhirkevich.cupertino.CupertinoSwitch
+                    import io.github.alexzhirkevich.cupertino.CupertinoCheckBox
+                    import io.github.alexzhirkevich.cupertino.CupertinoSlider
+                    import io.github.alexzhirkevich.cupertino.CupertinoTextField
+                    import io.github.alexzhirkevich.cupertino.CupertinoActivityIndicator
+                    """);
+            branches.append("""
+                            "Apple HIG · iOS 18" -> CupertinoDesignContent(componentName, label)
+                    """);
+            helpers.append("""
+                    @OptIn(ExperimentalCupertinoApi::class)
+                    @Composable
+                    private fun CupertinoDesignContent(type: String, title: String) {
+                        var checked by remember { mutableStateOf(false) }
+                        var text by remember { mutableStateOf("") }
+                        var progress by remember { mutableFloatStateOf(0.58f) }
+                        when (type) {
+                            "Button", "Icon Button" -> CupertinoButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
+                                BasicText(title)
+                            }
+                            "Text Field", "Search Field" -> CupertinoTextField(
+                                value = text,
+                                onValueChange = { text = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { BasicText(title) },
+                                singleLine = true
+                            )
+                            "Switch" -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                BasicText(title, modifier = Modifier.weight(1f))
+                                CupertinoSwitch(checked = checked, onCheckedChange = { checked = it })
+                            }
+                            "Checkbox" -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                CupertinoCheckBox(checked = checked, onCheckedChange = { checked = it })
+                                BasicText(title)
+                            }
+                            "Slider" -> CupertinoSlider(
+                                value = progress,
+                                onValueChange = { progress = it },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            "Progress", "Circular Progress", "Spinner" -> CupertinoActivityIndicator()
+                            else -> BasicText(title)
+                        }
+                    }
+                    """);
+        }
+
+        if (liquid) {
+            imports.append("""
+                    import androidx.compose.ui.graphics.Brush
+                    import androidx.compose.ui.graphics.Color
+                    import com.flux.design.liquidglass.FluxLiquidGlassHost
+                    import com.flux.design.liquidglass.FluxLiquidGlassSurface
+                    import com.flux.design.liquidglass.FluxLiquidGlassButton
+                    import com.flux.design.liquidglass.FluxLiquidGlassCard
+                    import com.flux.design.liquidglass.FluxLiquidGlassSwitch
+                    import com.flux.design.liquidglass.FluxLiquidGlassSlider
+                    import com.flux.design.liquidglass.FluxLiquidGlassNavigationBar
+                    """);
+            branches.append("""
+                            "Apple Liquid Glass · iOS 27" -> LiquidGlassDesignContent(componentName, label)
+                    """);
+            helpers.append("""
+                    @Composable
+                    private fun LiquidGlassDesignContent(type: String, title: String) {
+                        var checked by remember { mutableStateOf(false) }
+                        var progress by remember { mutableFloatStateOf(0.58f) }
+                        FluxLiquidGlassHost(
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            background = {
+                                Box(
+                                    Modifier.fillMaxSize().background(
+                                        Brush.linearGradient(
+                                            listOf(Color(0xFF1E4F83), Color(0xFF8A65B5), Color(0xFF3A9DAD))
+                                        )
+                                    )
+                                )
+                            }
+                        ) { backdrop ->
+                            when (type) {
+                                "Button", "Icon Button" -> FluxLiquidGlassButton(backdrop, onClick = {}) {
+                                    BasicText(title)
+                                }
+                                "Card" -> FluxLiquidGlassCard(backdrop) { BasicText(title) }
+                                "Switch" -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                    BasicText(title, modifier = Modifier.weight(1f))
+                                    FluxLiquidGlassSwitch(backdrop, checked, { checked = it })
+                                }
+                                "Slider" -> FluxLiquidGlassSlider(backdrop, progress, { progress = it })
+                                "Bottom Navigation" -> FluxLiquidGlassNavigationBar(
+                                    backdrop, listOf("Home", "Search", "Profile"), 0, {}
+                                )
+                                else -> FluxLiquidGlassSurface(backdrop) { BasicText(title) }
+                            }
+                        }
+                    }
+                    """);
+        }
+
+        String kotlin = """
+                package com.flux.design
+
+                import android.content.Context
+                import android.util.AttributeSet
+                import androidx.compose.foundation.background
+                import androidx.compose.foundation.layout.*
+                import androidx.compose.foundation.text.BasicText
+                import androidx.compose.runtime.*
+                import androidx.compose.ui.Alignment
+                import androidx.compose.ui.Modifier
+                import androidx.compose.ui.platform.AbstractComposeView
+                import androidx.compose.ui.unit.dp
+                /* FLUX_OPTIONAL_IMPORTS */
+
+                class FluxDesignComposeView @JvmOverloads constructor(
+                    context: Context,
+                    attrs: AttributeSet? = null,
+                    defStyleAttr: Int = 0
+                ) : AbstractComposeView(context, attrs, defStyleAttr) {
+                    private val sourceMarker = attrs?.getAttributeValue(
+                        "http://schemas.android.com/apk/res/android", "tag"
+                    ).orEmpty()
+                    private val markerParts = sourceMarker.split('|')
+                    private val designSource = markerParts.getOrNull(1).orEmpty()
+                    private val componentName = markerParts.getOrNull(2).orEmpty()
+                    private val label = attrs?.getAttributeValue(
+                        "http://schemas.android.com/apk/res/android", "text"
+                    )?.takeIf { it.isNotBlank() } ?: componentName
+
+                    @Composable
+                    override fun Content() {
+                        when (designSource) {
+                /* FLUX_SOURCE_BRANCHES */
+                            else -> BasicText(label)
+                        }
+                    }
+                }
+
+                /* FLUX_OPTIONAL_HELPERS */
+                """
+                .replace("/* FLUX_OPTIONAL_IMPORTS */", imports.toString())
+                .replace("/* FLUX_SOURCE_BRANCHES */", branches.toString())
+                .replace("/* FLUX_OPTIONAL_HELPERS */", helpers.toString());
+
+        return write(composeComponentHostSourceFile(projectId), kotlin);
+    }
     private static File liquidGlassSourceFile(String projectId) {
         return new File(new File(new FilePathUtil().getPathJava(projectId),
                 "flux-generated"), "FluxLiquidGlass.kt");
