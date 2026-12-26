@@ -39,6 +39,7 @@ import mod.hey.studios.project.ProjectSettings;
 import mod.pranav.viewbinding.ViewBindingBuilder;
 import pro.sketchware.R;
 import pro.sketchware.activities.visualeditor.ComponentCatalog;
+import pro.sketchware.activities.visualeditor.FluxPalette;
 import pro.sketchware.utility.FontUtil;
 import pro.sketchware.utility.InjectAttributeHandler;
 
@@ -814,6 +815,24 @@ public class ViewPropertyItems extends LinearLayout implements Kw, View.OnClickL
                 String nextTag = "flux|" + source + "|" + component + "|" + nextVariant;
                 bean.inject = current.replaceFirst(Matcher.quoteReplacement(
                         "android:tag=\"" + nextTag + "\""));
+
+                // Keep the emitted Android style in sync with the selected
+                // variant. Compose hosts read the variant from android:tag;
+                // native widgets need their actual style resource updated too.
+                String styleResource = FluxPalette.getStyleResourceFor(
+                        source, component, nextVariant);
+                Matcher styleAttribute = Pattern.compile(
+                        "\\bstyle\\s*=\\s*\"[^\"]*\"").matcher(bean.inject);
+                if (styleAttribute.find()) {
+                    if (styleResource.isEmpty()) {
+                        bean.inject = styleAttribute.replaceFirst("");
+                    } else {
+                        bean.inject = styleAttribute.replaceFirst(Matcher.quoteReplacement(
+                                "style=\"" + styleResource + "\""));
+                    }
+                } else if (!styleResource.isEmpty()) {
+                    bean.inject = bean.inject + " style=\"" + styleResource + "\"";
+                }
                 selectedVariant[0] = nextVariant;
 
                 View cached = f.get("property_inject");
