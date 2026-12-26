@@ -376,37 +376,48 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
 
                 @Override
                 public void onTaskCompleted(@NonNull List<String> dependencies) {
-                    handler.post(() -> {
-                        if (!isAdded() || binding == null || getActivity() == null) return;
-                        try {
-                            if (!notAssociatedWithProject) {
-                                java.util.LinkedHashSet<String> resolvedLibraries =
-                                        new java.util.LinkedHashSet<>(dependencies);
-                                String[] coordinateParts = dependencyName.split(":");
-                                if (coordinateParts.length == 3) {
-                                    String rootLibraryName = coordinateParts[1] + "-v"
-                                            + coordinateParts[2] + "-api" + minSdk;
-                                    resolvedLibraries.add(rootLibraryName);
-                                }
+                    handleTaskCompleted(dependencies, null, handler);
+                }
 
-                                LocalLibrariesUtil.registerDependencyGroup(
-                                        localLibFile, dependencyName,
-                                        new ArrayList<>(resolvedLibraries));
-                            }
-                        } catch (Exception e) {
-                            setDownloadState(false);
-                            SketchwareUtil.showAnErrorOccurredDialog(getActivity(),
-                                    "The dependency was downloaded, but could not be registered in this project: "
-                                            + Log.getStackTraceString(e));
-                            return;
-                        }
-
-                        SketchwareUtil.toast(Helper.getResString(R.string.library_downloader_library_downloaded));
-                        dismiss();
-                        if (onLibraryDownloadedTask != null) onLibraryDownloadedTask.invoke();
-                    });
+                @Override
+                public void onTaskCompleted(@NonNull List<String> dependencies,
+                                            @NonNull List<Artifact> resolvedArtifacts) {
+                    handleTaskCompleted(dependencies, resolvedArtifacts, handler);
                 }
             });
+        });
+    }
+
+    private void handleTaskCompleted(List<String> dependencies,
+                                      List<Artifact> resolvedArtifacts, Handler handler) {
+        handler.post(() -> {
+            if (!isAdded() || binding == null || getActivity() == null) return;
+            try {
+                if (!notAssociatedWithProject) {
+                    ArrayList<String> resolvedLibraries = new ArrayList<>(dependencies);
+                    String[] coordinateParts = dependencyName.split(":");
+                    if (coordinateParts.length == 3) {
+                        String rootLibraryName = coordinateParts[1] + "-v"
+                                + coordinateParts[2] + "-api" + minSdk;
+                        if (!resolvedLibraries.contains(rootLibraryName)) {
+                            resolvedLibraries.add(0, rootLibraryName);
+                        }
+                    }
+
+                    LocalLibrariesUtil.registerDependencyGroup(
+                            localLibFile, dependencyName, resolvedLibraries, resolvedArtifacts);
+                }
+            } catch (Exception e) {
+                setDownloadState(false);
+                SketchwareUtil.showAnErrorOccurredDialog(getActivity(),
+                        "The dependency was downloaded, but could not be registered in this project: "
+                                + Log.getStackTraceString(e));
+                return;
+            }
+
+            SketchwareUtil.toast(Helper.getResString(R.string.library_downloader_library_downloaded));
+            dismiss();
+            if (onLibraryDownloadedTask != null) onLibraryDownloadedTask.invoke();
         });
     }
 
