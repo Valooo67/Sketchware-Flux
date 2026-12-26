@@ -163,9 +163,20 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                     "https://github.com/Kyant0/AndroidLiquidGlass",
                     "This dependency is the Liquid Glass effect engine, not a prebuilt widget pack. "
                             + "It supplies backdrop rendering, blur, vibrancy, lens refraction and interactive transforms.\n\n"
-                            + "Use it from a ComposeView and build controls with the Backdrop API. "
-                            + "The upstream catalog includes LiquidButton, LiquidToggle, LiquidSlider and LiquidBottomTabs; "
-                            + "the actual high-level controls must be authored in the project."
+                            + "Enabling this system generates flux-generated/FluxLiquidGlass.kt with reusable Compose controls. "
+                            + "Use it from the existing ComposeView palette item; no second editor or global theme is created. "
+                            + "FluxLiquidGlassHost captures the real background. Its Button, Card, Surface, Switch, Slider and NavigationBar "
+                            + "use Backdrop blur, vibrancy and lens refraction rather than a translucent color alone.\n\n"
+                            + "Example:\n"
+                            + "composeView.setContent {\n"
+                            + "    FluxLiquidGlassHost(Modifier.fillMaxSize(), background = {\n"
+                            + "        // Draw your screen background here.\n"
+                            + "    }) { backdrop ->\n"
+                            + "        FluxLiquidGlassButton(backdrop, onClick = {}) {\n"
+                            + "            BasicText(\"Continue\")\n"
+                            + "        }\n"
+                            + "    }\n"
+                            + "}"
             ),
             new DesignSystemDefinition(
                     DesignSystemProjectConfig.NEUMORPHISM,
@@ -597,12 +608,17 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                 resourcesReady = DesignSystemResources.installMaterial3Expressive(scId);
             } else if (isPhaseTwoBlurStyle(definition.id)) {
                 resourcesReady = DesignSystemResources.installStylePack(scId, definition.id);
+            } else if (DesignSystemProjectConfig.LIQUID_GLASS.equals(definition.id)) {
+                resourcesReady = DesignSystemResources.installLiquidGlass(scId);
             }
             if (!resourcesReady) {
                 if (isPhaseTwoBlurStyle(definition.id)) {
                     removeBlurDependencyIfUnused(definition.id, definition.coordinate);
                     DesignSystemResources.removeStylePack(scId, definition.id);
                 } else {
+                    if (DesignSystemProjectConfig.LIQUID_GLASS.equals(definition.id)) {
+                        DesignSystemResources.removeLiquidGlass(scId);
+                    }
                     removeDependencyGroup(definition.coordinate);
                 }
                 showError(getString(R.string.design_systems_resource_install_failed));
@@ -611,6 +627,9 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
             }
             if (definition.requiresComposeCompiler
                     && !ComposeCompilerPluginInstaller.activate(scId)) {
+                if (DesignSystemProjectConfig.LIQUID_GLASS.equals(definition.id)) {
+                    DesignSystemResources.removeLiquidGlass(scId);
+                }
                 removeDependencyGroup(definition.coordinate);
                 showError(getString(R.string.design_systems_compiler_activate_failed));
                 rebuildRows();
@@ -627,6 +646,9 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                 }
                 if (isPhaseTwoBlurStyle(definition.id)) {
                     DesignSystemResources.removeStylePack(scId, definition.id);
+                }
+                if (DesignSystemProjectConfig.LIQUID_GLASS.equals(definition.id)) {
+                    DesignSystemResources.removeLiquidGlass(scId);
                 }
                 if (!DesignSystemProjectConfig.hasAnyComposeSystem(scId)) {
                     ComposeCompilerPluginInstaller.deactivate(scId);
@@ -676,6 +698,9 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
         }
         if (isResourceOnlyStyle(definition.id) || isPhaseTwoBlurStyle(definition.id)) {
             DesignSystemResources.removeStylePack(scId, definition.id);
+        }
+        if (DesignSystemProjectConfig.LIQUID_GLASS.equals(definition.id)) {
+            DesignSystemResources.removeLiquidGlass(scId);
         }
 
         if (!DesignSystemProjectConfig.hasAnyComposeSystem(scId)) {
