@@ -100,8 +100,10 @@ public class LocalLibrariesUtil {
      */
     private static boolean isUsedByAnotherProject(String currentScId, String libraryName) {
         File projectsDirectory = new File(getExternalStorageDir() + "/.sketchware/data");
+        if (!projectsDirectory.exists()) return false;
+        if (!projectsDirectory.isDirectory()) return true;
         File[] projects = projectsDirectory.listFiles();
-        if (projects == null) return false;
+        if (projects == null) return true;
 
         Gson gson = new Gson();
         for (File projectDirectory : projects) {
