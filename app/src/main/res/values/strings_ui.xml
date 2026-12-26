@@ -459,6 +459,8 @@
     <string name="manifest_injection_manifest_permissions">Permissions</string>
     <string name="manifest_injection_manifest_permissions_desc">Add custom Permissions to the app</string>
     <string name="manifest_injection_new_activity_added">New Activity added</string>
+    <string name="component_palette_collapse_category">Collapse %1$s</string>
+    <string name="component_palette_expand_category">Expand %1$s</string>
     <string name="manifest_injection_show_manifest_source">Edit Manifest Source</string>
     <string name="manifest_injection_reset_manifest_source">Reset custom source</string>
     <string name="manifest_injection_reset_manifest_source_title">Reset manifest source?</string>
