@@ -1886,19 +1886,22 @@ public final class DesignSystemResources {
                         .append(family).append('.').append(component).append('.').append(suffix)
                         .append("\" parent=\"Widget.Flux.").append(family).append('.')
                         .append(component).append("\">");
-                variantStyles.append("<item name=\"android:background\">@drawable/")
-                        .append(drawableFile.substring(0, drawableFile.length() - 4))
-                        .append("</item>");
                 if ("Card".equals(component)) {
                     variantStyles.append("<item name=\"cardBackgroundColor\">")
-                            .append(surface).append("</item>")
+                            .append(nativeVariantCardColor(id, variant, surface, accent))
+                            .append("</item>")
                             .append("<item name=\"cardCornerRadius\">")
                             .append(radius).append("</item>")
                             .append("<item name=\"cardElevation\">")
                             .append(("Hard Shadow".equals(variant) || "Raised".equals(variant)
                                     || "Neon Panel".equals(variant)) ? "8dp" : "1dp")
                             .append("</item>");
-                } else if ("Button".equals(component)) {
+                } else {
+                    variantStyles.append("<item name=\"android:background\">@drawable/")
+                            .append(drawableFile.substring(0, drawableFile.length() - 4))
+                            .append("</item>");
+                }
+                if ("Button".equals(component)) {
                     variantStyles.append("<item name=\"android:textColor\">")
                             .append(nativeVariantTextColor(id, variant, text))
                             .append("</item>")
@@ -1971,6 +1974,25 @@ public final class DesignSystemResources {
         return "flux_" + id.replace('-', '_') + "_"
                 + component.toLowerCase(java.util.Locale.ROOT) + "_"
                 + styleVariantSuffix(variant).toLowerCase(java.util.Locale.ROOT) + ".xml";
+    }
+
+    private static String nativeVariantCardColor(
+            String id, String variant, String surface, String accent) {
+        if (DesignSystemProjectConfig.NEO_BRUTALISM.equals(id)) {
+            return "Hard Shadow".equals(variant) ? "@color/flux_neo_yellow"
+                    : "@color/flux_neo_paper";
+        }
+        if (DesignSystemProjectConfig.RETRO_SYNTHWAVE.equals(id)) {
+            return "Holo".equals(variant) ? "@color/flux_synthwave_pink"
+                    : "@color/flux_synthwave_ink";
+        }
+        if (DesignSystemProjectConfig.GLASSMORPHISM.equals(id)) {
+            return "Tinted Glass".equals(variant) ? accent : surface;
+        }
+        if (DesignSystemProjectConfig.FROSTED_GLASS.equals(id)) {
+            return "Clear Frost".equals(variant) ? "#66FFFFFF" : surface;
+        }
+        return surface;
     }
 
     private static String nativeVariantTextColor(String id, String variant, String fallback) {
