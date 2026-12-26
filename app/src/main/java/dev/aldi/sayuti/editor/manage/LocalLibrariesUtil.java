@@ -12,11 +12,10 @@ import com.google.gson.Gson;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedList;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.Iterator;
-import java.util.Map;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 
@@ -41,13 +40,26 @@ public class LocalLibrariesUtil {
     }
 
     public static ArrayList<HashMap<String, Object>> getLocalLibraries(String scId) {
-        File localLibFile = getLocalLibFile(scId);
-        String fileContent;
-        if (!localLibFile.exists() || (fileContent = readFile(localLibFile.getAbsolutePath())).isEmpty()) {
-            writeFile(localLibFile.getAbsolutePath(), "[]");
-            return new ArrayList<>();
+        ArrayList<HashMap<String, Object>> libraries = readLocalLibraries(getLocalLibFile(scId));
+        return libraries == null ? new ArrayList<>() : libraries;
+    }
+
+    /**
+     * Returns null only when an existing manifest is malformed. Callers that
+     * mutate dependency ownership must then leave it untouched rather than
+     * silently rewriting it as an empty list.
+     */
+    private static ArrayList<HashMap<String, Object>> readLocalLibraries(File file) {
+        if (!file.isFile()) return new ArrayList<>();
+        String content = readFile(file.getAbsolutePath());
+        if (content == null || content.trim().isEmpty()) return new ArrayList<>();
+        try {
+            ArrayList<HashMap<String, Object>> libraries =
+                    new Gson().fromJson(content, Helper.TYPE_MAP_LIST);
+            return libraries == null ? new ArrayList<>() : libraries;
+        } catch (RuntimeException error) {
+            return null;
         }
-        return new Gson().fromJson(fileContent, Helper.TYPE_MAP_LIST);
     }
 
     public static void deleteSelectedLocalLibraries(String scId, List<LocalLibrary> localLibraries, ArrayList<HashMap<String, Object>> projectUsedLibs) {
@@ -58,7 +70,8 @@ public class LocalLibrariesUtil {
                     int indexToRemove = -1;
                     for (int i = 0; i < projectUsedLibs.size(); i++) {
                         Map<String, Object> libraryMap = projectUsedLibs.get(i);
-                        if (library.getName().equals(libraryMap.get("name").toString())) {
+                        Object usedName = libraryMap.get("name");
+                        if (usedName instanceof String && library.getName().equals(usedName)) {
                             indexToRemove = i;
                             break;
                         }
@@ -199,7 +212,9 @@ public class LocalLibrariesUtil {
      */
     public static void removeDependencyGroup(String scId, String dependency) {
         if (dependency == null || dependency.trim().isEmpty()) return;
-        ArrayList<HashMap<String, Object>> libraries = getLocalLibraries(scId);
+        ArrayList<HashMap<String, Object>> libraries =
+                readLocalLibraries(getLocalLibFile(scId));
+        if (libraries == null) return;
         Iterator<HashMap<String, Object>> iterator = libraries.iterator();
         while (iterator.hasNext()) {
             HashMap<String, Object> library = iterator.next();
