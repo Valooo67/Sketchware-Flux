@@ -98,7 +98,11 @@ public class PaletteWidget extends LinearLayout {
         iconBase.setText(title);
         iconBase.setName(name);
         if (widgetClass.equals("AndroidX")) {
-            layoutContainer.addView(iconBase);
+            if (activeLayoutCategory != null) {
+                activeLayoutCategory.addView(iconBase);
+            } else {
+                layoutContainer.addView(iconBase);
+            }
         } else if (activeWidgetCategory != null) {
             activeWidgetCategory.addView(iconBase);
         } else {
@@ -119,7 +123,11 @@ public class PaletteWidget extends LinearLayout {
             layout.setTag(tag);
         }
 
-        layoutContainer.addView(layout);
+        if (activeLayoutCategory != null) {
+            activeLayoutCategory.addView(layout);
+        } else {
+            layoutContainer.addView(layout);
+        }
         return layout;
     }
 
@@ -152,7 +160,11 @@ public class PaletteWidget extends LinearLayout {
 
         iconBase.setText(text);
         iconBase.setName(resourceName);
-        widgetsContainer.addView(iconBase);
+        if (activeWidgetCategory != null) {
+            activeWidgetCategory.addView(iconBase);
+        } else {
+            widgetsContainer.addView(iconBase);
+        }
         return iconBase;
     }
 
@@ -323,7 +335,11 @@ public class PaletteWidget extends LinearLayout {
 
         iconBase.setText(title);
         iconBase.setName(name);
-        widgetsContainer.addView(iconBase);
+        if (activeWidgetCategory != null) {
+            activeWidgetCategory.addView(iconBase);
+        } else {
+            widgetsContainer.addView(iconBase);
+        }
         return iconBase;
     }
 
@@ -345,7 +361,11 @@ public class PaletteWidget extends LinearLayout {
             iconBase.setTag(tag);
         }
 
-        layoutContainer.addView(iconBase);
+        if (activeLayoutCategory != null) {
+            activeLayoutCategory.addView(iconBase);
+        } else {
+            layoutContainer.addView(iconBase);
+        }
         return iconBase;
     }
 
