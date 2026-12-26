@@ -197,6 +197,8 @@ public final class DesignSystemResources {
                     private final float cornerRadius;
                     private final float blurRadius;
                     private final float shadowOffset;
+                    private int alpha = 255;
+                    private ColorFilter colorFilter;
 
                     private FluxNeumorphicBackground(int surface, int dark, int light,
                                                       float radius, float blur, float offset) {
@@ -216,6 +218,12 @@ public final class DesignSystemResources {
                                 surface, dark, light, radius, blur, offset));
                     }
 
+                    private void setPaintColor(int color) {
+                        paint.setColor(color);
+                        paint.setAlpha(alpha);
+                        paint.setColorFilter(colorFilter);
+                    }
+
                     @Override
                     public void draw(Canvas canvas) {
                         Rect bounds = getBounds();
@@ -224,7 +232,7 @@ public final class DesignSystemResources {
                                 bounds.right - inset, bounds.bottom - inset);
                         if (shape.width() <= 0f || shape.height() <= 0f) return;
 
-                        paint.setColor(surfaceColor);
+                        setPaintColor(surfaceColor);
                         paint.setShadowLayer(blurRadius, shadowOffset, shadowOffset, darkShadowColor);
                         canvas.drawRoundRect(shape, cornerRadius, cornerRadius, paint);
 
@@ -232,12 +240,18 @@ public final class DesignSystemResources {
                         canvas.drawRoundRect(shape, cornerRadius, cornerRadius, paint);
 
                         paint.clearShadowLayer();
-                        paint.setColor(surfaceColor);
+                        setPaintColor(surfaceColor);
                         canvas.drawRoundRect(shape, cornerRadius, cornerRadius, paint);
                     }
 
-                    @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); invalidateSelf(); }
-                    @Override public void setColorFilter(ColorFilter filter) { paint.setColorFilter(filter); invalidateSelf(); }
+                    @Override public void setAlpha(int alpha) {
+                        this.alpha = Math.max(0, Math.min(255, alpha));
+                        invalidateSelf();
+                    }
+                    @Override public void setColorFilter(ColorFilter filter) {
+                        colorFilter = filter;
+                        invalidateSelf();
+                    }
                     @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
                 }
                 """;
