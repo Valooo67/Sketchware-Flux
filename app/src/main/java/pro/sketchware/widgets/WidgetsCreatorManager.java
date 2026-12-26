@@ -191,7 +191,7 @@ public class WidgetsCreatorManager {
         return false;
     }
 
-    private boolean isNativeComposeHost(Map<String, Object> widget) {
+    private boolean isNativeComposeHost(HashMap<String, Object> widget) {
         return widget != null
                 && "androidx.compose.ui.platform.ComposeView".equals(widget.get("name"))
                 && ("ComposeView".equals(widget.get("title"))
