@@ -135,6 +135,12 @@ dependencies {
     implementation libs.ecj
 
     implementation libs.bundles.kotlin.compiler
+    // ART cannot define JVM .class files from a downloaded compiler-plugin JAR.
+    // Bundle the registrar into the app DEX; the project plugin JAR supplies its
+    // ServiceLoader descriptor and is loaded only while a Compose system is enabled.
+    implementation(libs.kotlin.compose.compiler.plugin) {
+        transitive = false
+    }
     compileOnly libs.kotlin.compiler
 
     implementation libs.dependencyresolver
