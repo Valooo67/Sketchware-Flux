@@ -307,6 +307,7 @@ public class ViewEditorFragment extends qA {
         viewEditor.extraWidgetLayout("", "TextInputLayout");
         viewEditor.extraWidgetLayout("", "SwipeRefreshLayout");
         widgetsCreatorManager.addWidgetsByTitle("AndroidX");
+        viewEditor.paletteWidget.finishExtraTitleGroups();
 
         viewEditor.addWidget(PaletteWidget.b.c, "", "EditText", "Edit Text");
         viewEditor.extraWidget("", "AutoCompleteTextView", "AutoCompleteTextView");
@@ -333,6 +334,7 @@ public class ViewEditorFragment extends qA {
         viewEditor.addWidget(PaletteWidget.b.f, "", "Spinner", "Spinner");
         viewEditor.extraWidget("", "ViewPager", "ViewPager");
         widgetsCreatorManager.addWidgetsByTitle("List");
+        viewEditor.paletteWidget.finishExtraTitleGroups();
 
         viewEditor.paletteWidget.extraTitle("Library", 1);
         viewEditor.extraWidget("", "WaveSideBar", "WaveSideBar");
@@ -341,6 +343,7 @@ public class ViewEditorFragment extends qA {
         viewEditor.extraWidget("", "LottieAnimation", "LottieAnimation");
         viewEditor.extraWidget("", "OTPView", "OTPView");
         widgetsCreatorManager.addWidgetsByTitle("Library");
+        viewEditor.paletteWidget.finishExtraTitleGroups();
 
         viewEditor.paletteWidget.extraTitle("Google", 1);
         viewEditor.addWidget(PaletteWidget.b.l, "", "AdView", "AdView");
@@ -348,6 +351,7 @@ public class ViewEditorFragment extends qA {
         viewEditor.extraWidget("", "SignInButton", "SignInButton");
         viewEditor.extraWidget("", "YoutubePlayer", "YoutubePlayer");
         widgetsCreatorManager.addWidgetsByTitle("Google");
+        viewEditor.paletteWidget.finishExtraTitleGroups();
 
         viewEditor.paletteWidget.extraTitle("Date & Time", 1);
         viewEditor.extraWidget("", "AnalogClock", "AnalogClock");
@@ -356,6 +360,7 @@ public class ViewEditorFragment extends qA {
         viewEditor.extraWidget("", "DatePicker", "DatePicker");
         viewEditor.addWidget(PaletteWidget.b.k, "", "CalendarView", "CalendarView");
         widgetsCreatorManager.addWidgetsByTitle("Date & Time");
+        viewEditor.paletteWidget.finishExtraTitleGroups();
         widgetsCreatorManager.addExtraClasses();
         FluxPalette.populatePalette(viewEditor, requireContext());
     }
