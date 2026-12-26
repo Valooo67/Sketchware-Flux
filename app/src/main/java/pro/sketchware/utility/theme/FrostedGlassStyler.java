@@ -69,50 +69,89 @@ public final class FrostedGlassStyler {
             return;
         }
 
-        View contentView = activity.findViewById(android.R.id.content);
-        if (!(contentView instanceof ViewGroup)) return;
-        ViewGroup content = (ViewGroup) contentView;
-        BlurTarget target;
-        View explicitTarget = activity.findViewById(pro.sketchware.R.id.flux_blur_target);
-        if (explicitTarget instanceof BlurTarget) {
-            target = (BlurTarget) explicitTarget;
-        } else if (content.getChildCount() == 1 && content.getChildAt(0) instanceof BlurTarget) {
-            target = (BlurTarget) content.getChildAt(0);
-        } else {
-            if (content.getChildCount() == 0) return;
-            // Wrap every top-level child, not merely the first nested BlurTarget.
-            // Legacy screens often place drawers or overlays beside their own
-            // local blur target; the app-wide capture must include those siblings.
-            target = new BlurTarget(activity);
-            while (content.getChildCount() > 0) {
-                View child = content.getChildAt(0);
-                ViewGroup.LayoutParams sourceParams = child.getLayoutParams();
-                content.removeViewAt(0);
-                FrameLayout.LayoutParams frameParams;
-                if (sourceParams == null) {
-                    frameParams = new FrameLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT);
-                } else if (sourceParams instanceof FrameLayout.LayoutParams) {
-                    frameParams = (FrameLayout.LayoutParams) sourceParams;
-                } else {
-                    // The new parent is a FrameLayout. Convert the old root params
-                    // instead of handing Coordinator/Drawer/Constraint params to it.
-                    frameParams = new FrameLayout.LayoutParams(sourceParams);
-                }
-                target.addView(child, frameParams);
-            }
-            content.addView(target, new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        }
+        try {
+            View contentView = activity.findViewById(android.R.id.content);
+            if (!(contentView instanceof ViewGroup)) return;
+            ViewGroup content = (ViewGroup) contentView;
+            BlurTarget target;
+            View explicitTarget = activity.findViewById(pro.sketchware.R.id.flux_blur_target);
+            if (explicitTarget instanceof BlurTarget) {
+                target = (BlurTarget) explicitTarget;
+            } else if (content.getChildCount() == 1
+                    && content.getChildAt(0) instanceof BlurTarget) {
+                target = (BlurTarget) content.getChildAt(0);
+            } else {
+                int childCount = content.getChildCount();
+                if (childCount == 0) return;
 
-        FrostedGlassStyler styler = INSTALLED.get(target);
-        if (styler == null) {
-            styler = new FrostedGlassStyler(activity, target);
-            INSTALLED.put(target, styler);
-            target.getViewTreeObserver().addOnGlobalLayoutListener(styler.layoutListener);
+                // Snapshot the original hierarchy first. If any parent rejects the
+                // wrapper, restore every child before returning to the normal UI.
+                View[] children = new View[childCount];
+                ViewGroup.LayoutParams[] originalParams =
+                        new ViewGroup.LayoutParams[childCount];
+                for (int i = 0; i < childCount; i++) {
+                    children[i] = content.getChildAt(i);
+                    originalParams[i] = children[i].getLayoutParams();
+                }
+
+                target = new BlurTarget(activity);
+                try {
+                    for (int i = 0; i < children.length; i++) {
+                        View child = children[i];
+                        content.removeView(child);
+                        ViewGroup.LayoutParams sourceParams = originalParams[i];
+                        FrameLayout.LayoutParams frameParams;
+                        if (sourceParams == null) {
+                            frameParams = new FrameLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.MATCH_PARENT);
+                        } else if (sourceParams instanceof FrameLayout.LayoutParams) {
+                            frameParams = new FrameLayout.LayoutParams(
+                                    (FrameLayout.LayoutParams) sourceParams);
+                        } else {
+                            frameParams = new FrameLayout.LayoutParams(sourceParams);
+                        }
+                        target.addView(child, frameParams);
+                    }
+                    content.addView(target, new ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT));
+                } catch (RuntimeException error) {
+                    target.removeAllViews();
+                    for (int i = 0; i < children.length; i++) {
+                        View child = children[i];
+                        if (child.getParent() instanceof ViewGroup) {
+                            ((ViewGroup) child.getParent()).removeView(child);
+                        }
+                        if (child.getParent() == null) {
+                            content.addView(child,
+                                    Math.min(i, content.getChildCount()), originalParams[i]);
+                        }
+                    }
+                    Log.w("FrostedGlassStyler",
+                            "Could not install the root blur target; keeping the original layout",
+                            error);
+                    return;
+                }
+            }
+
+            FrostedGlassStyler styler = INSTALLED.get(target);
+            if (styler == null) {
+                styler = new FrostedGlassStyler(activity, target);
+                INSTALLED.put(target, styler);
+                ViewTreeObserver observer = target.getViewTreeObserver();
+                if (observer.isAlive()) {
+                    observer.addOnGlobalLayoutListener(styler.layoutListener);
+                }
+            }
+            styler.scan();
+        } catch (RuntimeException error) {
+            // Appearance is optional: never let an unsupported root/container
+            // contract crash an otherwise usable activity.
+            Log.w("FrostedGlassStyler",
+                    "Could not initialize Frosted Glass for " + activity.getClass().getName(),
+                    error);
         }
-        styler.scan();
     }
 
     private void scan() {
