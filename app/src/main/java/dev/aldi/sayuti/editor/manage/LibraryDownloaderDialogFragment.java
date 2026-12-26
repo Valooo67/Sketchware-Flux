@@ -397,8 +397,8 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
                     ArrayList<String> resolvedLibraries = new ArrayList<>(dependencies);
                     String[] coordinateParts = dependencyName.split(":");
                     if (coordinateParts.length == 3) {
-                        String rootLibraryName = coordinateParts[1] + "-v"
-                                + coordinateParts[2] + "-api" + minSdk;
+                        String rootLibraryName = coordinateParts[0] + "-" + coordinateParts[1]
+                                + "-v" + coordinateParts[2] + "-api" + minSdk;
                         if (!resolvedLibraries.contains(rootLibraryName)) {
                             resolvedLibraries.add(0, rootLibraryName);
                         }
