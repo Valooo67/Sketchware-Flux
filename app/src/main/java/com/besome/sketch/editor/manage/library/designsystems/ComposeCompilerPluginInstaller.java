@@ -42,6 +42,10 @@ public final class ComposeCompilerPluginInstaller {
     private ComposeCompilerPluginInstaller() {
     }
 
+    public static boolean isCurrentPluginFile(File file) {
+        return file != null && FILE_NAME.equals(file.getName());
+    }
+
     private static File getCachedFile() {
         // The compiler plugin is a host-side tool shared by all projects. Keep
         // one app-level cache so it is not duplicated inside/exported with projects.
@@ -145,6 +149,15 @@ public final class ComposeCompilerPluginInstaller {
         File active = getActiveFile(projectId);
         File parent = active.getParentFile();
         if (parent == null || (!parent.exists() && !parent.mkdirs())) return false;
+        File[] stalePlugins = parent.listFiles(file ->
+                file.getName().startsWith("compose-compiler-")
+                        && file.getName().endsWith(".jar")
+                        && !FILE_NAME.equals(file.getName()));
+        if (stalePlugins != null) {
+            for (File stale : stalePlugins) {
+                if (stale.isFile()) stale.delete();
+            }
+        }
         if (active.isFile() && isValidJar(active)) return true;
 
         File temporary = new File(parent, FILE_NAME + ".tmp");
@@ -168,7 +181,16 @@ public final class ComposeCompilerPluginInstaller {
 
     public static void deactivate(String projectId) {
         File active = getActiveFile(projectId);
-        if (active.exists()) active.delete();
+        File parent = active.getParentFile();
+        if (parent == null || !parent.isDirectory()) return;
+        File[] plugins = parent.listFiles(file ->
+                file.getName().startsWith("compose-compiler-")
+                        && (file.getName().endsWith(".jar") || file.getName().endsWith(".tmp")));
+        if (plugins != null) {
+            for (File plugin : plugins) {
+                if (plugin.isFile()) plugin.delete();
+            }
+        }
     }
 
     private static String getRegistrarClassName(File file) {
