@@ -22,6 +22,7 @@ import androidx.appcompat.widget.SwitchCompat;
 import com.besome.sketch.beans.ViewBean;
 import com.besome.sketch.editor.view.ViewEditor;
 import com.besome.sketch.editor.manage.library.designsystems.DesignSystemProjectConfig;
+import com.besome.sketch.editor.view.item.ItemFluxDesignView;
 
 import java.util.HashMap;
 import java.util.List;
@@ -358,7 +359,7 @@ public final class FluxPalette {
         if (button) {
             background = accent;
             foreground = Color.WHITE;
-            view.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.MEDIUM);
+            view.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
             view.setGravity(Gravity.CENTER);
         } else if (card) {
             background = source.startsWith("Apple") ? 0xFFF2F2F7 : 0xFFF8F7FC;
@@ -381,8 +382,7 @@ public final class FluxPalette {
         view.setBackground(surface);
         view.setTextColor(foreground);
         view.setTextSize(14);
-        view.setPadding((button ? 18 : 12) * density, 8 * density,
-                (button ? 18 : 12) * density, 8 * density);
+        view.setPadding(button ? 18 : 12, 8, button ? 18 : 12, 8);
         if (!"Apple HIG · iOS 18".equals(source)) {
             view.setElevation(Math.max(view.getElevation(), density));
         }
