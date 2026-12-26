@@ -222,6 +222,9 @@ public final class FluxPalette {
 
         String style = styleResourceFor(source, type);
         if (!style.isEmpty()) append(out, "style", style);
+        if ("Material 3 Expressive".equals(source)) {
+            append(out, "android:theme", "@style/Theme.Flux.Material3Expressive");
+        }
 
         // These packs own complete XML component styles. Appending generic
         // Android tint attributes afterwards would override their drawables.
