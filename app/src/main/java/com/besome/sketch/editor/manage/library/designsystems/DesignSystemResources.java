@@ -906,6 +906,17 @@ public final class DesignSystemResources {
                     import io.github.composefluent.component.ComboBox as FluentComboBox
                     import io.github.composefluent.component.Expander as FluentExpander
                     import io.github.composefluent.component.ListItem as FluentListItem
+                    import io.github.composefluent.component.SegmentedControl as FluentSegmentedControl
+                    import io.github.composefluent.component.SegmentedButton as FluentSegmentedButton
+                    import io.github.composefluent.component.SegmentedItemPosition
+                    import io.github.composefluent.component.TabRow as FluentTabRow
+                    import io.github.composefluent.component.TabItem as FluentTabItem
+                    import io.github.composefluent.component.NavigationView as FluentNavigationView
+                    import io.github.composefluent.component.NavigationDisplayMode
+                    import io.github.composefluent.component.CalendarDatePicker as FluentCalendarDatePicker
+                    import io.github.composefluent.component.Badge as FluentBadge
+                    import io.github.composefluent.component.InfoBar as FluentInfoBar
+                    import io.github.composefluent.component.InfoBarSeverity
                     import androidx.compose.ui.text.input.TextFieldValue
                     """);
             branches.append("""
@@ -926,6 +937,9 @@ public final class DesignSystemResources {
                         var checked by remember { mutableStateOf(false) }
                         var text by remember { mutableStateOf("") }
                         var progress by remember { mutableFloatStateOf(0.58f) }
+                        var selected by remember { mutableIntStateOf(0) }
+                        var selectedKey by remember { mutableStateOf("home") }
+                        var expanded by remember { mutableStateOf(false) }
                         when (type) {
                             "Button" -> FluentAccentButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
                                 FluentText(title)
@@ -982,6 +996,110 @@ public final class DesignSystemResources {
                             "List Item" -> FluentListItem(
                                 onClick = {},
                                 text = { FluentText(title) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            "Segmented Control" -> FluentSegmentedControl(
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                FluentSegmentedButton(
+                                    checked = selected == 0,
+                                    onCheckedChanged = { selected = if (it) 0 else selected },
+                                    position = SegmentedItemPosition.Start,
+                                    text = { FluentText("Day") }
+                                )
+                                FluentSegmentedButton(
+                                    checked = selected == 1,
+                                    onCheckedChanged = { selected = if (it) 1 else selected },
+                                    position = SegmentedItemPosition.Center,
+                                    text = { FluentText("Week") }
+                                )
+                                FluentSegmentedButton(
+                                    checked = selected == 2,
+                                    onCheckedChanged = { selected = if (it) 2 else selected },
+                                    position = SegmentedItemPosition.End,
+                                    text = { FluentText("Month") }
+                                )
+                            }
+                            "Tabs" -> FluentTabRow(
+                                selectedKey = { selectedKey },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                item(key = "home") {
+                                    FluentTabItem(
+                                        selected = selectedKey == "home",
+                                        onSelectedChanged = { if (it) selectedKey = "home" },
+                                        text = { FluentText("Home") }
+                                    )
+                                }
+                                item(key = "search") {
+                                    FluentTabItem(
+                                        selected = selectedKey == "search",
+                                        onSelectedChanged = { if (it) selectedKey = "search" },
+                                        text = { FluentText("Search") }
+                                    )
+                                }
+                                item(key = "profile") {
+                                    FluentTabItem(
+                                        selected = selectedKey == "profile",
+                                        onSelectedChanged = { if (it) selectedKey = "profile" },
+                                        text = { FluentText("Profile") }
+                                    )
+                                }
+                            }
+                            "Top App Bar" -> FluentNavigationView(
+                                modifier = Modifier.fillMaxWidth().height(170.dp),
+                                displayMode = NavigationDisplayMode.Top,
+                                title = { FluentText(title) },
+                                menuItems = {
+                                    menuItem(
+                                        selected = selected == 0,
+                                        onClick = { selected = 0 },
+                                        text = { FluentText("Home") },
+                                        icon = { FluentText("⌂") }
+                                    )
+                                    menuItem(
+                                        selected = selected == 1,
+                                        onClick = { selected = 1 },
+                                        text = { FluentText("Search") },
+                                        icon = { FluentText("⌕") }
+                                    )
+                                },
+                                pane = { FluentText("Navigation content") }
+                            )
+                            "Navigation Rail" -> FluentNavigationView(
+                                modifier = Modifier.fillMaxWidth().height(220.dp),
+                                displayMode = NavigationDisplayMode.LeftCompact,
+                                title = { FluentText(title) },
+                                menuItems = {
+                                    menuItem(
+                                        selected = selected == 0,
+                                        onClick = { selected = 0 },
+                                        text = { FluentText("Home") },
+                                        icon = { FluentText("⌂") }
+                                    )
+                                    menuItem(
+                                        selected = selected == 1,
+                                        onClick = { selected = 1 },
+                                        text = { FluentText("Search") },
+                                        icon = { FluentText("⌕") }
+                                    )
+                                    menuItem(
+                                        selected = selected == 2,
+                                        onClick = { selected = 2 },
+                                        text = { FluentText("Profile") },
+                                        icon = { FluentText("○") }
+                                    )
+                                },
+                                pane = { FluentText("Navigation content") }
+                            )
+                            "Date Picker" -> FluentCalendarDatePicker(onChoose = {})
+                            "Badge" -> FluentBadge(
+                                backgroundColor = FluentTheme.colors.fillAccent.default
+                            ) { FluentText("1") }
+                            "Alert" -> FluentInfoBar(
+                                title = { FluentText(title) },
+                                message = { FluentText("Details") },
+                                severity = InfoBarSeverity.Informational,
                                 modifier = Modifier.fillMaxWidth()
                             )
                             else -> FluentText(title)
