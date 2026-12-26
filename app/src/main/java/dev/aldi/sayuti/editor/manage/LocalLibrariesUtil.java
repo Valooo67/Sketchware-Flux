@@ -246,6 +246,10 @@ public class LocalLibrariesUtil {
                 // Merge every owner of every version into the selected version.
                 LinkedHashSet<String> owners = getDependencyOwners(selected);
                 boolean manual = Boolean.TRUE.equals(selected.get("manual"));
+                if (selected != candidate) {
+                    owners.addAll(getDependencyOwners(candidate));
+                    manual |= Boolean.TRUE.equals(candidate.get("manual"));
+                }
                 for (HashMap<String, Object> conflict : conflicts) {
                     owners.addAll(getDependencyOwners(conflict));
                     manual |= Boolean.TRUE.equals(conflict.get("manual"));
