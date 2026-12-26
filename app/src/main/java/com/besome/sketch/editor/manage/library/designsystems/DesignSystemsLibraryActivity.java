@@ -63,7 +63,7 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                     false,
                     "https://github.com/material-components/material-components-android",
                     "XML — use the style on only the component you want to change:\n"
-                            + "<Button\n"
+                            + "<com.google.android.material.button.MaterialButton\n"
                             + "    android:layout_width=\"wrap_content\"\n"
                             + "    android:layout_height=\"wrap_content\"\n"
                             + "    android:theme=\"@style/Theme.Flux.Material3Expressive\"\n"
