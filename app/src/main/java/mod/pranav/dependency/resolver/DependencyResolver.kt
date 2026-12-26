@@ -70,40 +70,50 @@ class DependencyResolver(
             repositoriesJson.writeText(DEFAULT_REPOS)
         }
         val configuredRepositories: ArrayList<HashMap<String, Any>> =
-            Gson().fromJson(repositoriesJson.readText(), Helper.TYPE_MAP_LIST)
+            try {
+                Gson().fromJson<ArrayList<HashMap<String, Any>>>(
+                    repositoriesJson.readText(), Helper.TYPE_MAP_LIST
+                ) ?: arrayListOf()
+            } catch (_: Exception) {
+                // A damaged optional repository list must not crash the library manager.
+                arrayListOf()
+            }
+
         var repositoriesUpdated = false
-        if (configuredRepositories.none { it["url"] == GOOGLE_MAVEN_URL }) {
+        if (configuredRepositories.none { (it["url"] as? String)?.trimEnd('/') == GOOGLE_MAVEN_URL }) {
             configuredRepositories.add(
                 hashMapOf("url" to GOOGLE_MAVEN_URL, "name" to "Google Maven")
             )
             repositoriesUpdated = true
         }
-        if (configuredRepositories.none { it["url"] == JITPACK_URL }) {
+        if (configuredRepositories.none { (it["url"] as? String)?.trimEnd('/') == JITPACK_URL }) {
             configuredRepositories.add(
                 hashMapOf("url" to JITPACK_URL, "name" to "JitPack")
             )
             repositoriesUpdated = true
         }
         if (repositoriesUpdated) {
-            repositoriesJson.writeText(Gson().toJson(configuredRepositories))
-        }
-        configuredRepositories.forEach {
-            val url: String? = it["url"] as String?
-            if (url != null) {
-                repositories.add(object : Repository {
-                    override fun getName(): String {
-                        return it["name"] as String
-                    }
-
-                    override fun getURL(): String {
-                        return if (url.endsWith("/")) {
-                            url.substringBeforeLast("/")
-                        } else {
-                            url
-                        }
-                    }
-                })
+            try {
+                repositoriesJson.writeText(Gson().toJson(configuredRepositories))
+            } catch (_: Exception) {
+                // The in-memory defaults still allow this dependency resolution attempt.
             }
+        }
+
+        configuredRepositories.forEach { repository ->
+            val configuredUrl = repository["url"] as? String ?: return@forEach
+            val normalizedUrl = configuredUrl.trim().trimEnd('/')
+            if (normalizedUrl.isEmpty()
+                || repositories.any { it.getURL().trimEnd('/') == normalizedUrl }) {
+                return@forEach
+            }
+            repositories.add(object : Repository {
+                override fun getName(): String {
+                    return repository["name"] as? String ?: normalizedUrl
+                }
+
+                override fun getURL(): String = normalizedUrl
+            })
         }
     }
 
@@ -209,27 +219,19 @@ class DependencyResolver(
 
         if (dependency.extension == "aar") {
             callback.unzipping(dependency)
-            unzip(
-                Paths.get(
-                    downloadPath,
-                    "${dirName(dependency)}",
-                    "classes.aar"
+            val archive = Paths.get(downloadPath, dirName(dependency), "classes.aar")
+            try {
+                clearExtractedFiles(archive)
+                unzip(archive)
+                Files.deleteIfExists(archive)
+                val packageName = findPackageName(
+                    archive.parent.toAbsolutePath().toString(), dependency.groupId
                 )
-            )
-            Files.delete(
-                Paths.get(
-                    downloadPath,
-                    "${dirName(dependency)}",
-                    "classes.aar"
-                )
-            )
-            val packageName = findPackageName(
-                Paths.get(downloadPath, "${dirName(dependency)}")
-                    .toAbsolutePath().toString(),
-                dependency.groupId
-            )
-            Paths.get(downloadPath, "${dirName(dependency)}", "config")
-                .writeText(packageName)
+                archive.parent.resolve("config").writeText(packageName)
+            } catch (e: Exception) {
+                callback.onResolutionError(e)
+                return@runBlocking
+            }
         }
 
         val jar = Paths.get(
@@ -266,7 +268,10 @@ class DependencyResolver(
             println("Resolving dependency: ${dep.artifactId} v${dep.version}")
             if (dep.extension != "jar" && dep.extension != "aar") {
                 callback.invalidPackaging(dep)
-                return@forEach
+                callback.onResolutionError(
+                    IllegalArgumentException("Unsupported transitive dependency packaging: $dep")
+                )
+                return@runBlocking
             }
 
             if (dep.version.isEmpty()) {
@@ -291,11 +296,18 @@ class DependencyResolver(
 
             if (dep.extension == "aar") {
                 callback.unzipping(dep)
-                unzip(path)
-                Files.delete(path)
-                val packageName =
-                    findPackageName(path.parent.toAbsolutePath().toString(), dep.groupId)
-                path.parent.resolve("config").writeText(packageName)
+                try {
+                    clearExtractedFiles(path)
+                    unzip(path)
+                    Files.deleteIfExists(path)
+                    val packageName = findPackageName(
+                        path.parent.toAbsolutePath().toString(), dep.groupId
+                    )
+                    path.parent.resolve("config").writeText(packageName)
+                } catch (e: Exception) {
+                    callback.onResolutionError(e)
+                    return@runBlocking
+                }
             }
 
             val jar = if (dep.extension == "jar") path else Paths.get(
@@ -356,11 +368,25 @@ class DependencyResolver(
      */
     private fun dirName(dep: Artifact) = "${dep.artifactId}-v${dep.version}-api$minApiLevel"
 
+    private fun clearExtractedFiles(archive: Path) {
+        val directory = archive.parent ?: return
+        if (Files.notExists(directory)) return
+        Files.list(directory).use { children ->
+            children.filter { it != archive }.forEach { child ->
+                child.toFile().deleteRecursively()
+            }
+        }
+    }
+
     private fun unzip(path: Path) {
-        val zipFile = ZipFile(path.toFile())
-        zipFile.use { zip ->
+        val root = path.parent?.normalize()
+            ?: throw IllegalArgumentException("Archive has no parent directory: $path")
+        ZipFile(path.toFile()).use { zip ->
             zip.entries().asSequence().forEach { entry ->
-                val entryDestination = path.parent.resolve(entry.name)
+                val entryDestination = root.resolve(entry.name).normalize()
+                if (!entryDestination.startsWith(root)) {
+                    throw IllegalArgumentException("Unsafe archive entry: ${entry.name}")
+                }
                 if (entry.isDirectory) {
                     Files.createDirectories(entryDestination)
                 } else {
