@@ -665,6 +665,412 @@ public final class DesignSystemResources {
         remove(new File(valuesDir(projectId, "values"), "flux_frosted_glass_styles.xml"));
     }
 
+    private static File liquidGlassSourceFile(String projectId) {
+        return new File(new File(new FilePathUtil().getPathJava(projectId),
+                "flux-generated"), "FluxLiquidGlass.kt");
+    }
+
+    /**
+     * Generates reusable Compose controls backed by Kyant's real Backdrop renderer.
+     * The controls share a backdrop captured by FluxLiquidGlassHost, so blur and
+     * lens refraction sample the actual content behind each glass surface.
+     */
+    public static boolean installLiquidGlass(String projectId) {
+        String kotlin = """
+                package com.flux.design.liquidglass
+
+                import androidx.compose.animation.core.animateDpAsState
+                import androidx.compose.foundation.background
+                import androidx.compose.foundation.clickable
+                import androidx.compose.foundation.gestures.detectDragGestures
+                import androidx.compose.foundation.gestures.detectTapGestures
+                import androidx.compose.foundation.layout.AlignmentLine
+                import androidx.compose.foundation.layout.Arrangement
+                import androidx.compose.foundation.layout.Box
+                import androidx.compose.foundation.layout.BoxScope
+                import androidx.compose.foundation.layout.BoxWithConstraints
+                import androidx.compose.foundation.layout.Column
+                import androidx.compose.foundation.layout.ColumnScope
+                import androidx.compose.foundation.layout.Row
+                import androidx.compose.foundation.layout.RowScope
+                import androidx.compose.foundation.layout.fillMaxSize
+                import androidx.compose.foundation.layout.fillMaxWidth
+                import androidx.compose.foundation.layout.height
+                import androidx.compose.foundation.layout.heightIn
+                import androidx.compose.foundation.layout.offset
+                import androidx.compose.foundation.layout.padding
+                import androidx.compose.foundation.layout.size
+                import androidx.compose.foundation.layout.width
+                import androidx.compose.foundation.shape.RoundedCornerShape
+                import androidx.compose.foundation.selection.toggleable
+                import androidx.compose.foundation.text.BasicText
+                import androidx.compose.runtime.Composable
+                import androidx.compose.runtime.getValue
+                import androidx.compose.ui.Alignment
+                import androidx.compose.ui.Modifier
+                import androidx.compose.ui.draw.clip
+                import androidx.compose.ui.graphics.Color
+                import androidx.compose.ui.graphics.drawscope.Stroke
+                import androidx.compose.ui.input.pointer.pointerInput
+                import androidx.compose.ui.semantics.Role
+                import androidx.compose.ui.text.TextStyle
+                import androidx.compose.ui.unit.dp
+                import com.kyant.backdrop.Backdrop
+                import com.kyant.backdrop.backdrops.layerBackdrop
+                import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+                import com.kyant.backdrop.drawBackdrop
+                import com.kyant.backdrop.effects.blur
+                import com.kyant.backdrop.effects.lens
+                import com.kyant.backdrop.effects.vibrancy
+                import com.kyant.shapes.Capsule
+
+                /**
+                 * Captures the real background once. Place all Liquid Glass controls
+                 * inside the content slot and pass them the supplied Backdrop.
+                 */
+                @Composable
+                fun FluxLiquidGlassHost(
+                    modifier: Modifier = Modifier,
+                    background: @Composable BoxScope.() -> Unit,
+                    content: @Composable BoxScope.(Backdrop) -> Unit
+                ) {
+                    val backdrop = rememberLayerBackdrop()
+                    Box(modifier) {
+                        Box(
+                            Modifier.fillMaxSize().layerBackdrop(backdrop),
+                            content = background
+                        )
+                        content(backdrop)
+                    }
+                }
+
+                @Composable
+                fun FluxLiquidGlassSurface(
+                    backdrop: Backdrop,
+                    modifier: Modifier = Modifier,
+                    content: @Composable BoxScope.() -> Unit
+                ) {
+                    Box(
+                        modifier.drawBackdrop(
+                            backdrop = backdrop,
+                            shape = { RoundedCornerShape(24.dp) },
+                            effects = {
+                                vibrancy()
+                                blur(12.dp.toPx())
+                                lens(8.dp.toPx(), 22.dp.toPx())
+                            },
+                            onDrawSurface = {
+                                drawRect(Color.White.copy(alpha = 0.13f))
+                            },
+                            onDrawFront = {
+                                drawRoundRect(
+                                    color = Color.White.copy(alpha = 0.36f),
+                                    style = Stroke(1.dp.toPx())
+                                )
+                            }
+                        ),
+                        content = content
+                    )
+                }
+
+                @Composable
+                fun FluxLiquidGlassCard(
+                    backdrop: Backdrop,
+                    modifier: Modifier = Modifier,
+                    content: @Composable ColumnScope.() -> Unit
+                ) {
+                    Column(
+                        modifier.drawBackdrop(
+                            backdrop = backdrop,
+                            shape = { RoundedCornerShape(24.dp) },
+                            effects = {
+                                vibrancy()
+                                blur(14.dp.toPx())
+                                lens(9.dp.toPx(), 24.dp.toPx())
+                            },
+                            onDrawSurface = {
+                                drawRect(Color.White.copy(alpha = 0.15f))
+                            },
+                            onDrawFront = {
+                                drawRoundRect(
+                                    color = Color.White.copy(alpha = 0.42f),
+                                    style = Stroke(1.dp.toPx())
+                                )
+                            }
+                        ).padding(18.dp),
+                        content = content
+                    )
+                }
+
+                @Composable
+                fun FluxLiquidGlassButton(
+                    backdrop: Backdrop,
+                    onClick: () -> Unit,
+                    modifier: Modifier = Modifier,
+                    enabled: Boolean = true,
+                    content: @Composable RowScope.() -> Unit
+                ) {
+                    Row(
+                        modifier
+                            .drawBackdrop(
+                                backdrop = backdrop,
+                                shape = { Capsule() },
+                                effects = {
+                                    vibrancy()
+                                    blur(2.dp.toPx())
+                                    lens(12.dp.toPx(), 24.dp.toPx())
+                                },
+                                onDrawSurface = {
+                                    drawRect(Color.White.copy(alpha = 0.20f))
+                                },
+                                onDrawFront = {
+                                    drawRoundRect(
+                                        color = Color.White.copy(alpha = 0.56f),
+                                        style = Stroke(1.dp.toPx())
+                                    )
+                                }
+                            )
+                            .clickable(
+                                enabled = enabled,
+                                interactionSource = null,
+                                indication = null,
+                                role = Role.Button,
+                                onClick = onClick
+                            )
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = 18.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                        content = content
+                    )
+                }
+
+                @Composable
+                fun FluxLiquidGlassSwitch(
+                    backdrop: Backdrop,
+                    checked: Boolean,
+                    onCheckedChange: (Boolean) -> Unit,
+                    modifier: Modifier = Modifier,
+                    enabled: Boolean = true
+                ) {
+                    val thumbOffset by animateDpAsState(
+                        targetValue = if (checked) 32.dp else 4.dp,
+                        label = "Liquid Glass switch thumb"
+                    )
+                    Box(
+                        modifier
+                            .width(64.dp)
+                            .height(36.dp)
+                            .drawBackdrop(
+                                backdrop = backdrop,
+                                shape = { Capsule() },
+                                effects = {
+                                    vibrancy()
+                                    blur(5.dp.toPx())
+                                    lens(9.dp.toPx(), 18.dp.toPx())
+                                },
+                                onDrawSurface = {
+                                    drawRect(
+                                        if (checked) Color(0x663B91FF)
+                                        else Color.White.copy(alpha = 0.16f)
+                                    )
+                                }
+                            )
+                            .toggleable(
+                                value = checked,
+                                enabled = enabled,
+                                role = Role.Switch,
+                                onValueChange = onCheckedChange
+                            )
+                    ) {
+                        Box(
+                            Modifier
+                                .align(Alignment.CenterStart)
+                                .offset(x = thumbOffset)
+                                .size(28.dp)
+                                .drawBackdrop(
+                                    backdrop = backdrop,
+                                    shape = { Capsule() },
+                                    effects = {
+                                        vibrancy()
+                                        blur(3.dp.toPx())
+                                        lens(7.dp.toPx(), 16.dp.toPx())
+                                    },
+                                    onDrawSurface = {
+                                        drawRect(Color.White.copy(alpha = 0.62f))
+                                    },
+                                    onDrawFront = {
+                                        drawRoundRect(
+                                            color = Color.White.copy(alpha = 0.76f),
+                                            style = Stroke(1.dp.toPx())
+                                        )
+                                    }
+                                )
+                        )
+                    }
+                }
+
+                @Composable
+                fun FluxLiquidGlassSlider(
+                    backdrop: Backdrop,
+                    value: Float,
+                    onValueChange: (Float) -> Unit,
+                    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+                    modifier: Modifier = Modifier
+                ) {
+                    val span = valueRange.endInclusive - valueRange.start
+                    val fraction = if (span > 0f) {
+                        ((value - valueRange.start) / span).coerceIn(0f, 1f)
+                    } else {
+                        0f
+                    }
+                    BoxWithConstraints(
+                        modifier = modifier
+                            .fillMaxWidth()
+                            .height(40.dp)
+                            .pointerInput(valueRange) {
+                                detectTapGestures { point ->
+                                    val range = valueRange.endInclusive - valueRange.start
+                                    if (range > 0f && size.width > 0) {
+                                        val progress = (point.x / size.width).coerceIn(0f, 1f)
+                                        onValueChange(valueRange.start + range * progress)
+                                    }
+                                }
+                            }
+                            .pointerInput(valueRange) {
+                                detectDragGestures { change, _ ->
+                                    change.consume()
+                                    val range = valueRange.endInclusive - valueRange.start
+                                    if (range > 0f && size.width > 0) {
+                                        val progress =
+                                            (change.position.x / size.width).coerceIn(0f, 1f)
+                                        onValueChange(valueRange.start + range * progress)
+                                    }
+                                }
+                            },
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .drawBackdrop(
+                                    backdrop = backdrop,
+                                    shape = { Capsule() },
+                                    effects = {
+                                        blur(2.dp.toPx())
+                                        lens(3.dp.toPx(), 8.dp.toPx())
+                                    },
+                                    onDrawSurface = {
+                                        drawRect(Color.White.copy(alpha = 0.22f))
+                                    }
+                                )
+                        )
+                        Box(
+                            Modifier
+                                .fillMaxWidth(fraction)
+                                .height(6.dp)
+                                .clip(Capsule())
+                                .background(Color(0xCC58A6FF))
+                        )
+                        Box(
+                            Modifier
+                                .offset(x = (maxWidth - 28.dp) * fraction)
+                                .size(28.dp)
+                                .drawBackdrop(
+                                    backdrop = backdrop,
+                                    shape = { Capsule() },
+                                    effects = {
+                                        vibrancy()
+                                        blur(3.dp.toPx())
+                                        lens(8.dp.toPx(), 18.dp.toPx())
+                                    },
+                                    onDrawSurface = {
+                                        drawRect(Color.White.copy(alpha = 0.68f))
+                                    },
+                                    onDrawFront = {
+                                        drawRoundRect(
+                                            color = Color.White.copy(alpha = 0.82f),
+                                            style = Stroke(1.dp.toPx())
+                                        )
+                                    }
+                                )
+                        )
+                    }
+                }
+
+                @Composable
+                fun FluxLiquidGlassNavigationBar(
+                    backdrop: Backdrop,
+                    items: List<String>,
+                    selectedIndex: Int,
+                    onSelectedIndexChange: (Int) -> Unit,
+                    modifier: Modifier = Modifier
+                ) {
+                    Row(
+                        modifier
+                            .drawBackdrop(
+                                backdrop = backdrop,
+                                shape = { RoundedCornerShape(28.dp) },
+                                effects = {
+                                    vibrancy()
+                                    blur(12.dp.toPx())
+                                    lens(8.dp.toPx(), 22.dp.toPx())
+                                },
+                                onDrawSurface = {
+                                    drawRect(Color.White.copy(alpha = 0.16f))
+                                }
+                            )
+                            .padding(5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        items.forEachIndexed { index, label ->
+                            val selected = index == selectedIndex
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .then(
+                                        if (selected) {
+                                            Modifier.drawBackdrop(
+                                                backdrop = backdrop,
+                                                shape = { Capsule() },
+                                                effects = {
+                                                    vibrancy()
+                                                    blur(3.dp.toPx())
+                                                    lens(7.dp.toPx(), 16.dp.toPx())
+                                                },
+                                                onDrawSurface = {
+                                                    drawRect(Color.White.copy(alpha = 0.30f))
+                                                }
+                                            )
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
+                                    .clip(Capsule())
+                                    .clickable { onSelectedIndexChange(index) }
+                                    .padding(horizontal = 8.dp, vertical = 11.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                BasicText(
+                                    text = label,
+                                    style = TextStyle(
+                                        color = if (selected) Color(0xFF17436F)
+                                        else Color(0xFF475569)
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+                """;
+        return write(liquidGlassSourceFile(projectId), kotlin);
+    }
+
+    public static void removeLiquidGlass(String projectId) {
+        remove(liquidGlassSourceFile(projectId));
+    }
+
     public static boolean installStylePack(String projectId, String id) {
         return switch (id) {
             case DesignSystemProjectConfig.NEUMORPHISM -> installNeumorphism(projectId);
