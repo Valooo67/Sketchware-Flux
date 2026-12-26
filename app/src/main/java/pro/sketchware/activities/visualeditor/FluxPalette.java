@@ -107,10 +107,11 @@ public final class FluxPalette {
                 || "Menu".equals(type) || "Table".equals(type)
                 || "Tree".equals(type) || "File Upload".equals(type)
                 || "Carousel".equals(type) || "Pagination".equals(type)
-                || "Breadcrumb".equals(type) || "Top App Bar".equals(type)
-                || "Bottom App Bar".equals(type) || "Navigation Rail".equals(type)
-                || "Stepper".equals(type) || "Alert".equals(type)) return false;
-        if ("Accordion".equals(type) && !"Microsoft Fluent 2".equals(source)) return false;
+                || "Breadcrumb".equals(type) || "Bottom App Bar".equals(type)
+                || "Stepper".equals(type)) return false;
+        if (("Top App Bar".equals(type) || "Navigation Rail".equals(type)
+                || "Alert".equals(type) || "Accordion".equals(type))
+                && !"Microsoft Fluent 2".equals(source)) return false;
 
         // Compose libraries expose their real control families through their
         // original component APIs. Keep this palette restricted to controls
@@ -126,7 +127,9 @@ public final class FluxPalette {
         if ("Microsoft Fluent 2".equals(source)) {
             return isOneOf(type, "Text", "Heading", "Button", "Icon Button", "Text Field",
                     "Search Field", "Dropdown", "Select", "Switch", "Checkbox", "Radio Button",
-                    "Slider", "Progress", "Circular Progress", "Spinner", "Accordion", "List Item");
+                    "Slider", "Progress", "Circular Progress", "Spinner", "Accordion", "List Item",
+                    "Segmented Control", "Tabs", "Top App Bar", "Navigation Rail",
+                    "Date Picker", "Badge", "Alert");
         }
         if ("Apple HIG · iOS 18".equals(source)) {
             return isOneOf(type, "Text", "Heading", "Button", "Icon Button", "Text Field",
