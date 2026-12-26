@@ -248,16 +248,22 @@ public class PaletteWidget extends LinearLayout {
         content.setVisibility(initiallyExpanded ? View.VISIBLE : View.GONE);
         expandIcon.setImageResource(initiallyExpanded
                 ? R.drawable.ic_mtrl_arrow_up : R.drawable.ic_mtrl_arrow_down);
-        header.setContentDescription(title + (initiallyExpanded
-                ? " — collapse category" : " — expand category"));
+        header.setContentDescription(context.getString(
+                initiallyExpanded
+                        ? R.string.component_palette_collapse_category
+                        : R.string.component_palette_expand_category,
+                title));
 
         header.setOnClickListener(v -> {
             boolean expand = content.getVisibility() != View.VISIBLE;
             content.setVisibility(expand ? View.VISIBLE : View.GONE);
             expandIcon.setImageResource(expand
                     ? R.drawable.ic_mtrl_arrow_up : R.drawable.ic_mtrl_arrow_down);
-            header.setContentDescription(title + (expand
-                    ? " — collapse category" : " — expand category"));
+            header.setContentDescription(context.getString(
+                    expand
+                            ? R.string.component_palette_collapse_category
+                            : R.string.component_palette_expand_category,
+                    title));
             preferences.edit().putBoolean(preferenceKey, expand).apply();
         });
 
