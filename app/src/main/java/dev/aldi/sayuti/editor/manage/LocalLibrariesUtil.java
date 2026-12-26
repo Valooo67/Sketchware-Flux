@@ -228,43 +228,48 @@ public class LocalLibrariesUtil {
                 ArrayList<HashMap<String, Object>> conflicts = new ArrayList<>();
                 HashMap<String, Object> selected = candidate;
                 String selectedName = name;
+                String selectedVersion = version;
 
                 for (Map.Entry<String, HashMap<String, Object>> entry : byName.entrySet()) {
                     HashMap<String, Object> existing = entry.getValue();
                     if (existing == candidate) continue;
-                    if (!groupId.equals(existing.get("groupId"))
-                            || !artifactId.equals(existing.get("artifactId"))) continue;
+
+                    String existingGroup = String.valueOf(existing.get("groupId"));
+                    String existingArtifact = String.valueOf(existing.get("artifactId"));
+                    String existingVersion = existing.get("version") == null
+                            ? legacyArtifactVersion(entry.getKey())
+                            : String.valueOf(existing.get("version"));
+                    boolean sameCoordinate = groupId.equals(existingGroup)
+                            && artifactId.equals(existingArtifact);
+                    // Migrate entries created by the older artifactId-only cache naming.
+                    if (!sameCoordinate && existing.get("groupId") == null) {
+                        sameCoordinate = artifactId.equals(legacyArtifactId(entry.getKey()));
+                    }
+                    if (!sameCoordinate || existingVersion == null) continue;
 
                     conflicts.add(existing);
-                    String existingVersion = String.valueOf(existing.get("version"));
-                    if (compareVersions(existingVersion, String.valueOf(selected.get("version"))) > 0) {
+                    if (compareVersions(existingVersion, selectedVersion) > 0) {
                         selected = existing;
                         selectedName = entry.getKey();
+                        selectedVersion = existingVersion;
                     }
                 }
 
                 // Merge every owner of every version into the selected version.
-                LinkedHashSet<String> owners = getDependencyOwners(selected);
-                boolean manual = Boolean.TRUE.equals(selected.get("manual"));
-                if (selected != candidate) {
-                    owners.addAll(getDependencyOwners(candidate));
-                    manual |= Boolean.TRUE.equals(candidate.get("manual"));
-                }
+                // Start with the candidate so owners are retained even when an
+                // already-installed higher version wins the conflict.
+                LinkedHashSet<String> owners = getDependencyOwners(candidate);
+                boolean manual = Boolean.TRUE.equals(candidate.get("manual"));
                 for (HashMap<String, Object> conflict : conflicts) {
                     owners.addAll(getDependencyOwners(conflict));
                     manual |= Boolean.TRUE.equals(conflict.get("manual"));
                 }
                 owners.add(dependency);
+                selected.put("groupId", groupId);
+                selected.put("artifactId", artifactId);
+                selected.put("version", selectedVersion);
                 if (manual) selected.put("manual", true);
                 setDependencyOwners(selected, owners);
-
-                // The selected directory must match the current project's minSdk.
-                // For equal versions, prefer the newly resolved directory.
-                if (selected != candidate
-                        && compareVersions(version, String.valueOf(selected.get("version"))) == 0) {
-                    selected = candidate;
-                    selectedName = name;
-                }
 
                 for (HashMap<String, Object> conflict : conflicts) {
                     byName.values().remove(conflict);
@@ -275,6 +280,23 @@ public class LocalLibrariesUtil {
         }
 
         writeFile(localLibFile, new Gson().toJson(new ArrayList<>(byName.values())));
+    }
+
+    private static String legacyArtifactId(String name) {
+        int versionMarker = name.lastIndexOf("-v");
+        int apiMarker = name.lastIndexOf("-api");
+        if (versionMarker <= 0 || apiMarker <= versionMarker + 2) return null;
+        String version = name.substring(versionMarker + 2, apiMarker);
+        if (version.isEmpty() || !Character.isDigit(version.charAt(0))) return null;
+        return name.substring(0, versionMarker);
+    }
+
+    private static String legacyArtifactVersion(String name) {
+        int versionMarker = name.lastIndexOf("-v");
+        int apiMarker = name.lastIndexOf("-api");
+        if (versionMarker <= 0 || apiMarker <= versionMarker + 2) return null;
+        String version = name.substring(versionMarker + 2, apiMarker);
+        return !version.isEmpty() && Character.isDigit(version.charAt(0)) ? version : null;
     }
 
     private static void mergeArtifactMetadata(Map<String, Object> target,
