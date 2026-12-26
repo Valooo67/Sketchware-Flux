@@ -225,7 +225,7 @@ public final class FluxPalette {
             return out.toString();
         }
 
-        String style = styleResourceFor(source, type);
+        String style = styleResourceFor(source, type, variant);
         if (!style.isEmpty()) append(out, "style", style);
         if ("Material 3 Expressive".equals(source)) {
             append(out, "android:theme", "@style/Theme.Flux.Material3Expressive");
@@ -300,13 +300,15 @@ public final class FluxPalette {
                 || "Frosted Glass".equals(source);
     }
 
-    private static String styleResourceFor(String source, String type) {
-        String component = "Button".equals(type) || "Icon Button".equals(type)
-                || "Floating Action Button".equals(type) || "Chip".equals(type) ? "Button"
+    private static String styleResourceFor(String source, String type, String variant) {
+        String component = "Button".equals(type) ? "Button"
+                : "Icon Button".equals(type) ? "IconButton"
+                : "Floating Action Button".equals(type) ? "FloatingActionButton"
                 : "Card".equals(type) ? "Card"
                 : "Text Field".equals(type) || "Text Area".equals(type)
                 || "Password Field".equals(type) || "Number Input".equals(type)
                 || "Search Field".equals(type) ? "TextField"
+                : "Chip".equals(type) ? "Button"
                 : "Switch".equals(type) ? "Switch"
                 : "Checkbox".equals(type) ? "CheckBox"
                 : "Radio Button".equals(type) ? "RadioButton"
@@ -320,8 +322,28 @@ public final class FluxPalette {
                 : "Badge".equals(type) ? "Badge"
                 : "Divider".equals(type) ? "Divider" : "";
         if (component.isEmpty()) return "";
-        if ("Material 3 Expressive".equals(source) && "Button".equals(component)) {
-            return "@style/Widget.Flux.Material3Expressive.Button";
+        if ("Material 3 Expressive".equals(source)) {
+            if ("Button".equals(component)) {
+                String suffix = "Tonal".equals(variant) ? ".Tonal"
+                        : "Outlined".equals(variant) ? ".Outlined"
+                        : "Elevated".equals(variant) ? ".Elevated"
+                        : "Text".equals(variant) ? ".Text" : "";
+                return "@style/Widget.Flux.Material3Expressive.Button" + suffix;
+            }
+            if ("IconButton".equals(component)) {
+                String suffix = "Tonal".equals(variant) ? ".Tonal"
+                        : "Outlined".equals(variant) ? ".Outlined"
+                        : "Standard".equals(variant) ? ".Standard" : ".Filled";
+                return "@style/Widget.Flux.Material3Expressive.IconButton" + suffix;
+            }
+            if ("FloatingActionButton".equals(component)) {
+                String suffix = "Large".equals(variant) ? ".Large"
+                        : "Medium".equals(variant) ? ".Medium" : "";
+                return "@style/Widget.Flux.Material3Expressive.FloatingActionButton" + suffix;
+            }
+            if ("NavigationBar".equals(component)) {
+                return "@style/Widget.Flux.Material3Expressive.BottomNavigationView";
+            }
         }
         if ("IBM Carbon".equals(source)) {
             if ("Button".equals(component)) return "@style/Widget.FluxCarbon.Button";
