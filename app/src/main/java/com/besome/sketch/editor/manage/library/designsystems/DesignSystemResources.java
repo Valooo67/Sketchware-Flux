@@ -141,6 +141,64 @@ public final class DesignSystemResources {
                         <item name="android:background">@color/flux_carbon_layer_01</item>
                         <item name="android:padding">16dp</item>
                     </style>
+                    <style name="Widget.FluxCarbon.TextField" parent="@android:style/Widget.Material.EditText">
+                        <item name="android:background">@drawable/flux_carbon_field</item>
+                        <item name="android:textColor">@color/flux_carbon_text_primary</item>
+                        <item name="android:hintTextColor">@color/flux_carbon_text_secondary</item>
+                        <item name="android:minHeight">40dp</item>
+                        <item name="android:paddingStart">16dp</item>
+                        <item name="android:paddingEnd">16dp</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Switch" parent="@android:style/Widget.Material.CompoundButton.Switch">
+                        <item name="android:thumbTint">@color/flux_carbon_button_primary</item>
+                        <item name="android:trackTint">@color/flux_carbon_border_subtle</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.CheckBox">
+                        <item name="android:buttonTint">@color/flux_carbon_button_primary</item>
+                        <item name="android:textColor">@color/flux_carbon_text_primary</item>
+                        <item name="android:minHeight">48dp</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.RadioButton">
+                        <item name="android:buttonTint">@color/flux_carbon_button_primary</item>
+                        <item name="android:textColor">@color/flux_carbon_text_primary</item>
+                        <item name="android:minHeight">48dp</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Slider">
+                        <item name="android:progressTint">@color/flux_carbon_button_primary</item>
+                        <item name="android:secondaryProgressTint">@color/flux_carbon_button_primary</item>
+                        <item name="android:progressBackgroundTint">@color/flux_carbon_border_subtle</item>
+                        <item name="android:thumbTint">@color/flux_carbon_button_primary</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Tabs">
+                        <item name="tabIndicatorColor">@color/flux_carbon_button_primary</item>
+                        <item name="tabIndicatorHeight">2dp</item>
+                        <item name="tabSelectedTextColor">@color/flux_carbon_text_primary</item>
+                        <item name="tabTextColor">@color/flux_carbon_text_secondary</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.NavigationBar">
+                        <item name="android:background">@color/flux_carbon_background</item>
+                        <item name="itemIconTint">@color/flux_carbon_link_primary</item>
+                        <item name="itemTextColor">@color/flux_carbon_text_primary</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Progress">
+                        <item name="android:indeterminateTint">@color/flux_carbon_button_primary</item>
+                        <item name="android:progressTint">@color/flux_carbon_button_primary</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Text">
+                        <item name="android:textColor">@color/flux_carbon_text_primary</item>
+                        <item name="android:textSize">14sp</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Badge">
+                        <item name="android:background">@color/flux_carbon_layer_01</item>
+                        <item name="android:textColor">@color/flux_carbon_text_primary</item>
+                        <item name="android:textSize">12sp</item>
+                        <item name="android:paddingLeft">8dp</item>
+                        <item name="android:paddingRight">8dp</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Divider">
+                        <item name="android:background">@color/flux_carbon_border_subtle</item>
+                        <item name="android:minHeight">1dp</item>
+                    </style>
                     <style name="TextAppearance.FluxCarbon.Body">
                         <item name="android:textColor">@color/flux_carbon_text_primary</item>
                         <item name="android:textSize">14sp</item>
@@ -158,11 +216,20 @@ public final class DesignSystemResources {
                     </item>
                 </ripple>
                 """;
+        String field = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+                    <solid android:color="@color/flux_carbon_layer_01" />
+                    <corners android:radius="0dp" />
+                    <stroke android:width="1dp" android:color="@color/flux_carbon_border_subtle" />
+                </shape>
+                """;
 
         boolean ready = writeValues(projectId, CARBON_COLORS, light)
                 && writeNightValues(projectId, CARBON_COLORS, dark)
                 && writeValues(projectId, CARBON_STYLES, styles)
-                && writeDrawable(projectId, CARBON_DRAWABLE, drawable);
+                && writeDrawable(projectId, CARBON_DRAWABLE, drawable)
+                && writeDrawable(projectId, "flux_carbon_field.xml", field);
         if (!ready) removeCarbon(projectId);
         return ready;
     }
@@ -172,6 +239,7 @@ public final class DesignSystemResources {
         remove(new File(valuesDir(projectId, "values-night"), CARBON_COLORS));
         remove(new File(valuesDir(projectId, "values"), CARBON_STYLES));
         remove(new File(valuesDir(projectId, "drawable"), CARBON_DRAWABLE));
+        remove(new File(valuesDir(projectId, "drawable"), "flux_carbon_field.xml"));
     }
 
 
