@@ -279,7 +279,18 @@ public final class FluxPalette {
                 : "Text Field".equals(type) || "Text Area".equals(type)
                 || "Password Field".equals(type) || "Number Input".equals(type)
                 || "Search Field".equals(type) ? "TextField"
-                : "Switch".equals(type) ? "Switch" : "";
+                : "Switch".equals(type) ? "Switch"
+                : "Checkbox".equals(type) ? "CheckBox"
+                : "Radio Button".equals(type) ? "RadioButton"
+                : "Slider".equals(type) ? "Slider"
+                : "Tabs".equals(type) || "Segmented Control".equals(type) ? "Tabs"
+                : "Bottom Navigation".equals(type) ? "NavigationBar"
+                : "Progress".equals(type) || "Circular Progress".equals(type)
+                || "Spinner".equals(type) ? "Progress"
+                : "Text".equals(type) || "Heading".equals(type)
+                || "List Item".equals(type) ? "Text"
+                : "Badge".equals(type) ? "Badge"
+                : "Divider".equals(type) ? "Divider" : "";
         if (component.isEmpty()) return "";
         if ("Material 3 Expressive".equals(source) && "Button".equals(component)) {
             return "@style/Widget.Flux.Material3Expressive.Button";
@@ -287,6 +298,7 @@ public final class FluxPalette {
         if ("IBM Carbon".equals(source)) {
             if ("Button".equals(component)) return "@style/Widget.FluxCarbon.Button";
             if ("Card".equals(component)) return "@style/Widget.FluxCarbon.Surface";
+            return "";
         }
         if ("Neumorphism".equals(source)) return "@style/Widget.Flux.Neumorphism." + component;
         if ("Neo-Brutalism".equals(source)) return "@style/Widget.Flux.NeoBrutalism." + component;
