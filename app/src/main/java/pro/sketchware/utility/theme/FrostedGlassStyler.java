@@ -163,7 +163,7 @@ public final class FrostedGlassStyler {
         }
     }
 
-    private void decorateCard(Activity activity, BlurTarget target, MaterialCardView card) {
+    private void decorateCard(Activity activity, BlurTarget rootTarget, MaterialCardView card) {
         boolean dark = isDark(activity);
         card.setCardBackgroundColor(dark ? 0x88313b49 : 0x88f4f8ff);
         card.setStrokeWidth(dp(activity, 1));
@@ -172,12 +172,48 @@ public final class FrostedGlassStyler {
         card.setClipToOutline(true);
 
         if (containsBlurView(card)) return;
+
+        // A BlurView must never be a descendant of the BlurTarget it samples.
+        // Give each card a local target and keep its BlurView as a sibling,
+        // behind the content. The activity root target may contain this pair:
+        // the local BlurView samples only its own local target.
+        BlurTarget cardContent = new BlurTarget(activity);
         BlurView blur = new BlurView(activity);
         blur.setOverlayColor(dark ? 0x55313b49 : 0x55f4f8ff);
         blur.setBackgroundColor(Color.TRANSPARENT);
-        blur.setupWith(target).setBlurRadius(14f);
-        card.addView(blur, 0, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        blur.setupWith(cardContent).setBlurRadius(14f);
+
+        int childCount = card.getChildCount();
+        View[] children = new View[childCount];
+        ViewGroup.LayoutParams[] params = new ViewGroup.LayoutParams[childCount];
+        for (int i = 0; i < childCount; i++) {
+            children[i] = card.getChildAt(i);
+            params[i] = children[i].getLayoutParams();
+        }
+
+        try {
+            for (View child : children) {
+                card.removeView(child);
+                cardContent.addView(child, child.getLayoutParams());
+            }
+            FrameLayout.LayoutParams fill = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            card.addView(blur, 0, new FrameLayout.LayoutParams(fill));
+            card.addView(cardContent, 1, new FrameLayout.LayoutParams(fill));
+        } catch (RuntimeException error) {
+            card.removeView(blur);
+            card.removeView(cardContent);
+            for (int i = 0; i < children.length; i++) {
+                View child = children[i];
+                if (child.getParent() instanceof ViewGroup) {
+                    ((ViewGroup) child.getParent()).removeView(child);
+                }
+                if (child.getParent() == null) {
+                    card.addView(child, Math.min(i, card.getChildCount()), params[i]);
+                }
+            }
+            throw error;
+        }
     }
 
     private boolean containsBlurView(ViewGroup group) {
@@ -221,7 +257,7 @@ public final class FrostedGlassStyler {
      * FrameLayout params. Complex parents are left untouched rather than risking
      * measurement, touch, or accessibility regressions.
      */
-    private void wrapControlWithBlur(Activity activity, BlurTarget target, View control) {
+    private void wrapControlWithBlur(Activity activity, BlurTarget rootTarget, View control) {
         if (!(control.getParent() instanceof ViewGroup)) return;
         ViewGroup parent = (ViewGroup) control.getParent();
         if (!hasSafeBlurParent(parent)) return;
@@ -251,19 +287,34 @@ public final class FrostedGlassStyler {
         wrapper.setBackground(surface);
         wrapper.setClipToOutline(true);
 
+        // Keep the blur and sampled content as siblings. Sampling the activity's
+        // root target from a BlurView inside that same target creates a feedback
+        // loop on the rendering pipeline and is unsupported by BlurView.
+        BlurTarget controlContent = new BlurTarget(activity);
         BlurView blur = new BlurView(activity);
         blur.setOverlayColor(dark ? 0x55313b49 : 0x55f4f8ff);
         blur.setBackgroundColor(Color.TRANSPARENT);
-        blur.setupWith(target).setBlurRadius(12f);
-        wrapper.addView(blur, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        blur.setupWith(controlContent).setBlurRadius(12f);
+
+        FrameLayout.LayoutParams fill = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        wrapper.addView(blur, new FrameLayout.LayoutParams(fill));
+        wrapper.addView(controlContent, new FrameLayout.LayoutParams(fill));
 
         parent.removeViewAt(index);
-        control.setLayoutParams(new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        wrapper.addView(control, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        parent.addView(wrapper, index, originalParams);
+        try {
+            controlContent.addView(control, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            parent.addView(wrapper, index, originalParams);
+        } catch (RuntimeException error) {
+            wrapper.removeView(controlContent);
+            if (control.getParent() instanceof ViewGroup) {
+                ((ViewGroup) control.getParent()).removeView(control);
+            }
+            parent.removeView(wrapper);
+            parent.addView(control, Math.min(index, parent.getChildCount()), originalParams);
+            throw error;
+        }
     }
 
     private void decorateSurface(Activity activity, View view) {
