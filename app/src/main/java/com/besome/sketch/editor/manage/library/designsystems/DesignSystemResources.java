@@ -913,6 +913,7 @@ public final class DesignSystemResources {
                     import io.github.composefluent.component.TabItem as FluentTabItem
                     import io.github.composefluent.component.NavigationView as FluentNavigationView
                     import io.github.composefluent.component.NavigationDisplayMode
+                    import io.github.composefluent.component.menuItem
                     import io.github.composefluent.component.CalendarDatePicker as FluentCalendarDatePicker
                     import io.github.composefluent.component.Badge as FluentBadge
                     import io.github.composefluent.component.InfoBar as FluentInfoBar
