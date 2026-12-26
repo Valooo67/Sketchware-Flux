@@ -223,6 +223,12 @@ public final class FluxPalette {
         String style = styleResourceFor(source, type);
         if (!style.isEmpty()) append(out, "style", style);
 
+        // These packs own complete XML component styles. Appending generic
+        // Android tint attributes afterwards would override their drawables.
+        if (isGeneratedResourceStyle(source) || "IBM Carbon".equals(source)) {
+            return out.toString();
+        }
+
         boolean ios = source.startsWith("Apple");
         boolean liquid = "Apple Liquid Glass · iOS 27".equals(source);
         boolean fluent = "Microsoft Fluent 2".equals(source);
@@ -278,6 +284,12 @@ public final class FluxPalette {
             append(out, "android:progressTint", accent);
         }
         return out.toString();
+    }
+
+    private static boolean isGeneratedResourceStyle(String source) {
+        return "Neumorphism".equals(source) || "Neo-Brutalism".equals(source)
+                || "Retro / Synthwave".equals(source) || "Glassmorphism".equals(source)
+                || "Frosted Glass".equals(source);
     }
 
     private static String styleResourceFor(String source, String type) {
@@ -422,7 +434,14 @@ public final class FluxPalette {
         }
 
         String source = parts[0];
+        String component = parts[1];
+        String variant = parts[2];
         boolean liquid = "Apple Liquid Glass · iOS 27".equals(source);
+        boolean neumorphism = "Neumorphism".equals(source);
+        boolean neoBrutalism = "Neo-Brutalism".equals(source);
+        boolean synthwave = "Retro / Synthwave".equals(source);
+        boolean glassmorphism = "Glassmorphism".equals(source);
+        boolean frostedGlass = "Frosted Glass".equals(source);
         boolean ios = source.startsWith("Apple");
         boolean fluent = "Microsoft Fluent 2".equals(source);
         boolean carbon = "IBM Carbon".equals(source);
@@ -431,7 +450,12 @@ public final class FluxPalette {
         int accent = liquid || ios ? Color.rgb(0, 122, 255)
                 : fluent ? Color.rgb(15, 108, 189)
                 : carbon ? Color.rgb(15, 98, 254)
-                : ant ? Color.rgb(22, 119, 255) : Color.rgb(98, 0, 238);
+                : ant ? Color.rgb(22, 119, 255)
+                : neoBrutalism ? Color.rgb(255, 230, 109)
+                : synthwave ? Color.rgb(38, 247, 253)
+                : glassmorphism ? Color.rgb(100, 125, 255)
+                : frostedGlass ? Color.rgb(125, 151, 185)
+                : neumorphism ? Color.rgb(83, 109, 254) : Color.rgb(98, 0, 238);
 
         if (view instanceof SeekBar seekBar) {
             int trackHeight = carbon || fluent ? 2 : 4;
@@ -468,24 +492,63 @@ public final class FluxPalette {
         }
 
         if (view instanceof Button button) {
-            int radius = liquid ? 26 : ios ? 12 : carbon ? 0 : fluent ? 4 : ant ? 6 : 20;
-            int height = liquid ? 48 : ios ? 44 : carbon ? 48 : fluent || ant ? 32 : 40;
+            int radius = liquid ? 26 : ios ? 12 : carbon ? 0 : fluent ? 4
+                    : ant ? 6 : neoBrutalism ? 0 : 20;
+            int height = liquid ? 48 : ios ? 44 : carbon ? 48 : fluent || ant ? 32 : 48;
             int fill = carbon ? 0xFF0F62FE : fluent ? 0xFF0F6CBD
                     : ant ? 0xFF1677FF : accent;
             GradientDrawable face = new GradientDrawable();
-            face.setColor(liquid ? 0xDDEAF5FF : fill);
+            if (neoBrutalism) {
+                fill = "Secondary".equals(variant) ? 0xFFFF6B9D
+                        : "Outline".equals(variant) || "Text".equals(variant) ? 0xFFFFFDF5 : 0xFFFFE66D;
+                face.setColor(fill);
+                face.setStroke(3 * density, 0xFF171717);
+            } else if (synthwave) {
+                if ("Outline".equals(variant) || "Ghost".equals(variant)) {
+                    face.setColor(0xFF160B2B);
+                } else {
+                    face.setColor(0xFF6D28D9);
+                    face.setGradientType(GradientDrawable.LINEAR_GRADIENT);
+                    face.setOrientation(GradientDrawable.Orientation.BL_TR);
+                    face.setColors(new int[]{0xFF6D28D9, 0xFFFF3CAC, 0xFF160B2B});
+                }
+                face.setStroke(2 * density, 0xFF26F7FD);
+            } else if (glassmorphism) {
+                face.setColor("Clear".equals(variant) ? 0x33FFFFFF : 0x88FFFFFF);
+                face.setStroke(density, 0x99FFFFFF);
+            } else if (frostedGlass) {
+                face.setColor("Clear Frost".equals(variant) ? 0x66F4F8FF : 0xB3F4F8FF);
+                face.setStroke(density, 0xAAFFFFFF);
+            } else if (neumorphism) {
+                face.setColor(0xFFE7EBF2);
+                face.setStroke(density, 0xFFF9FBFF);
+            } else {
+                face.setColor(liquid ? 0xDDEAF5FF : fill);
+                if (liquid) face.setStroke(density, 0xE6FFFFFF);
+                else if (fluent || ant) face.setStroke(density, fill);
+            }
             face.setCornerRadius(radius * density);
-            if (liquid) face.setStroke(density, 0xE6FFFFFF);
-            else if (fluent || ant) face.setStroke(density, fill);
+            Drawable buttonBackground = face;
+            if (neoBrutalism && !"Text".equals(variant)) {
+                GradientDrawable shadow = new GradientDrawable();
+                shadow.setColor(0xFF171717);
+                LayerDrawable layered = new LayerDrawable(new Drawable[]{shadow, face});
+                layered.setLayerInset(0, 6 * density, 6 * density, 0, 0);
+                buttonBackground = layered;
+            }
             button.setBackground(new RippleDrawable(
-                    ColorStateList.valueOf(liquid ? 0x66FFFFFF : 0x33000000), face, null));
-            button.setTextColor(liquid ? 0xFF17436F : Color.WHITE);
+                    ColorStateList.valueOf(liquid ? 0x66FFFFFF : 0x33000000), buttonBackground, null));
+            int textColor = liquid ? 0xFF17436F
+                    : (neoBrutalism || neumorphism || glassmorphism || frostedGlass || synthwave && ("Outline".equals(variant) || "Ghost".equals(variant)))
+                    ? (synthwave ? 0xFFFFF4FF : neoBrutalism ? 0xFF171717 : neumorphism ? 0xFF303846 : glassmorphism ? 0xFF18243A : 0xFF243247)
+                    : Color.WHITE;
+            button.setTextColor(textColor);
             button.setAllCaps(false);
             button.setMinHeight(height * density);
             button.setPadding((carbon ? 16 : 12) * density, 0,
                     (carbon ? 16 : 12) * density, 0);
             button.setGravity(carbon ? Gravity.CENTER_VERTICAL | Gravity.START : Gravity.CENTER);
-            button.setElevation(liquid ? 5 * density : ios ? 0 : 1 * density);
+            button.setElevation(liquid || neumorphism ? 5 * density : ios ? 0 : 1 * density);
             return;
         }
 
