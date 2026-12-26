@@ -32,8 +32,7 @@ public class ItemFluxDesignView extends AppCompatTextView implements ItemView {
         setText("Design component");
         setTextSize(14);
         setMinHeight(Math.round(44 * densityUnit));
-        setPadding(Math.round(12 * densityUnit), Math.round(8 * densityUnit),
-                Math.round(12 * densityUnit), Math.round(8 * densityUnit));
+        setPadding(12, 8, 12, 8);
         setFocusable(false);
         setDrawingCacheEnabled(true);
     }
