@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 import mod.hey.studios.util.Helper;
+import org.cosmic.ide.dependency.resolver.api.Artifact;
 
 public class LocalLibrariesUtil {
     private static final String localLibsPath = getExternalStorageDir().concat("/.sketchware/libs/local_libs/");
@@ -141,6 +142,17 @@ public class LocalLibrariesUtil {
      */
     public static void registerDependencyGroup(String localLibFile, String dependency,
                                                 List<String> resolvedLibraryNames) {
+        registerDependencyGroup(localLibFile, dependency, resolvedLibraryNames, null);
+    }
+
+    /**
+     * Registers one root and its resolved artifacts. Coordinates are retained so
+     * independently installed Compose libraries can share one compatible version
+     * of each transitive artifact instead of shipping duplicate classes.dex files.
+     */
+    public static void registerDependencyGroup(String localLibFile, String dependency,
+                                                List<String> resolvedLibraryNames,
+                                                List<Artifact> resolvedArtifacts) {
         String content = readFile(localLibFile);
         ArrayList<HashMap<String, Object>> current =
                 content == null || content.trim().isEmpty()
@@ -152,14 +164,13 @@ public class LocalLibrariesUtil {
 
         // Merge duplicate entries left by older versions of the dependency manager.
         for (HashMap<String, Object> library : current) {
+            if (library == null) continue;
             Object value = library.get("name");
             if (!(value instanceof String)) continue;
             String name = value.toString();
 
             LinkedHashSet<String> owners = getDependencyOwners(library);
-            if (owners.isEmpty()) {
-                library.put("manual", true);
-            }
+            if (owners.isEmpty()) library.put("manual", true);
 
             HashMap<String, Object> existing = byName.get(name);
             if (existing == null) {
@@ -172,40 +183,136 @@ public class LocalLibrariesUtil {
                     existing.put("manual", true);
                 }
                 setDependencyOwners(existing, merged);
+                mergeArtifactMetadata(existing, library);
             }
         }
 
-        // Reinstalling a root replaces its previous ownership, not the shared
-        // physical library entries still needed by other enabled roots.
+        // Reinstalling a root replaces its previous ownership.
         for (HashMap<String, Object> library : byName.values()) {
             LinkedHashSet<String> owners = getDependencyOwners(library);
-            if (owners.remove(dependency)) {
-                setDependencyOwners(library, owners);
-            }
+            if (owners.remove(dependency)) setDependencyOwners(library, owners);
         }
         byName.values().removeIf(library ->
                 getDependencyOwners(library).isEmpty()
                         && !Boolean.TRUE.equals(library.get("manual")));
 
-        for (String name : resolvedLibraryNames) {
-            if (name == null || name.trim().isEmpty()) continue;
-            HashMap<String, Object> library = byName.get(name);
-            if (library == null) {
-                library = createLibraryMap(name, dependency);
-                LinkedHashSet<String> owners = new LinkedHashSet<>();
-                owners.add(dependency);
-                setDependencyOwners(library, owners);
-                byName.put(name, library);
-            } else {
+        if (resolvedArtifacts == null || resolvedArtifacts.size() != resolvedLibraryNames.size()) {
+            // Keep compatibility with callers that only provide directory names.
+            for (String name : resolvedLibraryNames) {
+                if (name == null || name.trim().isEmpty()) continue;
+                HashMap<String, Object> library = byName.get(name);
+                if (library == null) {
+                    library = createLibraryMap(name, dependency);
+                    byName.put(name, library);
+                }
                 LinkedHashSet<String> owners = getDependencyOwners(library);
                 owners.add(dependency);
                 setDependencyOwners(library, owners);
+            }
+        } else {
+            for (int i = 0; i < resolvedArtifacts.size(); i++) {
+                Artifact artifact = resolvedArtifacts.get(i);
+                String name = resolvedLibraryNames.get(i);
+                if (artifact == null || name == null || name.trim().isEmpty()) continue;
+
+                HashMap<String, Object> candidate = byName.get(name);
+                if (candidate == null) candidate = createLibraryMap(name, dependency);
+                candidate.put("groupId", artifact.getGroupId());
+                candidate.put("artifactId", artifact.getArtifactId());
+                candidate.put("version", artifact.getVersion());
+
+                String groupId = artifact.getGroupId();
+                String artifactId = artifact.getArtifactId();
+                String version = artifact.getVersion();
+
+                ArrayList<HashMap<String, Object>> conflicts = new ArrayList<>();
+                HashMap<String, Object> selected = candidate;
+                String selectedName = name;
+
+                for (Map.Entry<String, HashMap<String, Object>> entry : byName.entrySet()) {
+                    HashMap<String, Object> existing = entry.getValue();
+                    if (existing == candidate) continue;
+                    if (!groupId.equals(existing.get("groupId"))
+                            || !artifactId.equals(existing.get("artifactId"))) continue;
+
+                    conflicts.add(existing);
+                    String existingVersion = String.valueOf(existing.get("version"));
+                    if (compareVersions(existingVersion, String.valueOf(selected.get("version"))) > 0) {
+                        selected = existing;
+                        selectedName = entry.getKey();
+                    }
+                }
+
+                // Merge every owner of every version into the selected version.
+                LinkedHashSet<String> owners = getDependencyOwners(selected);
+                boolean manual = Boolean.TRUE.equals(selected.get("manual"));
+                for (HashMap<String, Object> conflict : conflicts) {
+                    owners.addAll(getDependencyOwners(conflict));
+                    manual |= Boolean.TRUE.equals(conflict.get("manual"));
+                }
+                owners.add(dependency);
+                if (manual) selected.put("manual", true);
+                setDependencyOwners(selected, owners);
+
+                // The selected directory must match the current project's minSdk.
+                // For equal versions, prefer the newly resolved directory.
+                if (selected != candidate
+                        && compareVersions(version, String.valueOf(selected.get("version"))) == 0) {
+                    selected = candidate;
+                    selectedName = name;
+                }
+
+                for (HashMap<String, Object> conflict : conflicts) {
+                    byName.values().remove(conflict);
+                }
+                byName.values().remove(candidate);
+                byName.put(selectedName, selected);
             }
         }
 
         writeFile(localLibFile, new Gson().toJson(new ArrayList<>(byName.values())));
     }
 
+    private static void mergeArtifactMetadata(Map<String, Object> target,
+                                              Map<String, Object> source) {
+        for (String key : new String[]{"groupId", "artifactId", "version"}) {
+            if (!target.containsKey(key) && source.containsKey(key)) {
+                target.put(key, source.get(key));
+            }
+        }
+    }
+
+    /** Compares Maven-style numeric versions, including simple prerelease suffixes. */
+    private static int compareVersions(String left, String right) {
+        String[] a = left.replaceFirst("^[vV]", "").split("[._+\\-]");
+        String[] b = right.replaceFirst("^[vV]", "").split("[._+\\-]");
+        int length = Math.max(a.length, b.length);
+        for (int i = 0; i < length; i++) {
+            if (i >= a.length) return isNumeric(b[i]) ? -1 : 1;
+            if (i >= b.length) return isNumeric(a[i]) ? 1 : -1;
+
+            boolean numericA = isNumeric(a[i]);
+            boolean numericB = isNumeric(b[i]);
+            int comparison;
+            if (numericA && numericB) {
+                comparison = new java.math.BigInteger(a[i]).compareTo(new java.math.BigInteger(b[i]));
+            } else if (numericA != numericB) {
+                comparison = numericA ? 1 : -1;
+            } else {
+                comparison = a[i].compareToIgnoreCase(b[i]);
+            }
+            if (comparison != 0) return comparison;
+        }
+        return 0;
+    }
+
+    private static boolean isNumeric(String value) {
+        if (value == null || value.isEmpty()) return false;
+        for (int i = 0; i < value.length(); i++) {
+            if (!Character.isDigit(value.charAt(i))) return false;
+        }
+        return true;
+    }
     /**
      * Removes one root dependency without removing transitive artifacts that
      * are still referenced by another enabled root dependency.
