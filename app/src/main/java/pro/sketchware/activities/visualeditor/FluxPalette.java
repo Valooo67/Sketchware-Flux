@@ -113,6 +113,35 @@ public final class FluxPalette {
                 || "Alert".equals(type) || "Accordion".equals(type))
                 && !"Microsoft Fluent 2".equals(source)) return false;
 
+        // Only expose controls for which this source has a real runtime
+        // implementation. A generic TextView is not a Carbon/Expressive widget.
+        if ("Material 3 Expressive".equals(source)) {
+            return isOneOf(type, "Button", "Icon Button", "Floating Action Button",
+                    "Bottom Navigation");
+        }
+        if ("IBM Carbon".equals(source)) {
+            return isOneOf(type, "Text", "Heading", "Button", "Icon Button", "Card",
+                    "Text Field", "Text Area", "Password Field", "Search Field",
+                    "Switch", "Checkbox", "Radio Button", "Slider", "Tabs",
+                    "Segmented Control", "Bottom Navigation", "Progress",
+                    "Circular Progress", "Spinner", "Badge", "Divider", "List Item");
+        }
+        if ("Ant Design".equals(source)) {
+            return isOneOf(type, "Text", "Heading", "Button", "Icon Button", "Card",
+                    "Text Field", "Text Area", "Password Field", "Search Field",
+                    "Switch", "Checkbox", "Radio Button", "Slider", "Tabs",
+                    "Segmented Control", "Bottom Navigation", "Progress",
+                    "Circular Progress", "Spinner", "Badge", "Divider", "List Item");
+        }
+        if (isGeneratedResourceStyle(source)) {
+            return isOneOf(type, "Text", "Heading", "Button", "Icon Button",
+                    "Floating Action Button", "Card", "Text Field", "Text Area",
+                    "Password Field", "Number Input", "Search Field", "Switch",
+                    "Checkbox", "Radio Button", "Slider", "Tabs", "Segmented Control",
+                    "Bottom Navigation", "Progress", "Circular Progress", "Spinner",
+                    "List Item", "Badge", "Divider");
+        }
+
         // Compose libraries expose their real control families through their
         // original component APIs. Keep this palette restricted to controls
         // that are rendered by the generated Compose host.
