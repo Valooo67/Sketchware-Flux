@@ -299,6 +299,18 @@ public final class ComponentCatalog {
     public static List<String> getVariants(String source, String type) {
         List<String> values = new ArrayList<>();
 
+        if ("Material 3 Expressive".equals(source)) {
+            if ("Button".equals(type)) Collections.addAll(values,
+                    "Filled", "Tonal", "Outlined", "Elevated", "Text");
+            else if ("Icon Button".equals(type)) Collections.addAll(values,
+                    "Filled", "Tonal", "Outlined", "Standard");
+            else if ("Floating Action Button".equals(type)) Collections.addAll(values,
+                    "Default", "Medium", "Large");
+            else if ("Bottom Navigation".equals(type)) Collections.addAll(values, "Expressive");
+            else values.add("Default");
+            return values;
+        }
+
         // Optional native style packs are browsable per component; they do not
         // change the project theme and never borrow another system's variants.
         if ("Neumorphism".equals(source) || "Neo-Brutalism".equals(source)
