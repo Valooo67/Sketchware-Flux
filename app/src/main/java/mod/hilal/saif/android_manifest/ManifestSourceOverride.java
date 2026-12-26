@@ -32,6 +32,7 @@ public final class ManifestSourceOverride {
      * Returns null when no usable custom manifest is present.
      */
     public static String read(String projectId) {
+        if (projectId == null || !projectId.matches("[A-Za-z0-9_-]+")) return null;
         File file = getFile(projectId);
         if (!file.isFile() || file.length() == 0L) return null;
         String source = FileUtil.readFile(file.getAbsolutePath());
@@ -45,7 +46,7 @@ public final class ManifestSourceOverride {
     public static boolean createIfMissing(String projectId, String generatedSource) {
         if (generatedSource == null || generatedSource.trim().isEmpty()) return false;
         File file = getFile(projectId);
-        if (file.isFile()) return true;
+        if (file.isFile() && file.length() > 0L) return true;
 
         File parent = file.getParentFile();
         if (parent == null || (!parent.exists() && !parent.mkdirs())) return false;
