@@ -70,8 +70,11 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        // Do not interrupt an active resolver: it uses runBlocking() internally,
+        // and shutdownNow() turns a normal view teardown into InterruptedException.
+        // Let the current dependency transaction finish even if this sheet is recreated.
         if (downloadExecutor != null && !downloadExecutor.isShutdown()) {
-            downloadExecutor.shutdownNow();
+            downloadExecutor.shutdown();
         }
         unregisterNetworkCallback();
         binding = null;
@@ -390,28 +393,37 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
 
     private void handleTaskCompleted(List<String> dependencies,
                                       List<Artifact> resolvedArtifacts, Handler handler) {
+        // This callback runs on the resolver worker. Persist the resolved dependency
+        // group before touching the view so a configuration change cannot leave
+        // downloaded AARs unregistered merely because the BottomSheet was recreated.
+        Exception registrationError = null;
+        try {
+            if (!notAssociatedWithProject) {
+                ArrayList<String> resolvedLibraries = new ArrayList<>(dependencies);
+                String[] coordinateParts = dependencyName.split(":");
+                if (coordinateParts.length == 3) {
+                    String rootLibraryName = coordinateParts[0] + "-" + coordinateParts[1]
+                            + "-v" + coordinateParts[2] + "-api" + minSdk;
+                    if (!resolvedLibraries.contains(rootLibraryName)) {
+                        resolvedLibraries.add(0, rootLibraryName);
+                    }
+                }
+
+                LocalLibrariesUtil.registerDependencyGroup(
+                        localLibFile, dependencyName, resolvedLibraries, resolvedArtifacts);
+            }
+        } catch (Exception e) {
+            registrationError = e;
+        }
+
+        final Exception error = registrationError;
         handler.post(() -> {
             if (!isAdded() || binding == null || getActivity() == null) return;
-            try {
-                if (!notAssociatedWithProject) {
-                    ArrayList<String> resolvedLibraries = new ArrayList<>(dependencies);
-                    String[] coordinateParts = dependencyName.split(":");
-                    if (coordinateParts.length == 3) {
-                        String rootLibraryName = coordinateParts[0] + "-" + coordinateParts[1]
-                                + "-v" + coordinateParts[2] + "-api" + minSdk;
-                        if (!resolvedLibraries.contains(rootLibraryName)) {
-                            resolvedLibraries.add(0, rootLibraryName);
-                        }
-                    }
-
-                    LocalLibrariesUtil.registerDependencyGroup(
-                            localLibFile, dependencyName, resolvedLibraries, resolvedArtifacts);
-                }
-            } catch (Exception e) {
+            if (error != null) {
                 setDownloadState(false);
                 SketchwareUtil.showAnErrorOccurredDialog(getActivity(),
                         "The dependency was downloaded, but could not be registered in this project: "
-                                + Log.getStackTraceString(e));
+                                + Log.getStackTraceString(error));
                 return;
             }
 
