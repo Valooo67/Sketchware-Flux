@@ -798,16 +798,13 @@ public class ViewPropertyItems extends LinearLayout implements Kw, View.OnClickL
         final String source = parts[1];
         final String component = parts[2];
         final String[] selectedVariant = {parts[3]};
+        final int[] lastPosition = {Math.max(0, selected)};
         selector.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            private boolean first = true;
-
             @Override
             public void onItemSelected(android.widget.AdapterView<?> parent, View view,
                     int position, long id) {
-                if (first) {
-                    first = false;
-                    return;
-                }
+                if (position == lastPosition[0]) return;
+                lastPosition[0] = position;
                 String nextVariant = variants.get(position);
                 if (nextVariant.equals(selectedVariant[0]) || bean.inject == null) return;
 
