@@ -666,6 +666,20 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                     ComposeCompilerPluginInstaller.deactivate(scId);
                 }
                 showError(getString(R.string.design_systems_state_save_failed));
+                rebuildRows();
+                return;
+            }
+            if (definition.requiresComposeCompiler
+                    && !DesignSystemResources.updateComposeComponentHost(scId)) {
+                DesignSystemProjectConfig.setEnabled(scId, definition.id, false);
+                if (DesignSystemProjectConfig.LIQUID_GLASS.equals(definition.id)) {
+                    DesignSystemResources.removeLiquidGlass(scId);
+                }
+                removeDependencyGroup(definition.coordinate);
+                if (!DesignSystemProjectConfig.hasAnyComposeSystem(scId)) {
+                    ComposeCompilerPluginInstaller.deactivate(scId);
+                }
+                showError(getString(R.string.design_systems_resource_install_failed));
             }
             rebuildRows();
         });
@@ -690,6 +704,13 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
         // fails, leave the installed dependencies and resources untouched.
         if (!DesignSystemProjectConfig.setEnabled(scId, definition.id, false)) {
             showError(getString(R.string.design_systems_state_save_failed));
+            rebuildRows();
+            return;
+        }
+        if (definition.requiresComposeCompiler
+                && !DesignSystemResources.updateComposeComponentHost(scId)) {
+            DesignSystemProjectConfig.setEnabled(scId, definition.id, true);
+            showError(getString(R.string.design_systems_resource_install_failed));
             rebuildRows();
             return;
         }
