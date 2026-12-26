@@ -797,6 +797,8 @@ public final class DesignSystemResources {
                         var checked by remember { mutableStateOf(false) }
                         var text by remember { mutableStateOf("") }
                         var progress by remember { mutableFloatStateOf(0.58f) }
+                        var expanded by remember { mutableStateOf(false) }
+                        var selectedTab by remember { mutableIntStateOf(0) }
                         when (type) {
                             "Button" -> Button(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text(title) }
                             "Icon Button" -> IconButton(onClick = {}) { Text("+") }
@@ -828,6 +830,58 @@ public final class DesignSystemResources {
                             "Progress" -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                             "Circular Progress", "Spinner" -> CircularProgressIndicator()
                             "List Item" -> ListItem(headlineContent = { Text(title) })
+                            "Dropdown", "Select", "Combobox" -> Box {
+                                Button(onClick = { expanded = true }) { Text(title) }
+                                DropdownMenu(
+                                    expanded = expanded,
+                                    onDismissRequest = { expanded = false }
+                                ) {
+                                    listOf("Option 1", "Option 2", "Option 3").forEach { option ->
+                                        DropdownMenuItem(
+                                            text = { Text(option) },
+                                            onClick = { text = option; expanded = false }
+                                        )
+                                    }
+                                }
+                            }
+                            "Tabs" -> TabRow(selectedTabIndex = selectedTab) {
+                                listOf("Home", "Search", "Profile").forEachIndexed { index, item ->
+                                    Tab(
+                                        selected = selectedTab == index,
+                                        onClick = { selectedTab = index },
+                                        text = { Text(item) }
+                                    )
+                                }
+                            }
+                            "Segmented Control" -> SingleChoiceSegmentedButtonRow(
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                listOf("Day", "Week", "Month").forEachIndexed { index, item ->
+                                    SegmentedButton(
+                                        selected = selectedTab == index,
+                                        onClick = { selectedTab = index },
+                                        shape = SegmentedButtonDefaults.itemShape(index = index, count = 3),
+                                        label = { Text(item) }
+                                    )
+                                }
+                            }
+                            "Bottom Navigation" -> NavigationBar {
+                                listOf("Home", "Search", "Profile").forEachIndexed { index, item ->
+                                    NavigationBarItem(
+                                        selected = selectedTab == index,
+                                        onClick = { selectedTab = index },
+                                        icon = { Text(listOf("⌂", "⌕", "○")[index]) },
+                                        label = { Text(item) }
+                                    )
+                                }
+                            }
+                            "Date Picker" -> DatePicker(
+                                state = rememberDatePickerState(),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            "Time Picker" -> TimePicker(
+                                state = rememberTimePickerState()
+                            )
                             "Divider" -> HorizontalDivider()
                             else -> Text(title)
                         }
