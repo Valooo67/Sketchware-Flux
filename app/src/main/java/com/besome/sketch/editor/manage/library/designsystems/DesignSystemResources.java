@@ -800,22 +800,37 @@ public final class DesignSystemResources {
                     """);
             branches.append("""
                             "Compose Material 3" -> MaterialTheme {
-                                MaterialDesignContent(componentName, label)
+                                MaterialDesignContent(componentName, label, componentVariant)
                             }
                     """);
             helpers.append("""
                     @OptIn(ExperimentalMaterial3Api::class)
                     @Composable
-                    private fun MaterialDesignContent(type: String, title: String) {
+                    private fun MaterialDesignContent(type: String, title: String, variant: String) {
                         var checked by remember { mutableStateOf(false) }
                         var text by remember { mutableStateOf("") }
                         var progress by remember { mutableFloatStateOf(0.58f) }
                         var expanded by remember { mutableStateOf(false) }
                         var selectedTab by remember { mutableIntStateOf(0) }
                         when (type) {
-                            "Button" -> Button(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text(title) }
-                            "Icon Button" -> IconButton(onClick = {}) { Text("+") }
-                            "Floating Action Button" -> FloatingActionButton(onClick = {}) { Text("+") }
+                            "Button" -> when (variant) {
+                                "Tonal" -> FilledTonalButton(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text(title) }
+                                "Outlined" -> OutlinedButton(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text(title) }
+                                "Elevated" -> ElevatedButton(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text(title) }
+                                "Text" -> TextButton(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text(title) }
+                                else -> Button(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text(title) }
+                            }
+                            "Icon Button" -> when (variant) {
+                                "Filled" -> FilledIconButton(onClick = {}) { Text("+") }
+                                "Tonal" -> FilledTonalIconButton(onClick = {}) { Text("+") }
+                                "Outlined" -> OutlinedIconButton(onClick = {}) { Text("+") }
+                                else -> IconButton(onClick = {}) { Text("+") }
+                            }
+                            "Floating Action Button" -> if (variant == "Large") {
+                                LargeFloatingActionButton(onClick = {}) { Text("+") }
+                            } else {
+                                FloatingActionButton(onClick = {}) { Text("+") }
+                            }
                             "Text Field", "Search Field", "Number Input" ->
                                 OutlinedTextField(text, { text = it }, label = { Text(title) }, modifier = Modifier.fillMaxWidth())
                             "Text Area" ->
@@ -1298,6 +1313,7 @@ public final class DesignSystemResources {
                     private val markerParts = sourceMarker.split('|')
                     private val designSource = markerParts.getOrNull(1).orEmpty()
                     private val componentName = markerParts.getOrNull(2).orEmpty()
+                    private val componentVariant = markerParts.getOrNull(3).orEmpty()
                     private val label = attrs?.getAttributeValue(
                         "http://schemas.android.com/apk/res/android", "text"
                     )?.takeIf { it.isNotBlank() } ?: componentName
