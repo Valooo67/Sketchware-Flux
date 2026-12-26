@@ -483,6 +483,15 @@ public class ProjectBuilder {
             }
         }
 
+        // Kotlin must run before ECJ so Java can resolve Kotlin declarations and
+        // Compose compiler plug-ins can process @Composable sources.
+        try {
+            KotlinCompilerBridge.compileKotlinCodeIfPossible(progressReceiver, this);
+        } catch (Throwable error) {
+            if (error instanceof Error) throw (Error) error;
+            throw new IOException("Failed to compile Kotlin source files", error);
+        }
+
         class EclipseOutOutputStream extends OutputStream {
 
             private final StringBuffer mBuffer = new StringBuffer();
