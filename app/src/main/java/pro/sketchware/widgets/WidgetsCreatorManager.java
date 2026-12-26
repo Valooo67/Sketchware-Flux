@@ -130,9 +130,7 @@ public class WidgetsCreatorManager {
 
         // Every enabled Compose style uses the same native View host.
         for (HashMap<String, Object> existing : widgetConfigurationsList) {
-            if ("androidx.compose.ui.platform.ComposeView".equals(existing.get("name"))) {
-                return;
-            }
+            if (isNativeComposeHost(existing)) return;
         }
 
         HashMap<String, Object> composeHost = new HashMap<>();
@@ -194,9 +192,7 @@ public class WidgetsCreatorManager {
 
     private boolean isNativeComposeHost(HashMap<String, Object> widget) {
         return widget != null
-                && "androidx.compose.ui.platform.ComposeView".equals(widget.get("name"))
-                && ("ComposeView".equals(widget.get("title"))
-                    || Boolean.TRUE.equals(widget.get("fluxNative")));
+                && "androidx.compose.ui.platform.ComposeView".equals(widget.get("name"));
     }
 
     private ArrayList<HashMap<String, Object>> getPersistableWidgets() {
