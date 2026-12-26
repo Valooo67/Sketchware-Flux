@@ -1872,11 +1872,212 @@ public final class DesignSystemResources {
                 family, text,
                 family, surface, text,
                 family, border);
-        return writeValues(projectId, extendedStyleFileName(id), xml);
+
+        StringBuilder variantStyles = new StringBuilder();
+        boolean drawablesReady = true;
+        for (String component : new String[]{"Button", "Card", "TextField"}) {
+            for (String variant : nativeStyleVariants(id, component)) {
+                String drawableFile = nativeVariantDrawableFile(id, component, variant);
+                String drawableXml = nativeVariantDrawableXml(
+                        id, component, variant, surface, accent, border, radius);
+                drawablesReady &= writeDrawable(projectId, drawableFile, drawableXml);
+                String suffix = styleVariantSuffix(variant);
+                variantStyles.append("<style name=\"Widget.Flux.")
+                        .append(family).append('.').append(component).append('.').append(suffix)
+                        .append("\" parent=\"Widget.Flux.").append(family).append('.')
+                        .append(component).append("\">");
+                variantStyles.append("<item name=\"android:background\">@drawable/")
+                        .append(drawableFile.substring(0, drawableFile.length() - 4))
+                        .append("</item>");
+                if ("Card".equals(component)) {
+                    variantStyles.append("<item name=\"cardBackgroundColor\">")
+                            .append(surface).append("</item>")
+                            .append("<item name=\"cardCornerRadius\">")
+                            .append(radius).append("</item>")
+                            .append("<item name=\"cardElevation\">")
+                            .append(("Hard Shadow".equals(variant) || "Raised".equals(variant)
+                                    || "Neon Panel".equals(variant)) ? "8dp" : "1dp")
+                            .append("</item>");
+                } else if ("Button".equals(component)) {
+                    variantStyles.append("<item name=\"android:textColor\">")
+                            .append(nativeVariantTextColor(id, variant, text))
+                            .append("</item>")
+                            .append("<item name=\"android:minHeight\">48dp</item>")
+                            .append("<item name=\"android:textAllCaps\">false</item>");
+                } else {
+                    variantStyles.append("<item name=\"android:textColor\">")
+                            .append(text).append("</item>")
+                            .append("<item name=\"android:hintTextColor\">")
+                            .append(text).append("</item>")
+                            .append("<item name=\"android:minHeight\">48dp</item>");
+                }
+                variantStyles.append("</style>");
+            }
+        }
+        xml = xml.replace("</resources>", variantStyles + "</resources>");
+        return drawablesReady && writeValues(projectId, extendedStyleFileName(id), xml);
+    }
+
+    private static String[] nativeStyleVariants(String id, String component) {
+        if ("Button".equals(component)) {
+            return switch (id) {
+                case DesignSystemProjectConfig.NEUMORPHISM -> new String[]{"Raised", "Inset", "Flat"};
+                case DesignSystemProjectConfig.NEO_BRUTALISM -> new String[]{"Primary", "Secondary", "Outline", "Text"};
+                case DesignSystemProjectConfig.RETRO_SYNTHWAVE -> new String[]{"Neon", "Outline", "Ghost"};
+                case DesignSystemProjectConfig.GLASSMORPHISM -> new String[]{"Glass", "Tinted", "Clear"};
+                case DesignSystemProjectConfig.FROSTED_GLASS -> new String[]{"Frosted", "Clear Frost", "Tinted"};
+                default -> new String[0];
+            };
+        }
+        if ("Card".equals(component)) {
+            return switch (id) {
+                case DesignSystemProjectConfig.NEUMORPHISM -> new String[]{"Raised", "Inset", "Flat"};
+                case DesignSystemProjectConfig.NEO_BRUTALISM -> new String[]{"Hard Shadow", "Outline", "Flat"};
+                case DesignSystemProjectConfig.RETRO_SYNTHWAVE -> new String[]{"Neon Panel", "Dark Panel", "Holo"};
+                case DesignSystemProjectConfig.GLASSMORPHISM -> new String[]{"Glass", "Tinted Glass", "Clear"};
+                case DesignSystemProjectConfig.FROSTED_GLASS -> new String[]{"Frosted", "Dense Frost", "Clear Frost"};
+                default -> new String[0];
+            };
+        }
+        if ("TextField".equals(component)) {
+            return switch (id) {
+                case DesignSystemProjectConfig.NEUMORPHISM -> new String[]{"Inset", "Raised", "Underline"};
+                case DesignSystemProjectConfig.NEO_BRUTALISM -> new String[]{"Outlined", "Filled", "Offset"};
+                case DesignSystemProjectConfig.RETRO_SYNTHWAVE -> new String[]{"Neon Border", "Dark", "Holographic"};
+                case DesignSystemProjectConfig.GLASSMORPHISM -> new String[]{"Glass", "Tinted", "Borderless"};
+                case DesignSystemProjectConfig.FROSTED_GLASS -> new String[]{"Frosted", "Dense Frost", "Borderless"};
+                default -> new String[0];
+            };
+        }
+        return new String[0];
+    }
+
+    private static String styleVariantSuffix(String variant) {
+        StringBuilder suffix = new StringBuilder();
+        boolean upper = true;
+        for (int i = 0; i < variant.length(); i++) {
+            char c = variant.charAt(i);
+            if (!Character.isLetterOrDigit(c)) {
+                upper = true;
+                continue;
+            }
+            suffix.append(upper ? Character.toUpperCase(c) : c);
+            upper = false;
+        }
+        return suffix.toString();
+    }
+
+    private static String nativeVariantDrawableFile(String id, String component, String variant) {
+        return "flux_" + id.replace('-', '_') + "_"
+                + component.toLowerCase(java.util.Locale.ROOT) + "_"
+                + styleVariantSuffix(variant).toLowerCase(java.util.Locale.ROOT) + ".xml";
+    }
+
+    private static String nativeVariantTextColor(String id, String variant, String fallback) {
+        if (DesignSystemProjectConfig.NEO_BRUTALISM.equals(id)) return "@color/flux_neo_ink";
+        if (DesignSystemProjectConfig.RETRO_SYNTHWAVE.equals(id)) {
+            return "Outline".equals(variant) || "Ghost".equals(variant)
+                    ? "@color/flux_synthwave_text" : "@android:color/white";
+        }
+        if (DesignSystemProjectConfig.GLASSMORPHISM.equals(id)) return "@color/flux_glass_text";
+        if (DesignSystemProjectConfig.FROSTED_GLASS.equals(id)) return "@color/flux_frosted_text";
+        return fallback;
+    }
+
+    private static String nativeVariantDrawableXml(String id, String component,
+            String variant, String surface, String accent, String border, String radius) {
+        String fill = surface;
+        String stroke = border;
+        String corner = radius;
+        String strokeWidth = "1dp";
+        String start = null;
+        String end = null;
+        boolean hardShadow = false;
+
+        if (DesignSystemProjectConfig.NEUMORPHISM.equals(id)) {
+            if ("Raised".equals(variant)) stroke = "#FFF9FCFF";
+            else if ("Flat".equals(variant)) strokeWidth = "0dp";
+        } else if (DesignSystemProjectConfig.NEO_BRUTALISM.equals(id)) {
+            corner = "0dp";
+            stroke = "@color/flux_neo_ink";
+            strokeWidth = "3dp";
+            if ("Primary".equals(variant) || "Hard Shadow".equals(variant)
+                    || "Offset".equals(variant)) {
+                fill = "@color/flux_neo_yellow";
+                hardShadow = true;
+            } else if ("Secondary".equals(variant) || "Filled".equals(variant)) {
+                fill = "@color/flux_neo_paper";
+                hardShadow = true;
+            } else if ("Outline".equals(variant) || "Outlined".equals(variant)) {
+                fill = "#00FFFFFF";
+            } else if ("Text".equals(variant) || "Flat".equals(variant)) {
+                fill = "#00FFFFFF";
+                strokeWidth = "0dp";
+            }
+        } else if (DesignSystemProjectConfig.RETRO_SYNTHWAVE.equals(id)) {
+            stroke = "@color/flux_synthwave_cyan";
+            strokeWidth = "2dp";
+            if ("Ghost".equals(variant)) {
+                fill = "@color/flux_synthwave_ink";
+                strokeWidth = "0dp";
+            } else {
+                start = "@color/flux_synthwave_ink";
+                end = "@color/flux_synthwave_pink";
+            }
+        } else if (DesignSystemProjectConfig.GLASSMORPHISM.equals(id)) {
+            corner = "20dp";
+            stroke = "@color/flux_glass_stroke";
+            fill = "Clear".equals(variant) || "Borderless".equals(variant)
+                    ? "#22FFFFFF" : surface;
+            if ("Tinted".equals(variant) || "Tinted Glass".equals(variant)) fill = accent;
+            if ("Borderless".equals(variant)) strokeWidth = "0dp";
+        } else if (DesignSystemProjectConfig.FROSTED_GLASS.equals(id)) {
+            corner = "18dp";
+            stroke = "@color/flux_frosted_stroke";
+            fill = "Clear Frost".equals(variant) || "Clear".equals(variant)
+                    || "Borderless".equals(variant) ? "#66FFFFFF" : surface;
+            if ("Tinted".equals(variant)) fill = accent;
+        }
+
+        String shape;
+        if (start != null && end != null) {
+            shape = "<shape xmlns:android=\"http://schemas.android.com/apk/res/android\" android:shape=\"rectangle\">"
+                    + "<gradient android:startColor=\"" + start + "\" android:endColor=\""
+                    + end + "\" android:angle=\"45\"/>"
+                    + "<corners android:radius=\"" + corner + "\"/>"
+                    + "<stroke android:width=\"" + strokeWidth + "\" android:color=\"" + stroke + "\"/>"
+                    + "</shape>";
+        } else {
+            shape = "<shape xmlns:android=\"http://schemas.android.com/apk/res/android\" android:shape=\"rectangle\">"
+                    + "<solid android:color=\"" + fill + "\"/>"
+                    + "<corners android:radius=\"" + corner + "\"/>"
+                    + ("0dp".equals(strokeWidth) ? "" : "<stroke android:width=\"" + strokeWidth
+                            + "\" android:color=\"" + stroke + "\"/>")
+                    + "</shape>";
+        }
+        if (hardShadow && ("Button".equals(component) || "Card".equals(component))) {
+            return "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+                    + "<layer-list xmlns:android=\"http://schemas.android.com/apk/res/android\">"
+                    + "<item android:left=\"5dp\" android:top=\"5dp\">"
+                    + "<shape android:shape=\"rectangle\"><solid android:color=\"@color/flux_neo_ink\"/>"
+                    + "<corners android:radius=\"" + corner + "\"/></shape></item>"
+                    + "<item>" + shape + "</item></layer-list>";
+        }
+        return "<?xml version=\"1.0\" encoding=\"utf-8\"?>" + shape;
+    }
+
+    private static void removeNativeVariantDrawables(String projectId, String id) {
+        for (String component : new String[]{"Button", "Card", "TextField"}) {
+            for (String variant : nativeStyleVariants(id, component)) {
+                remove(new File(valuesDir(projectId, "drawable"),
+                        nativeVariantDrawableFile(id, component, variant)));
+            }
+        }
     }
 
     public static void removeStylePack(String projectId, String id) {
         remove(new File(valuesDir(projectId, "values"), extendedStyleFileName(id)));
+        removeNativeVariantDrawables(projectId, id);
         switch (id) {
             case DesignSystemProjectConfig.NEUMORPHISM -> removeNeumorphism(projectId);
             case DesignSystemProjectConfig.NEO_BRUTALISM -> removeNeoBrutalism(projectId);
