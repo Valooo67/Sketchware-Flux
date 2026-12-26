@@ -362,7 +362,7 @@ public class ViewEditorFragment extends qA {
         widgetsCreatorManager.addWidgetsByTitle("Date & Time");
         viewEditor.paletteWidget.finishExtraTitleGroups();
         widgetsCreatorManager.addExtraClasses();
-        FluxPalette.populatePalette(viewEditor, requireContext());
+        FluxPalette.populatePalette(viewEditor, requireContext(), sc_id);
     }
 
     private void startAnimation() {
