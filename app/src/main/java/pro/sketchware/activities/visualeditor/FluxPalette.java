@@ -157,20 +157,21 @@ public final class FluxPalette {
     }
 
     private static String viewClassFor(String source, String component) {
-        boolean material = "Material 2".equals(source) || "Material 3".equals(source);
+        if (isComposeSource(source)) return "com.flux.design.FluxDesignComposeView";
+        boolean material = "Material 2".equals(source) || "Material 3".equals(source)
+                || "Material 3 Expressive".equals(source);
         switch (component) {
             case "Text": case "Heading": case "List Item": case "Badge":
-            case "Alert": case "Tooltip": case "Toast": case "Skeleton":
-            case "Divider": case "Breadcrumb": case "Pagination":
+            case "Alert": case "Skeleton": case "Divider":
                 return "TextView";
             case "Icon": case "Image": case "Avatar":
                 return "ImageView";
-            case "Button": case "Icon Button": case "Floating Action Button":
+            case "Button": case "Icon Button": case "Chip":
                 return material ? "MaterialButton" : "Button";
-            case "Menu": case "File Upload": case "Dialog": case "Bottom Sheet":
-                return material ? "MaterialButton" : "Button";
+            case "Floating Action Button":
+                return "FloatingActionButton";
             case "Text Field": case "Text Area": case "Password Field":
-            case "Number Input": case "Search Field": case "Time Picker":
+            case "Number Input": case "Search Field":
                 return "EditText";
             case "Dropdown": case "Select": case "Combobox":
                 return "Spinner";
@@ -178,27 +179,42 @@ public final class FluxPalette {
             case "Checkbox": return "CheckBox";
             case "Radio Button": return "RadioButton";
             case "Slider": return "SeekBar";
-            case "Card": case "Accordion": return "CardView";
-            case "Tabs": case "Segmented Control": return "TabLayout";
-            case "Bottom Navigation": case "Bottom App Bar":
-            case "Navigation Rail": case "Top App Bar":
+            case "Card": return "CardView";
+            case "Tabs": case "Segmented Control":
+                return "TabLayout";
+            case "Bottom Navigation":
                 return "BottomNavigationView";
-            case "Date Picker": case "Calendar": return "CalendarView";
+            case "Date Picker": return "DatePicker";
+            case "Time Picker": return "TimePicker";
+            case "Calendar": return "CalendarView";
             case "Progress": case "Circular Progress": case "Spinner":
                 return "ProgressBar";
-            case "Carousel": case "Table": case "Tree":
-                return "RecyclerView";
             case "Row": case "Column": case "Container": case "Spacer":
-            case "Stepper":
                 return "LinearLayout";
             default:
                 return "TextView";
         }
     }
 
+    private static boolean isComposeSource(String source) {
+        return "Compose Material 3".equals(source)
+                || "Apple HIG · iOS 18".equals(source)
+                || "Apple Liquid Glass · iOS 27".equals(source)
+                || "Microsoft Fluent 2".equals(source);
+    }
+
     private static String buildInject(String source, String type, String variant, String className) {
         StringBuilder out = new StringBuilder();
         append(out, "android:tag", "flux|" + source + "|" + type + "|" + variant);
+        if (isComposeSource(source)) {
+            append(out, "android:importantForAccessibility", "yes");
+            append(out, "android:contentDescription", type);
+            return out.toString();
+        }
+
+        String style = styleResourceFor(source, type);
+        if (!style.isEmpty()) append(out, "style", style);
+
         boolean ios = source.startsWith("Apple");
         boolean liquid = "Apple Liquid Glass · iOS 27".equals(source);
         boolean fluent = "Microsoft Fluent 2".equals(source);
@@ -254,6 +270,30 @@ public final class FluxPalette {
             append(out, "android:progressTint", accent);
         }
         return out.toString();
+    }
+
+    private static String styleResourceFor(String source, String type) {
+        String component = "Button".equals(type) || "Icon Button".equals(type)
+                || "Floating Action Button".equals(type) || "Chip".equals(type) ? "Button"
+                : "Card".equals(type) ? "Card"
+                : "Text Field".equals(type) || "Text Area".equals(type)
+                || "Password Field".equals(type) || "Number Input".equals(type)
+                || "Search Field".equals(type) ? "TextField"
+                : "Switch".equals(type) ? "Switch" : "";
+        if (component.isEmpty()) return "";
+        if ("Material 3 Expressive".equals(source) && "Button".equals(component)) {
+            return "@style/Widget.Flux.Material3Expressive.Button";
+        }
+        if ("IBM Carbon".equals(source)) {
+            if ("Button".equals(component)) return "@style/Widget.FluxCarbon.Button";
+            if ("Card".equals(component)) return "@style/Widget.FluxCarbon.Surface";
+        }
+        if ("Neumorphism".equals(source)) return "@style/Widget.Flux.Neumorphism." + component;
+        if ("Neo-Brutalism".equals(source)) return "@style/Widget.Flux.NeoBrutalism." + component;
+        if ("Retro / Synthwave".equals(source)) return "@style/Widget.Flux.Synthwave." + component;
+        if ("Glassmorphism".equals(source)) return "@style/Widget.Flux.Glassmorphism." + component;
+        if ("Frosted Glass".equals(source)) return "@style/Widget.Flux.FrostedGlass." + component;
+        return "";
     }
 
     /**
@@ -445,6 +485,9 @@ public final class FluxPalette {
         if ("Apple Liquid Glass · iOS 27".equals(source)) return "iOS 27 · Liquid Glass";
         if ("Apple HIG · iOS 18".equals(source)) return "iOS 18";
         if ("Microsoft Fluent 2".equals(source)) return "Fluent 2";
+        if ("Compose Material 3".equals(source)) return "Compose Material 3";
+        if ("Material 3 Expressive".equals(source)) return "Material 3 Expressive";
+        if ("Retro / Synthwave".equals(source)) return "Synthwave";
         if ("Layout primitives".equals(source)) return "Макет";
         return source;
     }
