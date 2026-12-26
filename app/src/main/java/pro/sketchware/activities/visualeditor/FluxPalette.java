@@ -329,6 +329,10 @@ public final class FluxPalette {
                 || "Frosted Glass".equals(source);
     }
 
+    public static String getStyleResourceFor(String source, String type, String variant) {
+        return styleResourceFor(source, type, variant);
+    }
+
     private static String styleResourceFor(String source, String type, String variant) {
         String component = "Button".equals(type) ? "Button"
                 : "Icon Button".equals(type) ? "IconButton"
