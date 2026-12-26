@@ -28,6 +28,40 @@ public class ComponentCatalogTest {
     }
 
     @Test
+    public void newlyInstalledDesignSystemsAreAvailableAsDistinctSources() {
+        for (String source : new String[] {
+                "Material 3 Expressive", "Compose Material 3", "Neumorphism",
+                "Neo-Brutalism", "Retro / Synthwave", "Glassmorphism", "Frosted Glass"
+        }) {
+            assertTrue(source, ComponentCatalog.isKnownSource(source));
+            assertFalse(source, ComponentCatalog.getEntries(source, "").isEmpty());
+        }
+    }
+
+    @Test
+    public void material3ExpressiveExposesOnlyItsOfficialWidgetVariants() {
+        assertEquals("Filled", ComponentCatalog.getVariants(
+                "Material 3 Expressive", "Button").get(0));
+        assertEquals("Outlined", ComponentCatalog.getVariants(
+                "Material 3 Expressive", "Button").get(2));
+        assertEquals("Filled", ComponentCatalog.getVariants(
+                "Material 3 Expressive", "Icon Button").get(0));
+        assertEquals("Large", ComponentCatalog.getVariants(
+                "Material 3 Expressive", "Floating Action Button").get(2));
+        assertEquals("Expressive", ComponentCatalog.getVariants(
+                "Material 3 Expressive", "Bottom Navigation").get(0));
+    }
+
+    @Test
+    public void nativeStylePacksExposePerControlStyles() {
+        assertEquals("Inset", ComponentCatalog.getVariants("Neumorphism", "Text Field").get(0));
+        assertEquals("Hard Shadow", ComponentCatalog.getVariants("Neo-Brutalism", "Card").get(0));
+        assertEquals("Neon", ComponentCatalog.getVariants("Retro / Synthwave", "Button").get(0));
+        assertEquals("Glass", ComponentCatalog.getVariants("Glassmorphism", "Card").get(0));
+        assertEquals("Frosted", ComponentCatalog.getVariants("Frosted Glass", "Card").get(0));
+    }
+
+    @Test
     public void structuralComponentsDoNotShowVisualPreviews() {
         List<ComponentCatalog.Entry> entries = ComponentCatalog.getEntries("Layout primitives", "");
         assertEquals(4, entries.size());
