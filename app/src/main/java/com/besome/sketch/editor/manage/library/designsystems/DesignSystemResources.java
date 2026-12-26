@@ -1990,7 +1990,8 @@ public final class DesignSystemResources {
             return "Tinted Glass".equals(variant) ? accent : surface;
         }
         if (DesignSystemProjectConfig.FROSTED_GLASS.equals(id)) {
-            return "Clear Frost".equals(variant) ? "#66FFFFFF" : surface;
+            return "Clear Frost".equals(variant) ? "#66FFFFFF"
+                    : "Dense Frost".equals(variant) ? "#D9F4F8FF" : surface;
         }
         return surface;
     }
