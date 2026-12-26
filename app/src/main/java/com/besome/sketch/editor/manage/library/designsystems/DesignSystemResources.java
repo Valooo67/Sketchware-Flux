@@ -768,9 +768,17 @@ public final class DesignSystemResources {
                     import androidx.compose.ui.text.input.TextFieldValue
                     """);
             branches.append("""
-                            "Microsoft Fluent 2" -> FluentDesignContent(componentName, label)
+                            "Microsoft Fluent 2" -> FluentDesignRoot(componentName, label)
                     """);
             helpers.append("""
+                    @OptIn(ExperimentalFluentApi::class)
+                    @Composable
+                    private fun FluentDesignRoot(type: String, title: String) {
+                        FluentTheme {
+                            FluentDesignContent(type, title)
+                        }
+                    }
+
                     @OptIn(ExperimentalFluentApi::class)
                     @Composable
                     private fun FluentDesignContent(type: String, title: String) {
@@ -862,9 +870,17 @@ public final class DesignSystemResources {
                     import io.github.alexzhirkevich.cupertino.CupertinoNavigationBarItem
                     """);
             branches.append("""
-                            "Apple HIG · iOS 18" -> CupertinoDesignContent(componentName, label)
+                            "Apple HIG · iOS 18" -> CupertinoDesignRoot(componentName, label)
                     """);
             helpers.append("""
+                    @OptIn(ExperimentalCupertinoApi::class)
+                    @Composable
+                    private fun CupertinoDesignRoot(type: String, title: String) {
+                        CupertinoTheme {
+                            CupertinoDesignContent(type, title)
+                        }
+                    }
+
                     @OptIn(ExperimentalCupertinoApi::class)
                     @Composable
                     private fun CupertinoDesignContent(type: String, title: String) {
