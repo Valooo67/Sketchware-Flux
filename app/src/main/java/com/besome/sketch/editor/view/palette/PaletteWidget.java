@@ -204,9 +204,9 @@ public class PaletteWidget extends LinearLayout {
         header.setCardElevation(0f);
         header.setStrokeWidth(dpToPx(1));
         header.setCardBackgroundColor(MaterialColors.getColor(
-                header, R.attr.colorSurfaceContainerLow));
+                header, R.attr.colorSurfaceContainerHigh));
         header.setStrokeColor(MaterialColors.getColor(
-                header, R.attr.colorOutlineVariant));
+                header, R.attr.colorPrimary));
         header.setClickable(true);
         header.setFocusable(true);
 
@@ -228,7 +228,7 @@ public class PaletteWidget extends LinearLayout {
         ImageView expandIcon = new ImageView(context);
         expandIcon.setImageResource(R.drawable.ic_mtrl_arrow_down);
         expandIcon.setColorFilter(MaterialColors.getColor(
-                expandIcon, R.attr.colorOnSurfaceVariant));
+                expandIcon, R.attr.colorPrimary));
         headerContent.addView(expandIcon, new LinearLayout.LayoutParams(
                 dpToPx(22), dpToPx(22)));
         header.addView(headerContent);
