@@ -1907,7 +1907,7 @@ public final class DesignSystemResources {
                             .append("</item>")
                             .append("<item name=\"android:minHeight\">48dp</item>")
                             .append("<item name=\"android:textAllCaps\">false</item>");
-                } else {
+                } else if ("TextField".equals(component)) {
                     variantStyles.append("<item name=\"android:textColor\">")
                             .append(text).append("</item>")
                             .append("<item name=\"android:hintTextColor\">")
