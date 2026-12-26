@@ -8,6 +8,7 @@ import java.util.List;
 
 import a.a.a.ProjectBuilder;
 import a.a.a.yq;
+import com.besome.sketch.editor.manage.library.designsystems.ComposeCompilerPluginInstaller;
 import com.besome.sketch.editor.manage.library.designsystems.DesignSystemProjectConfig;
 import pro.sketchware.utility.FilePathUtil;
 
@@ -75,7 +76,9 @@ public class KotlinCompilerUtil {
         boolean composeEnabled = DesignSystemProjectConfig.hasAnyComposeSystem(scId);
         File[] children = pluginDir.listFiles(file ->
                 file.getName().endsWith(".jar")
-                        && (composeEnabled || !file.getName().startsWith("compose-compiler-")));
+                        && (!file.getName().startsWith("compose-compiler-")
+                            || (composeEnabled
+                                && ComposeCompilerPluginInstaller.isCurrentPluginFile(file))));
         if (children == null) {
             return Collections.emptyList();
         }
