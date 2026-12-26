@@ -12,6 +12,7 @@ import android.util.Pair;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
@@ -419,6 +420,19 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
         // the editor's bounds, would render over the keyboard (the ASd editor dialog avoids
         // this because its window resizes with the keyboard).
         UI.addSystemWindowInsetToMargin(binding.editor, true, false, true, true, true);
+
+        if (getIntent().getBooleanExtra("request_keyboard", false)) {
+            binding.editor.requestFocus();
+            binding.editor.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                InputMethodManager inputMethodManager =
+                        (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (inputMethodManager != null) {
+                    inputMethodManager.showSoftInput(
+                            binding.editor, InputMethodManager.SHOW_IMPLICIT);
+                }
+            });
+        }
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
