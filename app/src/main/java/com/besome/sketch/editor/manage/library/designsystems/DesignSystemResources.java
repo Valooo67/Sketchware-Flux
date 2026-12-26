@@ -1112,7 +1112,7 @@ public final class DesignSystemResources {
         if (cupertino) {
             imports.append("""
                     import io.github.alexzhirkevich.cupertino.ExperimentalCupertinoApi
-                    import io.github.alexzhirkevich.cupertino.CupertinoTheme
+                    import io.github.alexzhirkevich.cupertino.theme.CupertinoTheme
                     import io.github.alexzhirkevich.cupertino.CupertinoText
                     import io.github.alexzhirkevich.cupertino.CupertinoButton
                     import io.github.alexzhirkevich.cupertino.CupertinoSwitch
