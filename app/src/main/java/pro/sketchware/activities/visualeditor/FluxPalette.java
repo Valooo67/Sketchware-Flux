@@ -610,7 +610,7 @@ public final class FluxPalette {
                     face.setOrientation(GradientDrawable.Orientation.BL_TR);
                     face.setColors(new int[]{0xFF6D28D9, 0xFFFF3CAC, 0xFF160B2B});
                 }
-                face.setStroke(2 * density, 0xFF26F7FD);
+                if (!"Ghost".equals(variant)) face.setStroke(2 * density, 0xFF26F7FD);
             } else if (glassmorphism) {
                 face.setColor("Clear".equals(variant) ? 0x22FFFFFF
                         : "Tinted".equals(variant) ? 0x668A9CFF : 0x88FFFFFF);
