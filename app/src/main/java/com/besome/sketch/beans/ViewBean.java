@@ -242,6 +242,7 @@ public class ViewBean extends nA implements Parcelable {
             case "EditText" -> VIEW_TYPE_WIDGET_EDITTEXT;
             case "AdView" -> VIEW_TYPE_WIDGET_ADVIEW;
             case "Button" -> VIEW_TYPE_WIDGET_BUTTON;
+            case "FloatingActionButton" -> VIEW_TYPE_WIDGET_FAB;
             case "ScrollView" -> VIEW_TYPE_LAYOUT_VSCROLLVIEW;
             default -> ViewBeans.getViewTypeByTypeName(typeName);
         };
@@ -253,6 +254,8 @@ public class ViewBean extends nA implements Parcelable {
             case VIEW_TYPE_LAYOUT_RELATIVE -> "RelativeLayout";
             case VIEW_TYPE_LAYOUT_HSCROLLVIEW -> "HScrollView";
             case VIEW_TYPE_WIDGET_BUTTON -> "Button";
+            case VIEW_TYPE_WIDGET_FAB -> "FloatingActionButton";
+            case VIEW_TYPE_WIDGET_FAB -> "FloatingActionButton";
             case VIEW_TYPE_WIDGET_TEXTVIEW -> "TextView";
             case VIEW_TYPE_WIDGET_EDITTEXT -> "EditText";
             case VIEW_TYPE_WIDGET_IMAGEVIEW -> "ImageView";
@@ -277,6 +280,7 @@ public class ViewBean extends nA implements Parcelable {
             case VIEW_TYPE_LAYOUT_RELATIVE -> R.drawable.ic_mtrl_view_relative;
             case VIEW_TYPE_LAYOUT_HSCROLLVIEW -> R.drawable.ic_mtrl_swipe_horizontal;
             case VIEW_TYPE_WIDGET_BUTTON -> R.drawable.ic_mtrl_button_click;
+            case VIEW_TYPE_WIDGET_FAB -> R.drawable.ic_mtrl_fab;
             case VIEW_TYPE_WIDGET_TEXTVIEW -> R.drawable.ic_mtrl_formattext;
             case VIEW_TYPE_WIDGET_EDITTEXT -> R.drawable.ic_mtrl_edittext;
             case VIEW_TYPE_WIDGET_IMAGEVIEW -> R.drawable.ic_mtrl_image;
