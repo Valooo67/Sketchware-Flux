@@ -822,6 +822,7 @@ public final class DesignSystemResources {
                     import io.github.composefluent.ExperimentalFluentApi
                     import io.github.composefluent.FluentTheme
                     import io.github.composefluent.component.Button as FluentButton
+                    import io.github.composefluent.component.Text as FluentText
                     import io.github.composefluent.component.AccentButton as FluentAccentButton
                     import io.github.composefluent.component.Switcher as FluentSwitcher
                     import io.github.composefluent.component.CheckBox as FluentCheckBox
@@ -855,14 +856,14 @@ public final class DesignSystemResources {
                         var progress by remember { mutableFloatStateOf(0.58f) }
                         when (type) {
                             "Button" -> FluentAccentButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
-                                BasicText(title)
+                                FluentText(title)
                             }
-                            "Icon Button" -> FluentButton(onClick = {}, iconOnly = true) { BasicText("+") }
+                            "Icon Button" -> FluentButton(onClick = {}, iconOnly = true) { FluentText("+") }
                             "Text Field", "Search Field" -> FluentTextField(
                                 value = TextFieldValue(text),
                                 onValueChange = { text = it.text },
                                 modifier = Modifier.fillMaxWidth(),
-                                placeholder = { BasicText(title) },
+                                placeholder = { FluentText(title) },
                                 singleLine = true
                             )
                             "Switch" -> FluentSwitcher(
@@ -902,16 +903,16 @@ public final class DesignSystemResources {
                                 FluentExpander(
                                     expanded = expanded,
                                     onExpandedChanged = { expanded = it },
-                                    heading = { BasicText(title) },
-                                    expandContent = { BasicText("Details") }
+                                    heading = { FluentText(title) },
+                                    expandContent = { FluentText("Details") }
                                 )
                             }
                             "List Item" -> FluentListItem(
                                 onClick = {},
-                                text = { BasicText(title) },
+                                text = { FluentText(title) },
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            else -> BasicText(title)
+                            else -> FluentText(title)
                         }
                     }
                     """);
