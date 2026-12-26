@@ -42,9 +42,11 @@ public final class ComposeCompilerPluginInstaller {
     private ComposeCompilerPluginInstaller() {
     }
 
-    private static File getCachedFile(String projectId) {
+    private static File getCachedFile() {
+        // The compiler plugin is a host-side tool shared by all projects. Keep
+        // one app-level cache so it is not duplicated inside/exported with projects.
         return new File(FileUtil.getExternalStorageDir()
-                + "/.sketchware/data/" + projectId + "/files/design_systems/" + FILE_NAME);
+                + "/.sketchware/cache/kotlin/" + FILE_NAME);
     }
 
     private static File getActiveFile(String projectId) {
@@ -58,7 +60,7 @@ public final class ComposeCompilerPluginInstaller {
             Exception failure = null;
             try {
                 synchronized (CACHE_LOCK) {
-                File cached = getCachedFile(projectId);
+                File cached = getCachedFile();
                 File parent = cached.getParentFile();
                 if (parent == null || (!parent.exists() && !parent.mkdirs())) {
                     throw new java.io.IOException("Cannot create the project compiler-plugin cache");
