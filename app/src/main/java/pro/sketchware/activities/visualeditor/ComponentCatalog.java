@@ -349,21 +349,10 @@ public final class ComponentCatalog {
                 else if ("Retro / Synthwave".equals(source)) Collections.addAll(values, "Neon Border", "Dark", "Holographic");
                 else if ("Glassmorphism".equals(source)) Collections.addAll(values, "Glass", "Tinted", "Borderless");
                 else Collections.addAll(values, "Frosted", "Dense Frost", "Borderless");
-            } else if ("Switch".equals(type) || "Checkbox".equals(type)
-                    || "Radio Button".equals(type) || "Slider".equals(type)) {
-                if ("Neumorphism".equals(source)) Collections.addAll(values, "Soft", "Inset");
-                else if ("Neo-Brutalism".equals(source)) Collections.addAll(values, "Bold", "Outline");
-                else if ("Retro / Synthwave".equals(source)) Collections.addAll(values, "Neon", "Glow");
-                else if ("Glassmorphism".equals(source)) Collections.addAll(values, "Glass", "Tinted");
-                else Collections.addAll(values, "Frosted", "Tinted Frost");
-            } else if ("Tabs".equals(type) || "Segmented Control".equals(type)
-                    || "Bottom Navigation".equals(type) || "Navigation Rail".equals(type)) {
-                if ("Neumorphism".equals(source)) Collections.addAll(values, "Pill", "Inset", "Flat");
-                else if ("Neo-Brutalism".equals(source)) Collections.addAll(values, "Block", "Underline", "Pill");
-                else if ("Retro / Synthwave".equals(source)) Collections.addAll(values, "Neon", "Holo", "Minimal");
-                else if ("Glassmorphism".equals(source)) Collections.addAll(values, "Floating Glass", "Glass", "Clear");
-                else Collections.addAll(values, "Frosted Bar", "Floating Frost", "Compact");
             } else {
+                // The native packs expose variants only for controls that have
+                // distinct generated runtime drawables; all other controls use
+                // the pack's consistent base component treatment.
                 values.add("Default");
             }
             return values;
