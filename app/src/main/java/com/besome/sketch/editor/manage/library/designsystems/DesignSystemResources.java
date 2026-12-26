@@ -83,6 +83,19 @@ public final class DesignSystemResources {
                     <!-- Apply this theme to an individual View or container, not globally. -->
                     <style name="Theme.Flux.Material3Expressive" parent="Theme.Material3Expressive.DayNight.NoActionBar" />
                     <style name="Widget.Flux.Material3Expressive.Button" parent="Widget.Material3Expressive.Button" />
+                    <style name="Widget.Flux.Material3Expressive.Button.Tonal" parent="Widget.Material3Expressive.Button.TonalButton" />
+                    <style name="Widget.Flux.Material3Expressive.Button.Outlined" parent="Widget.Material3Expressive.Button.OutlinedButton" />
+                    <style name="Widget.Flux.Material3Expressive.Button.Elevated" parent="Widget.Material3Expressive.Button.ElevatedButton" />
+                    <style name="Widget.Flux.Material3Expressive.Button.Text" parent="Widget.Material3Expressive.Button.TextButton" />
+                    <style name="Widget.Flux.Material3Expressive.IconButton" parent="Widget.Material3Expressive.Button.IconButton" />
+                    <style name="Widget.Flux.Material3Expressive.IconButton.Filled" parent="Widget.Material3Expressive.Button.IconButton.Filled" />
+                    <style name="Widget.Flux.Material3Expressive.IconButton.Tonal" parent="Widget.Material3Expressive.Button.IconButton.Tonal" />
+                    <style name="Widget.Flux.Material3Expressive.IconButton.Outlined" parent="Widget.Material3Expressive.Button.IconButton.Outlined" />
+                    <style name="Widget.Flux.Material3Expressive.IconButton.Standard" parent="Widget.Material3Expressive.Button.IconButton.Standard" />
+                    <style name="Widget.Flux.Material3Expressive.FloatingActionButton" parent="Widget.Material3Expressive.FloatingActionButton" />
+                    <style name="Widget.Flux.Material3Expressive.FloatingActionButton.Medium" parent="Widget.Material3Expressive.FloatingActionButton.Medium" />
+                    <style name="Widget.Flux.Material3Expressive.FloatingActionButton.Large" parent="Widget.Material3Expressive.FloatingActionButton.Large" />
+                    <style name="Widget.Flux.Material3Expressive.BottomNavigationView" parent="Widget.Material3Expressive.BottomNavigationView" />
                 </resources>
                 """;
         return writeValues(projectId, M3_FILE, xml);
