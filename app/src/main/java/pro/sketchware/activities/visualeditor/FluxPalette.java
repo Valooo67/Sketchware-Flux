@@ -129,7 +129,8 @@ public final class FluxPalette {
         if ("Apple HIG · iOS 18".equals(source)) {
             return isOneOf(type, "Text", "Heading", "Button", "Icon Button", "Text Field",
                     "Search Field", "Switch", "Checkbox", "Slider", "Segmented Control",
-                    "Tabs", "Date Picker", "Progress", "Circular Progress", "Spinner", "List Item");
+                    "Date Picker", "Time Picker", "Bottom Navigation",
+                    "Progress", "Circular Progress", "Spinner");
         }
         if ("Apple Liquid Glass · iOS 27".equals(source)) {
             return isOneOf(type, "Button", "Icon Button", "Card", "Switch", "Slider",
