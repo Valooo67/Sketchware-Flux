@@ -2019,6 +2019,15 @@ public final class DesignSystemResources {
         if (DesignSystemProjectConfig.NEUMORPHISM.equals(id)) {
             if ("Raised".equals(variant)) stroke = "#FFF9FCFF";
             else if ("Flat".equals(variant)) strokeWidth = "0dp";
+            if ("TextField".equals(component) && "Underline".equals(variant)) {
+                return "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+                        + "<layer-list xmlns:android=\"http://schemas.android.com/apk/res/android\">"
+                        + "<item><shape android:shape=\"rectangle\"><solid android:color=\"" + surface
+                        + "\"/><corners android:radius=\"8dp\"/></shape></item>"
+                        + "<item android:gravity=\"bottom\"><shape android:shape=\"rectangle\">"
+                        + "<size android:height=\"2dp\"/><solid android:color=\"" + border
+                        + "\"/></shape></item></layer-list>";
+            }
         } else if (DesignSystemProjectConfig.NEO_BRUTALISM.equals(id)) {
             corner = "0dp";
             stroke = "@color/flux_neo_ink";
@@ -2039,11 +2048,15 @@ public final class DesignSystemResources {
         } else if (DesignSystemProjectConfig.RETRO_SYNTHWAVE.equals(id)) {
             stroke = "@color/flux_synthwave_cyan";
             strokeWidth = "2dp";
-            if ("Ghost".equals(variant)) {
+            if ("Ghost".equals(variant) || "Dark".equals(variant)
+                    || "Dark Panel".equals(variant)) {
                 fill = "@color/flux_synthwave_ink";
                 strokeWidth = "0dp";
+            } else if ("Outline".equals(variant) || "Neon Border".equals(variant)
+                    || "Neon Panel".equals(variant)) {
+                fill = "@color/flux_synthwave_ink";
             } else {
-                start = "@color/flux_synthwave_ink";
+                start = "@color/flux_synthwave_cyan";
                 end = "@color/flux_synthwave_pink";
             }
         } else if (DesignSystemProjectConfig.GLASSMORPHISM.equals(id)) {
@@ -2057,7 +2070,8 @@ public final class DesignSystemResources {
             corner = "18dp";
             stroke = "@color/flux_frosted_stroke";
             fill = "Clear Frost".equals(variant) || "Clear".equals(variant)
-                    || "Borderless".equals(variant) ? "#66FFFFFF" : surface;
+                    || "Borderless".equals(variant) ? "#66FFFFFF"
+                    : "Dense Frost".equals(variant) ? "#D9F4F8FF" : surface;
             if ("Tinted".equals(variant)) fill = accent;
         }
 
