@@ -756,7 +756,7 @@ public final class DesignSystemResources {
                             effects = {
                                 vibrancy()
                                 blur(12.dp.toPx())
-                                lens(8.dp.toPx(), 22.dp.toPx())
+                                lens(8.dp.toPx(), 22.dp.toPx(), depthEffect = true, chromaticAberration = true)
                             },
                             onDrawSurface = {
                                 drawRect(Color.White.copy(alpha = 0.13f))
@@ -785,7 +785,7 @@ public final class DesignSystemResources {
                             effects = {
                                 vibrancy()
                                 blur(14.dp.toPx())
-                                lens(9.dp.toPx(), 24.dp.toPx())
+                                lens(9.dp.toPx(), 24.dp.toPx(), depthEffect = true, chromaticAberration = true)
                             },
                             onDrawSurface = {
                                 drawRect(Color.White.copy(alpha = 0.15f))
@@ -817,7 +817,7 @@ public final class DesignSystemResources {
                                 effects = {
                                     vibrancy()
                                     blur(2.dp.toPx())
-                                    lens(12.dp.toPx(), 24.dp.toPx())
+                                    lens(12.dp.toPx(), 24.dp.toPx(), depthEffect = true, chromaticAberration = true)
                                 },
                                 onDrawSurface = {
                                     drawRect(Color.White.copy(alpha = 0.20f))
@@ -866,7 +866,7 @@ public final class DesignSystemResources {
                                 effects = {
                                     vibrancy()
                                     blur(5.dp.toPx())
-                                    lens(9.dp.toPx(), 18.dp.toPx())
+                                    lens(9.dp.toPx(), 18.dp.toPx(), depthEffect = true, chromaticAberration = true)
                                 },
                                 onDrawSurface = {
                                     drawRect(
@@ -893,7 +893,7 @@ public final class DesignSystemResources {
                                     effects = {
                                         vibrancy()
                                         blur(3.dp.toPx())
-                                        lens(7.dp.toPx(), 16.dp.toPx())
+                                        lens(7.dp.toPx(), 16.dp.toPx(), depthEffect = true, chromaticAberration = true)
                                     },
                                     onDrawSurface = {
                                         drawRect(Color.White.copy(alpha = 0.62f))
@@ -958,7 +958,7 @@ public final class DesignSystemResources {
                                     shape = { Capsule() },
                                     effects = {
                                         blur(2.dp.toPx())
-                                        lens(3.dp.toPx(), 8.dp.toPx())
+                                        lens(3.dp.toPx(), 8.dp.toPx(), depthEffect = true, chromaticAberration = true)
                                     },
                                     onDrawSurface = {
                                         drawRect(Color.White.copy(alpha = 0.22f))
@@ -982,7 +982,7 @@ public final class DesignSystemResources {
                                     effects = {
                                         vibrancy()
                                         blur(3.dp.toPx())
-                                        lens(8.dp.toPx(), 18.dp.toPx())
+                                        lens(8.dp.toPx(), 18.dp.toPx(), depthEffect = true, chromaticAberration = true)
                                     },
                                     onDrawSurface = {
                                         drawRect(Color.White.copy(alpha = 0.68f))
@@ -1014,7 +1014,7 @@ public final class DesignSystemResources {
                                 effects = {
                                     vibrancy()
                                     blur(12.dp.toPx())
-                                    lens(8.dp.toPx(), 22.dp.toPx())
+                                    lens(8.dp.toPx(), 22.dp.toPx(), depthEffect = true, chromaticAberration = true)
                                 },
                                 onDrawSurface = {
                                     drawRect(Color.White.copy(alpha = 0.16f))
@@ -1036,7 +1036,7 @@ public final class DesignSystemResources {
                                                 effects = {
                                                     vibrancy()
                                                     blur(3.dp.toPx())
-                                                    lens(7.dp.toPx(), 16.dp.toPx())
+                                                    lens(7.dp.toPx(), 16.dp.toPx(), depthEffect = true, chromaticAberration = true)
                                                 },
                                                 onDrawSurface = {
                                                     drawRect(Color.White.copy(alpha = 0.30f))
