@@ -1067,13 +1067,13 @@ public final class DesignSystemResources {
                                 menuItems = {
                                     menuItem(
                                         selected = selected == 0,
-                                        onClick = { selected = 0 },
+                                        onClick = { isSelected -> if (isSelected) selected = 0 },
                                         text = { FluentText("Home") },
                                         icon = { FluentText("⌂") }
                                     )
                                     menuItem(
                                         selected = selected == 1,
-                                        onClick = { selected = 1 },
+                                        onClick = { isSelected -> if (isSelected) selected = 1 },
                                         text = { FluentText("Search") },
                                         icon = { FluentText("⌕") }
                                     )
@@ -1099,7 +1099,7 @@ public final class DesignSystemResources {
                                     )
                                     menuItem(
                                         selected = selected == 2,
-                                        onClick = { selected = 2 },
+                                        onClick = { isSelected -> if (isSelected) selected = 2 },
                                         text = { FluentText("Profile") },
                                         icon = { FluentText("○") }
                                     )
