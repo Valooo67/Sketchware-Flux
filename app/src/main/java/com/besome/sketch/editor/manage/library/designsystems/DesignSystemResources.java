@@ -1450,7 +1450,7 @@ public final class DesignSystemResources {
     }
 
     public static boolean installStylePack(String projectId, String id) {
-        return switch (id) {
+        boolean installed = switch (id) {
             case DesignSystemProjectConfig.NEUMORPHISM -> installNeumorphism(projectId);
             case DesignSystemProjectConfig.NEO_BRUTALISM -> installNeoBrutalism(projectId);
             case DesignSystemProjectConfig.RETRO_SYNTHWAVE -> installRetroSynthwave(projectId);
@@ -1458,9 +1458,119 @@ public final class DesignSystemResources {
             case DesignSystemProjectConfig.FROSTED_GLASS -> installFrostedGlass(projectId);
             default -> false;
         };
+        return installed && installExtendedControlStyles(projectId, id);
+    }
+
+    private static String extendedStyleFileName(String id) {
+        return "flux_" + id.replace('-', '_') + "_component_styles.xml";
+    }
+
+    private static boolean installExtendedControlStyles(String projectId, String id) {
+        String family;
+        String accent;
+        String surface;
+        String text;
+        String border;
+        String radius;
+        switch (id) {
+            case DesignSystemProjectConfig.NEUMORPHISM -> {
+                family = "Neumorphism"; accent = "@color/flux_neu_accent";
+                surface = "@color/flux_neu_surface"; text = "@color/flux_neu_text";
+                border = "@color/flux_neu_shadow_dark"; radius = "14dp";
+            }
+            case DesignSystemProjectConfig.NEO_BRUTALISM -> {
+                family = "NeoBrutalism"; accent = "@color/flux_neo_yellow";
+                surface = "@color/flux_neo_paper"; text = "@color/flux_neo_ink";
+                border = "@color/flux_neo_ink"; radius = "0dp";
+            }
+            case DesignSystemProjectConfig.RETRO_SYNTHWAVE -> {
+                family = "Synthwave"; accent = "@color/flux_synthwave_cyan";
+                surface = "@color/flux_synthwave_ink"; text = "@color/flux_synthwave_text";
+                border = "@color/flux_synthwave_pink"; radius = "14dp";
+            }
+            case DesignSystemProjectConfig.GLASSMORPHISM -> {
+                family = "Glassmorphism"; accent = "@color/flux_glass_accent";
+                surface = "@color/flux_glass_surface"; text = "@color/flux_glass_text";
+                border = "@color/flux_glass_stroke"; radius = "20dp";
+            }
+            case DesignSystemProjectConfig.FROSTED_GLASS -> {
+                family = "FrostedGlass"; accent = "@color/flux_frosted_text";
+                surface = "@color/flux_frosted_surface"; text = "@color/flux_frosted_text";
+                border = "@color/flux_frosted_stroke"; radius = "18dp";
+            }
+            default -> { return false; }
+        }
+
+        String xml = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <resources>
+                    <!-- Component-level styles: these are attached to individual
+                         generated Views, never to the application's global theme. -->
+                    <style name="Widget.Flux.%s.CheckBox">
+                        <item name="android:buttonTint">%s</item>
+                        <item name="android:textColor">%s</item>
+                        <item name="android:minHeight">44dp</item>
+                    </style>
+                    <style name="Widget.Flux.%s.RadioButton">
+                        <item name="android:buttonTint">%s</item>
+                        <item name="android:textColor">%s</item>
+                        <item name="android:minHeight">44dp</item>
+                    </style>
+                    <style name="Widget.Flux.%s.Slider">
+                        <item name="android:progressTint">%s</item>
+                        <item name="android:secondaryProgressTint">%s</item>
+                        <item name="android:progressBackgroundTint">%s</item>
+                        <item name="android:thumbTint">%s</item>
+                        <item name="android:minHeight">40dp</item>
+                    </style>
+                    <style name="Widget.Flux.%s.Tabs">
+                        <item name="tabIndicatorColor">%s</item>
+                        <item name="tabIndicatorHeight">2dp</item>
+                        <item name="tabSelectedTextColor">%s</item>
+                        <item name="tabTextColor">%s</item>
+                    </style>
+                    <style name="Widget.Flux.%s.NavigationBar">
+                        <item name="android:background">%s</item>
+                        <item name="itemIconTint">%s</item>
+                        <item name="itemTextColor">%s</item>
+                    </style>
+                    <style name="Widget.Flux.%s.Progress">
+                        <item name="android:indeterminateTint">%s</item>
+                        <item name="android:progressTint">%s</item>
+                    </style>
+                    <style name="Widget.Flux.%s.Text">
+                        <item name="android:textColor">%s</item>
+                        <item name="android:textSize">14sp</item>
+                    </style>
+                    <style name="Widget.Flux.%s.Badge">
+                        <item name="android:background">%s</item>
+                        <item name="android:textColor">%s</item>
+                        <item name="android:textSize">12sp</item>
+                        <item name="android:textStyle">bold</item>
+                        <item name="android:paddingLeft">8dp</item>
+                        <item name="android:paddingRight">8dp</item>
+                    </style>
+                    <style name="Widget.Flux.%s.Divider">
+                        <item name="android:background">%s</item>
+                        <item name="android:minHeight">1dp</item>
+                    </style>
+                </resources>
+                """;
+        xml = String.format(java.util.Locale.ROOT, xml,
+                family, accent, text,
+                family, accent, text,
+                family, accent, accent, border, accent,
+                family, accent, accent, text,
+                family, surface, accent, text,
+                family, accent, accent,
+                family, text,
+                family, surface, text,
+                family, border);
+        return writeValues(projectId, extendedStyleFileName(id), xml);
     }
 
     public static void removeStylePack(String projectId, String id) {
+        remove(new File(valuesDir(projectId, "values"), extendedStyleFileName(id)));
         switch (id) {
             case DesignSystemProjectConfig.NEUMORPHISM -> removeNeumorphism(projectId);
             case DesignSystemProjectConfig.NEO_BRUTALISM -> removeNeoBrutalism(projectId);
