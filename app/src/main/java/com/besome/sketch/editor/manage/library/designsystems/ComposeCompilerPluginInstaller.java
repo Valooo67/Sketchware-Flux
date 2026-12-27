@@ -25,10 +25,6 @@ import pro.sketchware.utility.FileUtil;
 public final class ComposeCompilerPluginInstaller {
     public static final String KOTLIN_VERSION = "2.3.21";
     private static final String FILE_NAME = "compose-compiler-" + KOTLIN_VERSION + ".jar";
-    private static final String DOWNLOAD_URL =
-            "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/"
-                    + "kotlin-compose-compiler-plugin/" + KOTLIN_VERSION + "/"
-                    + "kotlin-compose-compiler-plugin-" + KOTLIN_VERSION + ".jar";
     private static final long MAX_BYTES = 20L * 1024L * 1024L;
     private static final Object CACHE_LOCK = new Object();
 
@@ -75,7 +71,7 @@ public final class ComposeCompilerPluginInstaller {
                         File temporary = new File(parent, FILE_NAME + ".tmp");
                         temporary.delete();
                         try (InputStream input = SketchApplication.getContext().getAssets()
-                                     .open("design-system-libs/compiler/" + FILE_NAME);
+                                     .open("design-system-libs/compiler/kotlin-compose-compiler-plugin-" + KOTLIN_VERSION + ".jar");
                              FileOutputStream output = new FileOutputStream(temporary)) {
                             byte[] buffer = new byte[8192];
                             int count;
