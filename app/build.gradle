@@ -274,7 +274,13 @@ tasks.register("bundleDesignSystemLibraries") {
         }
 
         def compilerArtifacts = compilerBundleConfiguration.incoming.artifacts.artifacts
-        def compilerArtifact = compilerArtifacts.find { it.file.name.endsWith(".jar") }
+        def compilerArtifact = compilerArtifacts.find {
+            def component = it.id.componentIdentifier
+            component instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier
+                    && component.group == "org.jetbrains.kotlin"
+                    && component.module == "kotlin-compose-compiler-plugin"
+                    && it.file.name.endsWith(".jar")
+        }
         if (compilerArtifact == null) {
             throw new GradleException("The Kotlin Compose compiler plug-in JAR was not resolved")
         }
