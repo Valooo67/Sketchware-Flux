@@ -4,4 +4,68 @@
     <string name="flux_hierarchy_description">Просмотр и организация элементов макета</string>
     <string name="flux_component_remove">Удалить из палитры</string>
     <string name="flux_component_remove_hint">Удалить этот компонент из палитры проекта? Компоненты, уже размещённые на холсте, останутся.</string>
+
+    <string name="project_explorer_title">Проводник проекта</string>
+    <string name="project_explorer_view_project">Файлы проекта</string>
+    <string name="project_explorer_view_android">Android-представление</string>
+    <string name="project_explorer_new_file">Новый файл</string>
+    <string name="project_explorer_new_folder">Новая папка</string>
+    <string name="project_explorer_search">Поиск</string>
+    <string name="project_explorer_paste">Вставить</string>
+    <string name="project_explorer_manifest">Редактор Manifest</string>
+    <string name="project_explorer_empty">Папка пуста.</string>
+    <string name="project_explorer_android_unavailable">Сгенерированное Android-представление ещё не создано. Сначала соберите проект.</string>
+    <string name="project_explorer_binary_info">Бинарный файл (%1$s)\n%2$s</string>
+    <string name="project_explorer_name_hint">Имя файла или папки</string>
+    <string name="project_explorer_invalid_name">Введите допустимое имя без разделителей пути.</string>
+    <string name="project_explorer_file_create_failed">Операция не выполнена. Проверьте имя и разрешения хранилища.</string>
+    <string name="project_explorer_rename">Переименовать</string>
+    <string name="project_explorer_delete">Удалить</string>
+    <string name="project_explorer_delete_confirm">Удалить %1$s и всё его содержимое?</string>
+    <string name="project_explorer_copy">Копировать</string>
+    <string name="project_explorer_move">Переместить</string>
+    <string name="project_explorer_copy_queued">Подготовлено копирование: %1$s. Перейдите в папку назначения и нажмите «Вставить».</string>
+    <string name="project_explorer_move_queued">Подготовлено перемещение: %1$s. Перейдите в папку назначения и нажмите «Вставить».</string>
+    <string name="project_explorer_source_missing">Исходный файл больше не существует.</string>
+    <string name="project_explorer_same_folder">Файл уже находится в этой папке.</string>
+    <string name="project_explorer_move_into_child">Нельзя переместить папку в неё саму или её подпапку.</string>
+    <string name="project_explorer_replace_confirm">Заменить существующий элемент %1$s?</string>
+    <string name="project_explorer_file_operation_failed">Ошибка файловой операции: %1$s</string>
+    <string name="project_explorer_search_hint">Поиск по именам файлов и содержимому</string>
+    <string name="project_explorer_search_title">Поиск по проекту</string>
+    <string name="project_explorer_search_results">Результаты поиска</string>
+    <string name="project_explorer_no_results">Совпадений не найдено.</string>
+    <string name="project_explorer_folder">Папка</string>
+    <string name="project_explorer_path_invalid">Выбранный путь находится за пределами проекта.</string>
+    <string name="manifest_editor_edit_raw">Редактировать XML</string>
+    <string name="manifest_editor_reset_generated">Вернуть сгенерированный Manifest</string>
+    <string name="manifest_editor_invalid_xml">Manifest не сохранён: некорректный XML: %1$s</string>
+    <string name="manifest_editor_reset_confirm">Удалить переопределение Manifest и снова использовать автоматически генерируемый файл?</string>
+    <string name="manifest_editor_reset_done">Переопределение Manifest удалено. При следующей сборке файл будет создан из визуальных настроек.</string>
+
+
+    <string name="project_explorer_generated_warning">Этот файл сгенерирован из данных проекта и может быть перезаписан при следующей сборке. По возможности редактируйте исходник в представлении «Файлы проекта».</string>
+    <string name="project_explorer_open">Открыть</string>
+    <string name="project_explorer_open_anyway">Всё равно открыть</string>
+    <string name="project_explorer_manifest_use_manager">Для редактирования сохранённого Manifest используйте менеджер Manifest. Изменения в сгенерированном Android-представлении не сохраняются при следующей генерации.</string>
+
+
+    <string name="project_explorer_select">Выбрать</string>
+    <string name="project_explorer_deselect">Снять выделение</string>
+    <string name="project_explorer_select_all">Выбрать всё в этой папке</string>
+    <string name="project_explorer_copy_selected">Копировать выбранное</string>
+    <string name="project_explorer_move_selected">Переместить выбранное</string>
+    <string name="project_explorer_delete_selected">Удалить выбранное</string>
+    <string name="project_explorer_clear_selection">Снять всё выделение</string>
+    <string name="project_explorer_selected_count">Выбрано: %1$d</string>
+    <string name="project_explorer_delete_selected_confirm">Удалить %1$d выбранных элементов вместе с их содержимым?</string>
+    <string name="project_explorer_queue_count">%1$d элементов добавлено в очередь: %2$s. Перейдите в папку назначения и нажмите «Вставить».</string>
+
+
+    <string name="project_explorer_recovery_failed">Автоматическое восстановление не удалось завершить. Сохранённый элемент находится здесь: %1$s</string>
+    <string name="project_explorer_cleanup_warning">Файловая операция завершена, но временную резервную копию не удалось удалить. Проверьте пути: %1$s и %2$s</string>
+
+    <string name="manifest_editor_raw_saved">Исходный Manifest сохранён. Он имеет приоритет над визуальными настройками до сброса.</string>
+
+
 </resources>

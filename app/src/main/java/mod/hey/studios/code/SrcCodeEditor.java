@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 import java.util.function.Supplier;
 
 import javax.xml.parsers.DocumentBuilder;
@@ -48,6 +49,7 @@ import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathFactory;
 
 import a.a.a.Lx;
+import io.github.rosemoe.sora.lang.EmptyLanguage;
 import io.github.rosemoe.sora.langs.java.JavaLanguage;
 import io.github.rosemoe.sora.langs.textmate.TextMateColorScheme;
 import io.github.rosemoe.sora.widget.CodeEditor;
@@ -65,6 +67,7 @@ import pro.sketchware.R;
 import pro.sketchware.activities.preview.LayoutPreviewActivity;
 import pro.sketchware.databinding.CodeEditorHsBinding;
 import pro.sketchware.utility.EditorUtils;
+import pro.sketchware.project.ManifestOverrideManager;
 import pro.sketchware.utility.FileUtil;
 import pro.sketchware.utility.SketchwareUtil;
 import pro.sketchware.utility.ThemeUtils;
@@ -107,6 +110,7 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
     private String beforeContent = "";
     private CodeEditorHsBinding binding;
     private boolean fromAndroidManifest;
+    private boolean rawManifestOverride;
     private String scId;
     private String activityName;
 
@@ -198,6 +202,30 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
             case 3:
                 ed.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_CPP));
                 languageId = 3;
+                break;
+            case 4:
+                ed.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_JSON));
+                languageId = 4;
+                break;
+            case 5:
+                ed.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_YAML));
+                languageId = 5;
+                break;
+            case 6:
+                ed.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_GROOVY));
+                languageId = 6;
+                break;
+            case 7:
+                ed.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_PROPERTIES));
+                languageId = 7;
+                break;
+            case 8:
+                ed.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_MARKDOWN));
+                languageId = 8;
+                break;
+            case 9:
+                ed.setEditorLanguage(new EmptyLanguage());
+                languageId = 9;
                 break;
         }
 
@@ -343,7 +371,13 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
                 "Java",
                 "Kotlin",
                 "XML",
-                "C/C++"
+                "C/C++",
+                "JSON",
+                "YAML",
+                "Gradle / Groovy",
+                "Properties",
+                "Markdown",
+                "Plain text"
         };
 
         new MaterialAlertDialogBuilder(activity)
@@ -362,6 +396,7 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
         setContentView(binding.getRoot());
 
         fromAndroidManifest = getIntent().getBooleanExtra(FLAG_FROM_ANDROID_MANIFEST, false);
+        rawManifestOverride = getIntent().getBooleanExtra("raw_manifest_override", false);
         String title = getIntent().getStringExtra("title");
         scId = getIntent().getStringExtra("sc_id");
         activityName = getIntent().getStringExtra("activity_name");
@@ -389,27 +424,52 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
         binding.editor.setText(beforeContent);
 
         boolean textMateLanguage = false;
-        if (title.endsWith(".java")) {
+        String lowerTitle = title.toLowerCase(Locale.ROOT);
+        if (lowerTitle.endsWith(".java")) {
             binding.editor.setEditorLanguage(new JavaLanguage());
             languageId = 0;
-        } else if (title.endsWith(".kt")) {
+        } else if (lowerTitle.endsWith(".kt") || lowerTitle.endsWith(".kts")) {
             binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_KOTLIN));
             languageId = 1;
             textMateLanguage = true;
-        } else if (title.endsWith(".xml")) {
+        } else if (lowerTitle.endsWith(".xml") || lowerTitle.endsWith(".html")
+                || lowerTitle.endsWith(".htm") || lowerTitle.endsWith(".svg")) {
             binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_XML));
             languageId = 2;
             textMateLanguage = true;
-        } else if (title.endsWith(".c") || title.endsWith(".cc") || title.endsWith(".cpp")
-                || title.endsWith(".cxx") || title.endsWith(".h") || title.endsWith(".hh")
-                || title.endsWith(".hpp") || title.endsWith(".hxx")) {
+        } else if (lowerTitle.endsWith(".c") || lowerTitle.endsWith(".cc") || lowerTitle.endsWith(".cpp")
+                || lowerTitle.endsWith(".cxx") || lowerTitle.endsWith(".h") || lowerTitle.endsWith(".hh")
+                || lowerTitle.endsWith(".hpp") || lowerTitle.endsWith(".hxx")) {
             binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_CPP));
             languageId = 3;
             textMateLanguage = true;
+        } else if (lowerTitle.endsWith(".json")) {
+            binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_JSON));
+            languageId = 4;
+            textMateLanguage = true;
+        } else if (lowerTitle.endsWith(".yaml") || lowerTitle.endsWith(".yml")) {
+            binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_YAML));
+            languageId = 5;
+            textMateLanguage = true;
+        } else if (lowerTitle.endsWith(".gradle") || lowerTitle.endsWith(".groovy")) {
+            binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_GROOVY));
+            languageId = 6;
+            textMateLanguage = true;
+        } else if (lowerTitle.endsWith(".properties")) {
+            binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_PROPERTIES));
+            languageId = 7;
+            textMateLanguage = true;
+        } else if (lowerTitle.endsWith(".md") || lowerTitle.endsWith(".markdown")) {
+            binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_MARKDOWN));
+            languageId = 8;
+            textMateLanguage = true;
+        } else {
+            binding.editor.setEditorLanguage(new EmptyLanguage());
+            languageId = 9;
         }
 
         // Apply the theme matching the active language: a saved TextMate theme
-        // for Kotlin/XML (auto default on first open, matching the app's light/dark
+        // for TextMate-backed source/config formats (auto default on first open, matching the app's light/dark
         // polarity), else the built-in scheme.
         SharedPreferences hsce = getSharedPreferences("hsce", Activity.MODE_PRIVATE);
         migrateThemePref(hsce);
@@ -455,7 +515,16 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
     }
 
     public void save() {
-        beforeContent = binding.editor.getText().toString();
+        String editedContent = binding.editor.getText().toString();
+        if (rawManifestOverride) {
+            String validationError = ManifestOverrideManager.validate(editedContent);
+            if (validationError != null) {
+                SketchwareUtil.toastError(Helper.getResString(
+                        R.string.manifest_editor_invalid_xml, validationError));
+                return;
+            }
+        }
+        beforeContent = editedContent;
 
         if (fromAndroidManifest) {
             String filePath = FileUtil.getExternalStorageDir() + "/.sketchware/data/" + scId + "/Injection/androidmanifest/activities_components.json";
@@ -488,7 +557,11 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
             }
         } else FileUtil.writeFile(getIntent().getStringExtra("content"), beforeContent);
 
-        SketchwareUtil.toast(Helper.getResString(R.string.common_word_saved));
+        if (rawManifestOverride) {
+            SketchwareUtil.toast(Helper.getResString(R.string.manifest_editor_raw_saved));
+        } else {
+            SketchwareUtil.toast(Helper.getResString(R.string.common_word_saved));
+        }
     }
 
     private void loadToolbar() {
@@ -567,7 +640,7 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
                         showSwitchLanguageDialog(this, binding.editor, (dialog, which) -> {
                             selectLanguage(binding.editor, which);
                             // Re-sync the color scheme to match the new language.
-                            if (which == 0) {
+                            if (which == 0 || which == 9) {
                                 applyEditorTheme(false, pref.getInt("act_theme", 1));
                             } else {
                                 int tmDefault = defaultTextMateTheme(getApplicationContext());

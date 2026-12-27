@@ -1,0 +1,9 @@
+{
+  "name": "Java Properties", "scopeName": "source.properties",
+  "patterns": [
+    {"match": "(?m)^\\s*[#!].*$", "name": "comment.line.number-sign.properties"},
+    {"match": "(?m)^\\s*[^:=\\s][^:=]*(?=\\s*[:=])", "name": "keyword.other.key.properties"},
+    {"match": "(?m)(?<=[:=]).*$", "name": "string.unquoted.value.properties"},
+    {"match": "\\\\[uU][0-9a-fA-F]{4}", "name": "constant.character.escape.properties"}
+  ]
+}

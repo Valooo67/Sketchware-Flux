@@ -961,4 +961,68 @@ ACTION_VIEW
     <string name="flux_hierarchy_description">Inspect and organize the views in this layout</string>
     <string name="flux_component_remove">Remove</string>
     <string name="flux_component_remove_hint">Remove this component from this project’s palette? Components already placed on the canvas will remain.</string>
+
+    <string name="project_explorer_title">Project Explorer</string>
+    <string name="project_explorer_view_project">Project view</string>
+    <string name="project_explorer_view_android">Android view</string>
+    <string name="project_explorer_new_file">New file</string>
+    <string name="project_explorer_new_folder">New folder</string>
+    <string name="project_explorer_search">Search</string>
+    <string name="project_explorer_paste">Paste</string>
+    <string name="project_explorer_manifest">Manifest Editor</string>
+    <string name="project_explorer_empty">This folder is empty.</string>
+    <string name="project_explorer_android_unavailable">The generated Android project tree does not exist yet. Build the project first.</string>
+    <string name="project_explorer_binary_info">Binary file (%1$s)\n%2$s</string>
+    <string name="project_explorer_name_hint">File or folder name</string>
+    <string name="project_explorer_invalid_name">Enter a valid name without path separators.</string>
+    <string name="project_explorer_file_create_failed">The operation failed. Check the name and storage permissions.</string>
+    <string name="project_explorer_rename">Rename</string>
+    <string name="project_explorer_delete">Delete</string>
+    <string name="project_explorer_delete_confirm">Delete %1$s and its contents?</string>
+    <string name="project_explorer_copy">Copy</string>
+    <string name="project_explorer_move">Move</string>
+    <string name="project_explorer_copy_queued">Copy queued: %1$s. Navigate to a destination and choose Paste.</string>
+    <string name="project_explorer_move_queued">Move queued: %1$s. Navigate to a destination and choose Paste.</string>
+    <string name="project_explorer_source_missing">The source file no longer exists.</string>
+    <string name="project_explorer_same_folder">The source is already in this folder.</string>
+    <string name="project_explorer_move_into_child">A folder cannot be moved into itself or one of its subfolders.</string>
+    <string name="project_explorer_replace_confirm">Replace the existing item %1$s?</string>
+    <string name="project_explorer_file_operation_failed">File operation failed: %1$s</string>
+    <string name="project_explorer_search_hint">Search file names and text contents</string>
+    <string name="project_explorer_search_title">Search project</string>
+    <string name="project_explorer_search_results">Search results</string>
+    <string name="project_explorer_no_results">No matching files were found.</string>
+    <string name="project_explorer_folder">Folder</string>
+    <string name="project_explorer_path_invalid">The selected path is outside this project.</string>
+    <string name="manifest_editor_edit_raw">Edit raw XML</string>
+    <string name="manifest_editor_reset_generated">Reset to generated Manifest</string>
+    <string name="manifest_editor_invalid_xml">Manifest was not saved because the XML is invalid: %1$s</string>
+    <string name="manifest_editor_reset_confirm">Remove the custom Manifest override and use the generated Manifest again?</string>
+    <string name="manifest_editor_reset_done">Custom Manifest removed. The next build will generate it from the visual settings.</string>
+
+
+    <string name="project_explorer_generated_warning">This file is generated from the project data and may be overwritten by the next build. Edit the source in Project view when possible.</string>
+    <string name="project_explorer_open">Open</string>
+    <string name="project_explorer_open_anyway">Open anyway</string>
+    <string name="project_explorer_manifest_use_manager">Use the Manifest Manager to edit the saved raw Manifest override. Direct changes in the generated Android view are not persistent.</string>
+
+
+    <string name="project_explorer_select">Select</string>
+    <string name="project_explorer_deselect">Deselect</string>
+    <string name="project_explorer_select_all">Select all in this folder</string>
+    <string name="project_explorer_copy_selected">Copy selected</string>
+    <string name="project_explorer_move_selected">Move selected</string>
+    <string name="project_explorer_delete_selected">Delete selected</string>
+    <string name="project_explorer_clear_selection">Clear selection</string>
+    <string name="project_explorer_selected_count">%1$d selected</string>
+    <string name="project_explorer_delete_selected_confirm">Delete %1$d selected items and their contents?</string>
+    <string name="project_explorer_queue_count">%1$d items queued for %2$s. Navigate to a destination and choose Paste.</string>
+
+
+    <string name="project_explorer_recovery_failed">Automatic recovery could not finish. The preserved item is at: %1$s</string>
+    <string name="project_explorer_cleanup_warning">The file operation completed, but a temporary backup could not be removed. Check these paths: %1$s and %2$s</string>
+
+    <string name="manifest_editor_raw_saved">Raw Manifest saved. It takes precedence over visual Manifest settings until reset.</string>
+
+
 </resources>
