@@ -81,7 +81,7 @@ public final class FluxMcpWorkspace {
                         "mysc/" + projectId).isDirectory());
         JsonArray roots = new JsonArray();
         for (String name : new String[]{"java", "assets", "resource", "service",
-                "broadcast", "native_src", "native_libs", "library"}) {
+                "broadcast", "native_src", "native_libs", "kt_plugins", "library"}) {
             File directory = new File(filesRoot, name);
             JsonObject entry = new JsonObject();
             entry.addProperty("name", name);
