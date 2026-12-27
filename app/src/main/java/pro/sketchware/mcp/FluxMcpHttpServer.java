@@ -21,8 +21,10 @@ import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Minimal Streamable HTTP transport for the stateless MCP 2026-07-28 revision.
@@ -40,7 +42,9 @@ public final class FluxMcpHttpServer implements Runnable {
     private final boolean allowLan;
     private final FluxMcpProtocol protocol;
     private final Runnable onStarted;
-    private final ExecutorService clients = Executors.newFixedThreadPool(4);
+    private final ThreadPoolExecutor clients = new ThreadPoolExecutor(
+            2, 4, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(16),
+            new ThreadPoolExecutor.AbortPolicy());
     private volatile boolean stopped;
     private volatile ServerSocket serverSocket;
 
@@ -77,7 +81,12 @@ public final class FluxMcpHttpServer implements Runnable {
                 try {
                     Socket socket = server.accept();
                     socket.setSoTimeout(15000);
-                    clients.execute(() -> handleClient(socket));
+                    try {
+                        clients.execute(() -> handleClient(socket));
+                    } catch (RejectedExecutionException e) {
+                        // Never let an overload grow an unbounded queue of open sockets.
+                        socket.close();
+                    }
                 } catch (IOException e) {
                     if (!stopped) throw e;
                 }
@@ -163,7 +172,8 @@ public final class FluxMcpHttpServer implements Runnable {
                 return;
             }
             String accept = headers.get("accept");
-            if (accept == null || !accept.contains("application/json") || !accept.contains("text/event-stream")) {
+            String acceptedTypes = accept == null ? "" : accept.toLowerCase(Locale.ROOT);
+            if (!acceptedTypes.contains("application/json") || !acceptedTypes.contains("text/event-stream")) {
                 writeResponse(output, 406, "Not Acceptable", jsonError(null, -32600,
                         "Accept must include application/json and text/event-stream."));
                 return;
