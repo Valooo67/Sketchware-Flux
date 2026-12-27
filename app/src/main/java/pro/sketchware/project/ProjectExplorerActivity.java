@@ -384,7 +384,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                 .setMessage(getString(R.string.project_explorer_delete_confirm, source.getName()))
                 .setNegativeButton(R.string.common_word_cancel, null)
                 .setPositiveButton(R.string.common_word_delete, (dialog, which) -> {
-                    if (!deleteRecursively(source)) {
+                    if (!deleteRecursively(source, activeRoot)) {
                         showMessage(getString(R.string.project_explorer_file_create_failed));
                     }
                     refreshDirectory();
@@ -434,12 +434,12 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
 
     private void performPaste(File source, File destination) {
         try {
-            if (destination.exists() && !deleteRecursively(destination)) {
+            if (destination.exists() && !deleteRecursively(destination, activeRoot)) {
                 throw new IllegalStateException("Could not replace the destination");
             }
-            copyRecursively(source, destination);
-            if (pendingFile != null && pendingFile.move && !deleteRecursively(source)) {
-                deleteRecursively(destination);
+            copyRecursively(source, destination, pendingFile.sourceRoot, activeRoot);
+            if (pendingFile != null && pendingFile.move && !deleteRecursively(source, pendingFile.sourceRoot)) {
+                deleteRecursively(destination, activeRoot);
                 throw new IllegalStateException("Could not move the source file");
             }
             pendingFile = null;
@@ -468,9 +468,10 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     }
 
     private void searchProject(String query) {
+        final File searchRoot = activeRoot;
         ioExecutor.execute(() -> {
             List<File> matches = new ArrayList<>();
-            findMatches(activeRoot, query.toLowerCase(Locale.ROOT), matches, 150);
+            findMatches(searchRoot, query.toLowerCase(Locale.ROOT), matches, 150);
             runOnUiThread(() -> {
                 if (isFinishing()) return;
                 if (matches.isEmpty()) {
@@ -479,7 +480,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                 }
                 String[] labels = new String[matches.size()];
                 for (int i = 0; i < matches.size(); i++) {
-                    labels[i] = relativePath(matches.get(i), activeRoot);
+                    labels[i] = relativePath(matches.get(i), searchRoot);
                 }
                 new MaterialAlertDialogBuilder(this)
                         .setTitle(R.string.project_explorer_search_results)
@@ -575,20 +576,24 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                 .show();
     }
 
-    private boolean deleteRecursively(File file) {
+    private boolean deleteRecursively(File file, File allowedRoot) {
         if (file == null || !file.exists()) return true;
+        if (!isSafeTreeEntry(file, allowedRoot)) return false;
         if (file.isDirectory()) {
             File[] children = file.listFiles();
             if (children != null) {
                 for (File child : children) {
-                    if (!deleteRecursively(child)) return false;
+                    if (!deleteRecursively(child, allowedRoot)) return false;
                 }
             }
         }
         return file.delete();
     }
 
-    private void copyRecursively(File source, File destination) throws Exception {
+    private void copyRecursively(File source, File destination, File sourceRoot, File destinationRoot) throws Exception {
+        if (!isSafeTreeEntry(source, sourceRoot) || !isInsideRoot(destination, destinationRoot)) {
+            throw new SecurityException("A file operation attempted to leave the project directory.");
+        }
         if (source.isDirectory()) {
             if (!destination.exists() && !destination.mkdirs()) {
                 throw new IllegalStateException("Could not create " + destination.getName());
@@ -596,7 +601,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
             File[] children = source.listFiles();
             if (children != null) {
                 for (File child : children) {
-                    copyRecursively(child, new File(destination, child.getName()));
+                    copyRecursively(child, new File(destination, child.getName()), sourceRoot, destinationRoot);
                 }
             }
             return;
@@ -611,6 +616,22 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
             int count;
             while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
             output.flush();
+        }
+    }
+
+    /**
+     * Canonical-path equality rejects symlinked entries as well as paths that escape the
+     * selected project root. Every recursive operation re-checks its children.
+     */
+    private boolean isSafeTreeEntry(File file, File allowedRoot) {
+        try {
+            String canonical = file.getCanonicalPath();
+            String absolute = file.getAbsolutePath();
+            String root = allowedRoot.getCanonicalPath();
+            return canonical.equals(absolute)
+                    && (canonical.equals(root) || canonical.startsWith(root + File.separator));
+        } catch (Exception e) {
+            return false;
         }
     }
 
@@ -655,7 +676,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
             holder.title.setText((file.isDirectory() ? "📁  " : "📄  ") + file.getName());
             holder.detail.setText(file.isDirectory()
                     ? getString(R.string.project_explorer_folder)
-                    : FileUtil.formatFileSize(file.length()));
+                    : Formatter.formatFileSize(ProjectExplorerActivity.this, file.length()));
             holder.itemView.setOnClickListener(v -> openEntry(file));
             holder.itemView.setOnLongClickListener(v -> {
                 showContextMenu(holder.itemView, file);
