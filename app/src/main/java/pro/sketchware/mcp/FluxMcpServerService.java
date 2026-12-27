@@ -25,6 +25,9 @@ public class FluxMcpServerService extends Service {
     private static final int NOTIFICATION_ID = 8703;
     public static volatile boolean isRunning;
     public static volatile String lastError;
+    public static volatile String activeProjectId;
+    public static volatile int activePort;
+    public static volatile boolean activeLanEnabled;
 
     private volatile FluxMcpHttpServer server;
     private volatile Thread serverThread;
@@ -51,6 +54,9 @@ public class FluxMcpServerService extends Service {
             return START_NOT_STICKY;
         }
         if (serverThread != null && serverThread.isAlive()) {
+            if (projectId != null && projectId.equals(activeProjectId)) return START_NOT_STICKY;
+            lastError = "Another Sketchware project already owns the MCP server. Stop it first.";
+            stopSelf(startId);
             return START_NOT_STICKY;
         }
 
@@ -67,6 +73,9 @@ public class FluxMcpServerService extends Service {
         startForeground(NOTIFICATION_ID, buildNotification());
         lastError = null;
         isRunning = false;
+        activeProjectId = projectId;
+        activePort = port;
+        activeLanEnabled = allowLan;
         serverThread = new Thread(() -> {
             try {
                 String token = getSharedPreferences("flux_mcp", MODE_PRIVATE)
@@ -83,10 +92,13 @@ public class FluxMcpServerService extends Service {
                         ? error.getCause().getMessage() : error.getMessage();
             } finally {
                 isRunning = false;
+                activeProjectId = null;
+                activePort = 0;
+                activeLanEnabled = false;
                 server = null;
                 Thread current = Thread.currentThread();
                 if (serverThread == current) serverThread = null;
-                if (!isDestroyed()) stopSelf();
+                stopSelf();
             }
         }, "Flux-MCP-HTTP");
         serverThread.setDaemon(true);
@@ -135,6 +147,9 @@ public class FluxMcpServerService extends Service {
         Thread thread = serverThread;
         if (thread != null) thread.interrupt();
         isRunning = false;
+        activeProjectId = null;
+        activePort = 0;
+        activeLanEnabled = false;
     }
 
     @Override
