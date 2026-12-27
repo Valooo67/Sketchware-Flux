@@ -84,6 +84,41 @@ public final class FrostedGlassStyler {
             } else if (content.getChildCount() == 1
                     && content.getChildAt(0) instanceof BlurTarget) {
                 target = (BlurTarget) content.getChildAt(0);
+            } else if (content.getChildCount() == 1
+                    && content.getChildAt(0) instanceof DrawerLayout) {
+                // For activities whose root is DrawerLayout (including the
+                // visual designer), keep the drawer outside the sampled target.
+                // This gives the drawer a real sibling backdrop to blur.
+                DrawerLayout drawer = (DrawerLayout) content.getChildAt(0);
+                ViewGroup.LayoutParams rootParams = drawer.getLayoutParams();
+                int count = drawer.getChildCount();
+                View[] children = new View[count];
+                DrawerLayout.LayoutParams[] params = new DrawerLayout.LayoutParams[count];
+                int contentIndex = -1;
+                for (int i = 0; i < count; i++) {
+                    children[i] = drawer.getChildAt(i);
+                    if (!(children[i].getLayoutParams() instanceof DrawerLayout.LayoutParams)) {
+                        return;
+                    }
+                    params[i] = new DrawerLayout.LayoutParams(
+                            (DrawerLayout.LayoutParams) children[i].getLayoutParams());
+                    if (params[i].gravity == Gravity.NO_GRAVITY) contentIndex = i;
+                }
+                if (contentIndex < 0) return;
+
+                View contentPane = children[contentIndex];
+                target = new BlurTarget(activity);
+                drawer.removeAllViews();
+                FrameLayout.LayoutParams paneParams = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT);
+                target.addView(contentPane, paneParams);
+                drawer.addView(target, params[contentIndex]);
+                for (int i = 0; i < count; i++) {
+                    if (i != contentIndex) drawer.addView(children[i], params[i]);
+                }
+                content.removeView(drawer);
+                content.addView(drawer, rootParams);
             } else {
                 int childCount = content.getChildCount();
                 if (childCount == 0) return;
