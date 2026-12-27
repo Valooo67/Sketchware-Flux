@@ -45,7 +45,11 @@ public final class FluxMcpWorkspace {
     FluxMcpWorkspace(File projectRoot) throws IOException {
         this.projectRoot = projectRoot.getCanonicalFile();
         this.projectId = this.projectRoot.getName();
-        this.filesRoot = new File(this.projectRoot, "files").getCanonicalFile();
+        File candidateFilesRoot = new File(this.projectRoot, "files").getAbsoluteFile();
+        if (!candidateFilesRoot.getCanonicalFile().equals(candidateFilesRoot)) {
+            throw new SecurityException("The Sketchware files root cannot be a symbolic link.");
+        }
+        this.filesRoot = candidateFilesRoot;
         if (!isInside(this.filesRoot, this.projectRoot)) {
             throw new SecurityException("The Sketchware files directory is outside the project.");
         }
