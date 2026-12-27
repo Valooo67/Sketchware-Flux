@@ -46,7 +46,7 @@ import pro.sketchware.utility.FileUtil;
  * Project-scoped file explorer.
  *
  * The Project view exposes Sketchware's editable source-of-truth under .sketchware/data.
- * Android view exposes the generated app/src/main tree and is refreshed by the normal build.
+ * Android view exposes the generated Android project tree and is refreshed by the normal build.
  */
 public class ProjectExplorerActivity extends BaseAppCompatActivity {
     private static final int MENU_PROJECT_VIEW = 1;
@@ -87,7 +87,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
         projectRoot = new File(FileUtil.getExternalStorageDir(),
                 ".sketchware/data/" + projectId);
         androidRoot = new File(FileUtil.getExternalStorageDir(),
-                ".sketchware/mysc/" + projectId + "/app/src/main");
+                ".sketchware/mysc/" + projectId);
         activeRoot = projectRoot;
         currentDirectory = projectRoot;
 
