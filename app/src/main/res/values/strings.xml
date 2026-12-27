@@ -1023,4 +1023,9 @@ ACTION_VIEW
     <string name="project_explorer_cleanup_warning">The file operation completed, but a temporary backup could not be removed. Check these paths: %1$s and %2$s</string>
 
     <string name="manifest_editor_raw_saved">Raw Manifest saved. It takes precedence over visual Manifest settings until reset.</string>
+
+    <string name="project_explorer_build_overrides">Custom build files</string>
+    <string name="project_explorer_build_overrides_info">This folder is persistent and is applied after Flux generates the Android project. Mirror the Android project structure here. Existing files at the same relative path are replaced on the next generation. AndroidManifest.xml is managed separately in Manifest Editor.</string>
+    <string name="project_explorer_build_overrides_readme"># Custom project files\n\nThis folder is persistent. Flux overlays its contents onto the generated Android project after generating the default files.\n\nExamples:\n- build.gradle\n- settings.gradle\n- gradle.properties\n- app/build.gradle\n- app/proguard-rules.pro\n- app/src/main/java/your/package/CustomClass.java\n- app/src/main/res/values/custom.xml\n- app/src/main/assets/data.json\n- app/src/main/jniLibs/arm64-v8a/libcustom.so\n\nUse the same relative paths as the generated Android project. Files with matching paths replace generated files.\n\nAndroidManifest.xml is excluded from this folder. Edit it in Manifest Editor, which stores and validates a separate persistent override.\n\nGradle build scripts are used by Gradle-based exports/builds. Flux's in-app build uses its own compiler pipeline; custom Java/Kotlin sources and resources are copied into that generated project before compilation, while Gradle plugins/tasks are not executed by the in-app compiler.\n</string>
+
 </resources>
