@@ -112,6 +112,16 @@ public class ComponentCatalogTest {
                 FluxPalette.getStyleResourceFor("IBM Carbon", "List Item", "Two lines"));
         assertEquals("@style/Widget.FluxCarbon.Tabs.Plain",
                 FluxPalette.getStyleResourceFor("IBM Carbon", "Tabs", "Plain"));
+        assertEquals("@style/Widget.FluxAnt.Button.Dashed",
+                FluxPalette.getStyleResourceFor("Ant Design", "Button", "Dashed"));
+        assertEquals("@style/Widget.FluxAnt.Card.Hoverable",
+                FluxPalette.getStyleResourceFor("Ant Design", "Card", "Hoverable"));
+        assertEquals("@style/Widget.FluxAnt.TextField.Borderless",
+                FluxPalette.getStyleResourceFor("Ant Design", "Text Field", "Borderless"));
+        assertEquals("@style/Widget.FluxAnt.Chip.Closable",
+                FluxPalette.getStyleResourceFor("Ant Design", "Chip", "Closable"));
+        assertEquals("@style/Widget.FluxAnt.ListItem.Meta",
+                FluxPalette.getStyleResourceFor("Ant Design", "List Item", "Meta"));
     }
 
     @Test
