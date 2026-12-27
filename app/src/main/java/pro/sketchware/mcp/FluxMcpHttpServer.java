@@ -38,12 +38,18 @@ public final class FluxMcpHttpServer implements Runnable {
     private final String token;
     private final boolean allowLan;
     private final FluxMcpProtocol protocol;
+    private final Runnable onStarted;
     private final ExecutorService clients = Executors.newFixedThreadPool(4);
     private volatile boolean stopped;
     private volatile ServerSocket serverSocket;
 
     public FluxMcpHttpServer(String projectId, String token, int port, boolean allowLan)
             throws IOException {
+        this(projectId, token, port, allowLan, null);
+    }
+
+    public FluxMcpHttpServer(String projectId, String token, int port, boolean allowLan,
+                             Runnable onStarted) throws IOException {
         if (token == null || token.length() < 32) {
             throw new IllegalArgumentException("The MCP authentication token is missing or too short.");
         }
@@ -53,6 +59,7 @@ public final class FluxMcpHttpServer implements Runnable {
         this.token = token;
         this.port = port;
         this.allowLan = allowLan;
+        this.onStarted = onStarted;
         this.bindAddress = allowLan ? "0.0.0.0" : "127.0.0.1";
         this.protocol = new FluxMcpProtocol(new FluxMcpWorkspace(projectId));
     }
@@ -64,6 +71,7 @@ public final class FluxMcpHttpServer implements Runnable {
             server.bind(new java.net.InetSocketAddress(
                     InetAddress.getByName(bindAddress), port), 16);
             serverSocket = server;
+            if (onStarted != null) onStarted.run();
             while (!stopped) {
                 try {
                     Socket socket = server.accept();
