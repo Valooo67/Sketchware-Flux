@@ -33,6 +33,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -56,6 +58,11 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     private static final int MENU_SEARCH = 5;
     private static final int MENU_PASTE = 6;
     private static final int MENU_MANIFEST = 7;
+    private static final int MENU_SELECT_ALL = 8;
+    private static final int MENU_COPY_SELECTED = 9;
+    private static final int MENU_MOVE_SELECTED = 10;
+    private static final int MENU_DELETE_SELECTED = 11;
+    private static final int MENU_CLEAR_SELECTION = 12;
 
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
     private final List<File> entries = new ArrayList<>();
@@ -66,7 +73,9 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     private File activeRoot;
     private File currentDirectory;
     private boolean androidView;
-    private PendingFile pendingFile;
+    private boolean selectionMode;
+    private final LinkedHashMap<String, File> selectedEntries = new LinkedHashMap<>();
+    private final List<PendingFile> pendingFiles = new ArrayList<>();
 
     private MaterialToolbar toolbar;
     private RecyclerView recyclerView;
@@ -154,8 +163,15 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
         menu.add(Menu.NONE, MENU_NEW_FOLDER, Menu.NONE, R.string.project_explorer_new_folder);
         menu.add(Menu.NONE, MENU_SEARCH, Menu.NONE, R.string.project_explorer_search);
         menu.add(Menu.NONE, MENU_PASTE, Menu.NONE, R.string.project_explorer_paste)
-                .setEnabled(pendingFile != null);
+                .setEnabled(!pendingFiles.isEmpty());
         menu.add(Menu.NONE, MENU_MANIFEST, Menu.NONE, R.string.project_explorer_manifest);
+        if (selectionMode) {
+            menu.add(Menu.NONE, MENU_SELECT_ALL, Menu.NONE, R.string.project_explorer_select_all);
+            menu.add(Menu.NONE, MENU_COPY_SELECTED, Menu.NONE, R.string.project_explorer_copy_selected);
+            menu.add(Menu.NONE, MENU_MOVE_SELECTED, Menu.NONE, R.string.project_explorer_move_selected);
+            menu.add(Menu.NONE, MENU_DELETE_SELECTED, Menu.NONE, R.string.project_explorer_delete_selected);
+            menu.add(Menu.NONE, MENU_CLEAR_SELECTION, Menu.NONE, R.string.project_explorer_clear_selection);
+        }
 
         for (int i = 0; i < menu.size(); i++) {
             menu.getItem(i).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
@@ -184,6 +200,21 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                 case MENU_MANIFEST:
                     openManifestManager();
                     return true;
+                case MENU_SELECT_ALL:
+                    selectAllVisible();
+                    return true;
+                case MENU_COPY_SELECTED:
+                    queueSelectedOperation(false);
+                    return true;
+                case MENU_MOVE_SELECTED:
+                    queueSelectedOperation(true);
+                    return true;
+                case MENU_DELETE_SELECTED:
+                    confirmDeleteSelected();
+                    return true;
+                case MENU_CLEAR_SELECTION:
+                    clearSelection();
+                    return true;
                 default:
                     return false;
             }
@@ -199,6 +230,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                     .show();
             return;
         }
+        clearSelection();
         androidView = useAndroidView;
         activeRoot = nextRoot;
         currentDirectory = nextRoot;
@@ -212,10 +244,14 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                 ? getString(R.string.project_explorer_view_android)
                 : getString(R.string.project_explorer_view_project);
         String relative = relativePath(currentDirectory, activeRoot);
-        toolbar.setSubtitle(relative.isEmpty() ? mode : mode + " / " + relative);
+        String subtitle = relative.isEmpty() ? mode : mode + " / " + relative;
+        if (!selectedEntries.isEmpty()) {
+            subtitle += " · " + getString(R.string.project_explorer_selected_count, selectedEntries.size());
+        }
+        toolbar.setSubtitle(subtitle);
         if (pathView != null) pathView.setText(currentDirectory.getAbsolutePath());
         MenuItem paste = toolbar.getMenu().findItem(MENU_PASTE);
-        if (paste != null) paste.setEnabled(pendingFile != null);
+        if (paste != null) paste.setEnabled(!pendingFiles.isEmpty());
     }
 
     private void refreshDirectory() {
@@ -413,8 +449,65 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                 .show();
     }
 
+    private void toggleSelection(File file) {
+        if (!isSafeTreeEntry(file, activeRoot)) return;
+        String key = file.getAbsolutePath();
+        if (selectedEntries.containsKey(key)) selectedEntries.remove(key);
+        else selectedEntries.put(key, file);
+        selectionMode = !selectedEntries.isEmpty();
+        adapter.notifyDataSetChanged();
+        createToolbarMenu();
+        updateToolbar();
+    }
+
+    private void selectAllVisible() {
+        for (File file : entries) {
+            if (isSafeTreeEntry(file, activeRoot)) {
+                selectedEntries.put(file.getAbsolutePath(), file);
+            }
+        }
+        selectionMode = !selectedEntries.isEmpty();
+        adapter.notifyDataSetChanged();
+        createToolbarMenu();
+        updateToolbar();
+    }
+
+    private void clearSelection() {
+        selectedEntries.clear();
+        selectionMode = false;
+        if (adapter != null) adapter.notifyDataSetChanged();
+        if (toolbar != null) {
+            createToolbarMenu();
+            updateToolbar();
+        }
+    }
+
+    private void confirmDeleteSelected() {
+        if (selectedEntries.isEmpty()) return;
+        int count = selectedEntries.size();
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.project_explorer_delete_selected)
+                .setMessage(getString(R.string.project_explorer_delete_selected_confirm, count))
+                .setNegativeButton(R.string.common_word_cancel, null)
+                .setPositiveButton(R.string.common_word_delete, (dialog, which) -> {
+                    List<File> selected = new ArrayList<>(selectedEntries.values());
+                    boolean success = true;
+                    for (File file : selected) {
+                        if (file.exists() && !deleteRecursively(file, activeRoot)) {
+                            success = false;
+                            break;
+                        }
+                    }
+                    clearSelection();
+                    refreshDirectory();
+                    if (!success) showMessage(getString(R.string.project_explorer_file_operation_failed,
+                            "One or more selected items could not be deleted."));
+                })
+                .show();
+    }
+
     private void queueFileOperation(File source, boolean move) {
-        pendingFile = new PendingFile(source, move, activeRoot);
+        pendingFiles.add(new PendingFile(source, move, activeRoot));
         createToolbarMenu();
         updateToolbar();
         showMessage(getString(move
@@ -422,23 +515,58 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                 : R.string.project_explorer_copy_queued, source.getName()));
     }
 
+    private void queueSelectedOperation(boolean move) {
+        if (selectedEntries.isEmpty()) return;
+        List<File> selected = new ArrayList<>(selectedEntries.values());
+        selected.sort(Comparator.comparingInt(file -> file.getAbsolutePath().length()));
+        List<File> queued = new ArrayList<>();
+        for (File file : selected) {
+            if (!isSafeTreeEntry(file, activeRoot)) continue;
+            boolean coveredByParent = false;
+            for (File parent : queued) {
+                if (parent.isDirectory() && isInsideRoot(file, parent)) {
+                    coveredByParent = true;
+                    break;
+                }
+            }
+            if (!coveredByParent) {
+                pendingFiles.add(new PendingFile(file, move, activeRoot));
+                queued.add(file);
+            }
+        }
+        int count = pendingFiles.size();
+        clearSelection();
+        if (count > 0) {
+            showMessage(getString(R.string.project_explorer_queue_count, count,
+                    getString(move ? R.string.project_explorer_move : R.string.project_explorer_copy)));
+        }
+        createToolbarMenu();
+        updateToolbar();
+    }
+
     private void pastePendingFile() {
-        if (pendingFile == null) return;
-        File source = pendingFile.source;
-        if (!source.exists() || !isInsideRoot(source, pendingFile.sourceRoot)) {
-            pendingFile = null;
+        if (pendingFiles.isEmpty()) return;
+        PendingFile pending = pendingFiles.get(0);
+        File source = pending.source;
+        if (!source.exists() || !isSafeTreeEntry(source, pending.sourceRoot)) {
+            pendingFiles.remove(0);
             createToolbarMenu();
             updateToolbar();
             showMessage(getString(R.string.project_explorer_source_missing));
+            if (!pendingFiles.isEmpty()) pastePendingFile();
             return;
         }
         File destination = new File(currentDirectory, source.getName());
         if (destination.equals(source)) {
+            pendingFiles.remove(0);
             showMessage(getString(R.string.project_explorer_same_folder));
+            if (!pendingFiles.isEmpty()) pastePendingFile();
             return;
         }
         if (source.isDirectory() && isInsideRoot(currentDirectory, source)) {
+            pendingFiles.remove(0);
             showMessage(getString(R.string.project_explorer_move_into_child));
+            if (!pendingFiles.isEmpty()) pastePendingFile();
             return;
         }
         if (destination.exists()) {
@@ -446,27 +574,28 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                     .setMessage(getString(R.string.project_explorer_replace_confirm, destination.getName()))
                     .setNegativeButton(R.string.common_word_cancel, null)
                     .setPositiveButton(R.string.common_word_overwrite, (dialog, which) ->
-                            performPaste(source, destination))
+                            performPaste(source, destination, pending))
                     .show();
         } else {
-            performPaste(source, destination);
+            performPaste(source, destination, pending);
         }
     }
 
-    private void performPaste(File source, File destination) {
+    private void performPaste(File source, File destination, PendingFile pending) {
         try {
             if (destination.exists() && !deleteRecursively(destination, activeRoot)) {
                 throw new IllegalStateException("Could not replace the destination");
             }
-            copyRecursively(source, destination, pendingFile.sourceRoot, activeRoot);
-            if (pendingFile != null && pendingFile.move && !deleteRecursively(source, pendingFile.sourceRoot)) {
+            copyRecursively(source, destination, pending.sourceRoot, activeRoot);
+            if (pending.move && !deleteRecursively(source, pending.sourceRoot)) {
                 deleteRecursively(destination, activeRoot);
                 throw new IllegalStateException("Could not move the source file");
             }
-            pendingFile = null;
+            if (!pendingFiles.isEmpty() && pendingFiles.get(0) == pending) pendingFiles.remove(0);
             createToolbarMenu();
             updateToolbar();
             refreshDirectory();
+            if (!pendingFiles.isEmpty()) pastePendingFile();
         } catch (Exception e) {
             showMessage(getString(R.string.project_explorer_file_operation_failed, e.getMessage()));
         }
@@ -695,11 +824,15 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
         @Override
         public void onBindViewHolder(@NonNull EntryHolder holder, int position) {
             File file = entries.get(position);
-            holder.title.setText((file.isDirectory() ? "📁  " : "📄  ") + file.getName());
+            boolean selected = selectedEntries.containsKey(file.getAbsolutePath());
+            holder.title.setText((selected ? "☑  " : (file.isDirectory() ? "📁  " : "📄  ")) + file.getName());
             holder.detail.setText(file.isDirectory()
                     ? getString(R.string.project_explorer_folder)
                     : Formatter.formatFileSize(ProjectExplorerActivity.this, file.length()));
-            holder.itemView.setOnClickListener(v -> openEntry(file));
+            holder.itemView.setOnClickListener(v -> {
+                if (selectionMode) toggleSelection(file);
+                else openEntry(file);
+            });
             holder.itemView.setOnLongClickListener(v -> {
                 showContextMenu(holder.itemView, file);
                 return true;
@@ -733,6 +866,10 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
         popup.getMenu().add(Menu.NONE, 2, Menu.NONE, R.string.project_explorer_copy);
         popup.getMenu().add(Menu.NONE, 3, Menu.NONE, R.string.project_explorer_move);
         popup.getMenu().add(Menu.NONE, 4, Menu.NONE, R.string.project_explorer_delete);
+        popup.getMenu().add(Menu.NONE, 5, Menu.NONE,
+                selectedEntries.containsKey(file.getAbsolutePath())
+                        ? R.string.project_explorer_deselect
+                        : R.string.project_explorer_select);
         popup.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1:
@@ -746,6 +883,9 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                     return true;
                 case 4:
                     confirmDelete(file);
+                    return true;
+                case 5:
+                    toggleSelection(file);
                     return true;
                 default:
                     return false;
