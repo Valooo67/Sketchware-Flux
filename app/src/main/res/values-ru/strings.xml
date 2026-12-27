@@ -68,4 +68,35 @@
     <string name="manifest_editor_raw_saved">Исходный Manifest сохранён. Он имеет приоритет над визуальными настройками до сброса.</string>
 
 
+    <string name="project_explorer_mcp_server">MCP-сервер</string>
+    <string name="mcp_title">MCP-сервер Flux</string>
+    <string name="mcp_project_scope">Выбранный проект Sketchware</string>
+    <string name="mcp_status_title">Состояние сервера</string>
+    <string name="mcp_stopped">Остановлен</string>
+    <string name="mcp_starting">Запуск MCP-сервера…</string>
+    <string name="mcp_stopping">Остановка MCP-сервера…</string>
+    <string name="mcp_running">Работает: %1$s</string>
+    <string name="mcp_start_failed">Не удалось запустить MCP-сервер: %1$s</string>
+    <string name="mcp_invalid_port">Укажи порт от 1024 до 65535.</string>
+    <string name="mcp_another_project_running">MCP-сервер уже запущен для другого проекта. Сначала останови его.</string>
+    <string name="mcp_port">HTTP-порт</string>
+    <string name="mcp_lan_enable">Разрешить подключения из локальной сети</string>
+    <string name="mcp_lan_warning">По умолчанию выключено: подключаться могут только приложения на этом телефоне. Доступ по локальной сети открывает файлы проекта устройствам в той же сети. Включай его только в доверенной сети; для каждого запроса всё равно нужен bearer-токен.</string>
+    <string name="mcp_endpoint_title">Адрес MCP</string>
+    <string name="mcp_copy_endpoint">Копировать адрес</string>
+    <string name="mcp_token_title">Приватный bearer-токен</string>
+    <string name="mcp_copy_token">Копировать токен</string>
+    <string name="mcp_regenerate_token">Создать новый токен</string>
+    <string name="mcp_regenerate_confirm">Текущий токен будет заменён. MCP-клиенты со старым токеном потеряют подключение. Перед этим сервер должен быть остановлен.</string>
+    <string name="mcp_token_regenerated">Создан новый приватный токен.</string>
+    <string name="mcp_stop_before_token_change">Перед сменой токена останови MCP-сервер.</string>
+    <string name="mcp_copied_to_clipboard">Скопировано в буфер обмена.</string>
+    <string name="mcp_start">Запустить</string>
+    <string name="mcp_stop">Остановить</string>
+    <string name="mcp_connection_help">В настройках MCP-клиента укажи заголовок Authorization со значением: %1$s. Используется MCP 2026-07-28. Сервер предоставляет исходные файлы Sketchware из files/ (Java, assets, ресурсы, native_src, native_libs). Изменения и удаления сразу применяются к выбранному проекту.</string>
+    <string name="mcp_lan_ip_unavailable">Адрес локальной сети недоступен</string>
+    <string name="mcp_notification_title">MCP-сервер Flux работает</string>
+    <string name="mcp_notification_text">Проект %1$s · %2$s:%3$d/mcp</string>
+    <string name="mcp_notification_channel">MCP-сервер</string>
+    <string name="mcp_notification_channel_description">Поддерживает работу MCP endpoint выбранного проекта Sketchware.</string>
 </resources>
