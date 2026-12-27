@@ -583,4 +583,29 @@
     <string name="widgets_creator_select_json_widgets_files">Select .json widgets files</string>
     <string name="widgets_creator_widget_missing_keys">Missing required keys for widget: %1$s</string>
     <string name="xmlcommand_reference_value">Reference: %1$s</string>
+
+    <string name="native_build_title">Native Development</string>
+    <string name="native_build_sources">C/C++ source project</string>
+    <string name="native_build_source_path">Native source folder</string>
+    <string name="native_build_create_starter">Create starter C/C++ project</string>
+    <string name="native_build_add_file">New source or build file</string>
+    <string name="native_build_file_name_hint">File name (for example native.cpp)</string>
+    <string name="native_build_invalid_file_name">Enter a valid file name without folder separators.</string>
+    <string name="native_build_source_missing">Native source folder does not exist.</string>
+    <string name="native_build_no_source_files">No C/C++ or build files yet. Create a starter project or add a file.</string>
+    <string name="native_build_toolchain">Local toolchain</string>
+    <string name="native_build_ndk_path">Android NDK folder (optional)</string>
+    <string name="native_build_cmake_path">CMake executable or folder (optional)</string>
+    <string name="native_build_detect_toolchain">Detect installed tools</string>
+    <string name="native_build_configuration">Build configuration</string>
+    <string name="native_build_target_abis">Target ABIs</string>
+    <string name="native_build_start">Build native libraries</string>
+    <string name="native_build_console">Build console</string>
+    <string name="native_build_select_abi">Select at least one target ABI.</string>
+    <string name="native_build_starter_created">Starter project created. The Java bridge and JNI header are generated from the current project package during build.</string>
+    <string name="native_build_starter_failed">Could not create starter project: %1$s</string>
+    <string name="native_build_started">Starting local native build...</string>
+    <string name="native_build_completed">Build completed. Installed %1$d shared library file(s).</string>
+    <string name="native_build_failed">Native build failed: %1$s</string>
+
 </resources>
