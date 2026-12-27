@@ -200,15 +200,33 @@ public final class FluxMcpHttpServer implements Runnable {
                     ? request.getAsJsonObject("params") : new JsonObject();
             String requestMethod = request.has("method") && request.get("method").isJsonPrimitive()
                     ? request.get("method").getAsString() : "";
+            JsonObject requestMeta = getMeta(params);
             String bodyVersion = getMetaString(params, "io.modelcontextprotocol/protocolVersion");
             String headerVersion = headers.get("mcp-protocol-version");
             String methodHeader = decodeSentinel(headers.get("mcp-method"));
-            if (!FluxMcpProtocol.PROTOCOL_VERSION.equals(headerVersion)
-                    || !FluxMcpProtocol.PROTOCOL_VERSION.equals(bodyVersion)) {
+            if (requestMeta == null
+                    || !requestMeta.has("io.modelcontextprotocol/clientCapabilities")
+                    || !requestMeta.get("io.modelcontextprotocol/clientCapabilities").isJsonObject()) {
                 writeResponse(output, 400, "Bad Request",
-                        jsonError(request.get("id"), -32022,
-                                "Unsupported MCP protocol version. Expected "
-                                        + FluxMcpProtocol.PROTOCOL_VERSION + "."));
+                        jsonError(request.get("id"), -32600,
+                                "Every MCP request must include an object at _meta.io.modelcontextprotocol/clientCapabilities."));
+                return;
+            }
+            if (bodyVersion == null || headerVersion == null) {
+                writeResponse(output, 400, "Bad Request",
+                        jsonError(request.get("id"), -32600,
+                                "The MCP protocol version is required in both request _meta and MCP-Protocol-Version."));
+                return;
+            }
+            if (!headerVersion.equals(bodyVersion)) {
+                writeResponse(output, 400, "Bad Request",
+                        jsonError(request.get("id"), -32020,
+                                "MCP-Protocol-Version does not match the request _meta protocolVersion."));
+                return;
+            }
+            if (!FluxMcpProtocol.PROTOCOL_VERSION.equals(bodyVersion)) {
+                writeResponse(output, 400, "Bad Request",
+                        unsupportedProtocolVersionError(request.get("id"), bodyVersion));
                 return;
             }
             if (methodHeader == null || !requestMethod.equals(methodHeader)) {
@@ -310,7 +328,7 @@ public final class FluxMcpHttpServer implements Runnable {
         return value;
     }
 
-    private static String getMetaString(JsonObject params, String key) {
+
         if (!params.has("_meta") || !params.get("_meta").isJsonObject()) return null;
         JsonObject meta = params.getAsJsonObject("_meta");
         return meta.has(key) && meta.get(key).isJsonPrimitive()
