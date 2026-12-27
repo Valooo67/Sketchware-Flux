@@ -3,6 +3,7 @@ package pro.sketchware.project;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
+import android.text.format.Formatter;
 import android.view.Gravity;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -270,7 +271,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
             new MaterialAlertDialogBuilder(this)
                     .setTitle(file.getName())
                     .setMessage(getString(R.string.project_explorer_binary_info,
-                            FileUtil.formatFileSize(file.length()), file.getAbsolutePath()))
+                            Formatter.formatFileSize(ProjectExplorerActivity.this, file.length()), file.getAbsolutePath()))
                     .setPositiveButton(R.string.common_word_ok, null)
                     .setNeutralButton(R.string.common_word_copy, (dialog, which) -> {
                         android.content.ClipData clip = android.content.ClipData.newPlainText(
@@ -392,7 +393,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     }
 
     private void queueFileOperation(File source, boolean move) {
-        pendingFile = new PendingFile(source, move);
+        pendingFile = new PendingFile(source, move, activeRoot);
         createToolbarMenu();
         updateToolbar();
         showMessage(getString(move
@@ -403,7 +404,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     private void pastePendingFile() {
         if (pendingFile == null) return;
         File source = pendingFile.source;
-        if (!source.exists() || !isInsideRoot(source, pendingFile.move ? projectRoot : activeRoot)) {
+        if (!source.exists() || !isInsideRoot(source, pendingFile.sourceRoot)) {
             pendingFile = null;
             createToolbarMenu();
             updateToolbar();
@@ -709,10 +710,12 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     private static final class PendingFile {
         final File source;
         final boolean move;
+        final File sourceRoot;
 
-        PendingFile(File source, boolean move) {
+        PendingFile(File source, boolean move, File sourceRoot) {
             this.source = source;
             this.move = move;
+            this.sourceRoot = sourceRoot;
         }
     }
 }
