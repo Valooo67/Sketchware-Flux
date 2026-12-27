@@ -49,6 +49,7 @@ import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathFactory;
 
 import a.a.a.Lx;
+import io.github.rosemoe.sora.lang.EmptyLanguage;
 import io.github.rosemoe.sora.langs.java.JavaLanguage;
 import io.github.rosemoe.sora.langs.textmate.TextMateColorScheme;
 import io.github.rosemoe.sora.widget.CodeEditor;
@@ -222,6 +223,10 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
                 ed.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_MARKDOWN));
                 languageId = 8;
                 break;
+            case 9:
+                ed.setEditorLanguage(new EmptyLanguage());
+                languageId = 9;
+                break;
         }
 
     }
@@ -371,7 +376,8 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
                 "YAML",
                 "Gradle / Groovy",
                 "Properties",
-                "Markdown"
+                "Markdown",
+                "Plain text"
         };
 
         new MaterialAlertDialogBuilder(activity)
@@ -426,7 +432,8 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
             binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_KOTLIN));
             languageId = 1;
             textMateLanguage = true;
-        } else if (lowerTitle.endsWith(".xml")) {
+        } else if (lowerTitle.endsWith(".xml") || lowerTitle.endsWith(".html")
+                || lowerTitle.endsWith(".htm") || lowerTitle.endsWith(".svg")) {
             binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_XML));
             languageId = 2;
             textMateLanguage = true;
@@ -456,6 +463,9 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
             binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_MARKDOWN));
             languageId = 8;
             textMateLanguage = true;
+        } else {
+            binding.editor.setEditorLanguage(new EmptyLanguage());
+            languageId = 9;
         }
 
         // Apply the theme matching the active language: a saved TextMate theme
