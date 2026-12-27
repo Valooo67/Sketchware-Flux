@@ -22,6 +22,7 @@ import androidx.appcompat.widget.SwitchCompat;
 import com.besome.sketch.beans.ViewBean;
 import com.besome.sketch.editor.view.ViewEditor;
 import com.besome.sketch.editor.manage.library.designsystems.DesignSystemProjectConfig;
+import com.besome.sketch.editor.manage.library.designsystems.DesignSystemResources;
 import com.besome.sketch.editor.view.item.ItemFluxDesignView;
 
 import java.util.HashMap;
@@ -45,8 +46,11 @@ public final class FluxPalette {
      */
     public static void populatePalette(ViewEditor editor, Context context, String projectId) {
         java.util.ArrayList<String> sources = new java.util.ArrayList<>();
-        // Ant Design has no official Android widget SDK. Its source is a native
-        // guideline preset rather than a falsely labelled downloaded library.
+        // Ant Design has no official Android widget SDK. Generate its documented
+        // component-token preset into this project before exposing its controls.
+        if (projectId != null && !projectId.trim().isEmpty()) {
+            DesignSystemResources.installAntDesign(projectId);
+        }
         sources.add("Ant Design");
 
         if (DesignSystemProjectConfig.isEnabled(projectId, DesignSystemProjectConfig.MATERIAL3_EXPRESSIVE)) {
@@ -120,6 +124,33 @@ public final class FluxPalette {
         if ("Material 3 Expressive".equals(source)) {
             return isOneOf(type, "Button", "Icon Button", "Floating Action Button",
                     "Bottom Navigation");
+        }
+        if ("Ant Design".equals(source)) {
+            String suffix = variant == null || variant.isEmpty()
+                    ? "" : "." + styleVariantSuffix(variant);
+            if ("Chip".equals(type) && !suffix.isEmpty()) return "@style/Widget.FluxAnt.Chip" + suffix;
+            if ("List Item".equals(type) && !suffix.isEmpty()) return "@style/Widget.FluxAnt.ListItem" + suffix;
+            if ("Button".equals(component) || "IconButton".equals(component)
+                    || "FloatingActionButton".equals(component)) {
+                return suffix.isEmpty() ? "@style/Widget.FluxAnt.Button"
+                        : "@style/Widget.FluxAnt.Button" + suffix;
+            }
+            if ("Card".equals(component)) return suffix.isEmpty()
+                    ? "@style/Widget.FluxAnt.Card" : "@style/Widget.FluxAnt.Card" + suffix;
+            if ("TextField".equals(component)) return suffix.isEmpty()
+                    ? "@style/Widget.FluxAnt.TextField" : "@style/Widget.FluxAnt.TextField" + suffix;
+            if ("Switch".equals(component)) return "@style/Widget.FluxAnt.Switch";
+            if ("CheckBox".equals(component)) return "@style/Widget.FluxAnt.CheckBox";
+            if ("RadioButton".equals(component)) return "@style/Widget.FluxAnt.RadioButton";
+            if ("Slider".equals(component)) return "@style/Widget.FluxAnt.Slider";
+            if ("Tabs".equals(component)) return suffix.isEmpty()
+                    ? "@style/Widget.FluxAnt.Tabs" : "@style/Widget.FluxAnt.Tabs" + suffix;
+            if ("NavigationBar".equals(component)) return "@style/Widget.FluxAnt.NavigationBar";
+            if ("Progress".equals(component)) return "@style/Widget.FluxAnt.Progress";
+            if ("Text".equals(component)) return "@style/Widget.FluxAnt.Text";
+            if ("Badge".equals(component)) return "@style/Widget.FluxAnt.Badge";
+            if ("Divider".equals(component)) return "@style/Widget.FluxAnt.Divider";
+            return "";
         }
         if ("IBM Carbon".equals(source)) {
             return isOneOf(type, "Text", "Heading", "Button", "Icon Button", "Card",
