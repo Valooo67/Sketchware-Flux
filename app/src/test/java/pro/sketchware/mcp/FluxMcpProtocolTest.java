@@ -1,7 +1,6 @@
 package pro.sketchware.mcp;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import com.google.gson.JsonArray;
@@ -35,7 +34,7 @@ public class FluxMcpProtocolTest {
         JsonArray tools = listResponse.getAsJsonObject("result").getAsJsonArray("tools");
         assertTrue(tools.size() >= 8);
         assertTrue(tools.toString().contains("flux_file_read"));
-        assertTrue(tools.toString().contains("flux_native"));
+        assertTrue(tools.toString().contains("flux_project_tree"));
     }
 
     @Test
