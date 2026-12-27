@@ -210,8 +210,8 @@ public class FluxAiActivity extends BaseAppCompatActivity {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.flux_ai_settings)
                 .setView(wrapForm(form))
-                .setNegativeButton(R.string.common_word_cancel, null)
-                .setPositiveButton(R.string.common_word_save, (dialog, which) -> {
+                .setNegativeButton(R.string.flux_ai_cancel, null)
+                .setPositiveButton(R.string.flux_ai_save, (dialog, which) -> {
                     String endpointValue = endpoint.getText().toString().trim();
                     String modelValue = model.getText().toString().trim();
                     float temp;
@@ -252,12 +252,12 @@ public class FluxAiActivity extends BaseAppCompatActivity {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.flux_ai_mcp)
                 .setView(wrapForm(form))
-                .setNegativeButton(R.string.common_word_cancel, null)
+                .setNegativeButton(R.string.flux_ai_cancel, null)
                 .setNeutralButton(R.string.flux_ai_discover_tools, (dialog, which) -> {
                     saveMcp(endpoint, token);
                     discoverTools(endpoint.getText().toString().trim(), token.getText().toString());
                 })
-                .setPositiveButton(R.string.common_word_save, (dialog, which) -> saveMcp(endpoint, token))
+                .setPositiveButton(R.string.flux_ai_save, (dialog, which) -> saveMcp(endpoint, token))
                 .show();
     }
 
@@ -297,7 +297,7 @@ public class FluxAiActivity extends BaseAppCompatActivity {
         if (mcpTools.isEmpty()) {
             new MaterialAlertDialogBuilder(this).setTitle(R.string.flux_ai_mcp)
                     .setMessage(R.string.flux_ai_no_tools)
-                    .setPositiveButton(R.string.common_word_ok, null).show();
+                    .setPositiveButton(R.string.flux_ai_ok, null).show();
             return;
         }
         ScrollView scroll = new ScrollView(this);
@@ -319,7 +319,7 @@ public class FluxAiActivity extends BaseAppCompatActivity {
             run.setOnClickListener(v -> showToolArguments(tool));
         }
         new MaterialAlertDialogBuilder(this).setTitle(R.string.flux_ai_available_tools)
-                .setView(scroll).setPositiveButton(R.string.common_word_ok, null).show();
+                .setView(scroll).setPositiveButton(R.string.flux_ai_ok, null).show();
     }
 
     private void showToolArguments(FluxMcpClient.Tool tool) {
@@ -332,7 +332,7 @@ public class FluxAiActivity extends BaseAppCompatActivity {
                 .setTitle(tool.name)
                 .setMessage(R.string.flux_ai_tool_arguments_hint)
                 .setView(wrapForm(arguments))
-                .setNegativeButton(R.string.common_word_cancel, null)
+                .setNegativeButton(R.string.flux_ai_cancel, null)
                 .setPositiveButton(R.string.flux_ai_run_tool, (dialog, which) -> {
                     JsonObject parsed;
                     try {
@@ -345,7 +345,7 @@ public class FluxAiActivity extends BaseAppCompatActivity {
                         new MaterialAlertDialogBuilder(this)
                                 .setTitle(R.string.flux_ai_confirm_tool)
                                 .setMessage(getString(R.string.flux_ai_confirm_tool_message, tool.name))
-                                .setNegativeButton(R.string.common_word_cancel, null)
+                                .setNegativeButton(R.string.flux_ai_cancel, null)
                                 .setPositiveButton(R.string.flux_ai_confirm_run,
                                         (confirmDialog, confirmWhich) -> runTool(tool, parsed, true))
                                 .show();
@@ -422,7 +422,10 @@ public class FluxAiActivity extends BaseAppCompatActivity {
         bubble.setTextSize(14);
         bubble.setTextIsSelectable(true);
         bubble.setPadding(dp(12), dp(10), dp(12), dp(10));
-        bubble.setBackgroundResource(com.google.android.material.R.drawable.mtrl_textinput_box_background);
+        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
+        background.setColor(0x14222222);
+        background.setCornerRadius(dp(14));
+        bubble.setBackground(background);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.bottomMargin = dp(9);
         transcript.addView(bubble, params);
