@@ -76,7 +76,7 @@ public final class FrostedGlassStyler {
             View contentView = activity.findViewById(android.R.id.content);
             if (!(contentView instanceof ViewGroup)) return;
             ViewGroup content = (ViewGroup) contentView;
-            BlurTarget target;
+            BlurTarget target = null;
             View explicitTarget = activity.findViewById(pro.sketchware.R.id.flux_blur_target);
             if (explicitTarget instanceof BlurTarget) {
                 target = (BlurTarget) explicitTarget;
@@ -183,6 +183,7 @@ public final class FrostedGlassStyler {
                 }
             }
 
+            if (target == null) return;
             FrostedGlassStyler styler = INSTALLED.get(target);
             if (styler == null) {
                 styler = new FrostedGlassStyler(activity, target);
