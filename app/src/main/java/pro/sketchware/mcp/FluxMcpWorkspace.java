@@ -1,7 +1,5 @@
 package pro.sketchware.mcp;
 
-import android.os.Environment;
-
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -22,6 +20,8 @@ import java.util.UUID;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
+import pro.sketchware.utility.FileUtil;
+
 /**
  * Restricted access to the real Sketchware project workspace.
  *
@@ -37,7 +37,7 @@ public final class FluxMcpWorkspace {
     private final File filesRoot;
 
     public FluxMcpWorkspace(String projectId) throws IOException {
-        this(new File(Environment.getExternalStorageDirectory(),
+        this(new File(FileUtil.getExternalStorageDir(),
                 ".sketchware/data/" + validateProjectId(projectId)));
     }
 
