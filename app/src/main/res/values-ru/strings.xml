@@ -43,4 +43,10 @@
     <string name="manifest_editor_reset_confirm">Удалить переопределение Manifest и снова использовать автоматически генерируемый файл?</string>
     <string name="manifest_editor_reset_done">Переопределение Manifest удалено. При следующей сборке файл будет создан из визуальных настроек.</string>
 
+
+    <string name="project_explorer_generated_warning">Этот файл сгенерирован из данных проекта и может быть перезаписан при следующей сборке. По возможности редактируйте исходник в представлении «Файлы проекта».</string>
+    <string name="project_explorer_open">Открыть</string>
+    <string name="project_explorer_open_anyway">Всё равно открыть</string>
+    <string name="project_explorer_manifest_use_manager">Для редактирования сохранённого Manifest используйте менеджер Manifest. Изменения в сгенерированном Android-представлении не сохраняются при следующей генерации.</string>
+
 </resources>
