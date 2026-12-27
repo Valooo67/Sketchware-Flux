@@ -1006,4 +1006,16 @@ ACTION_VIEW
     <string name="project_explorer_open_anyway">Open anyway</string>
     <string name="project_explorer_manifest_use_manager">Use the Manifest Manager to edit the saved raw Manifest override. Direct changes in the generated Android view are not persistent.</string>
 
+
+    <string name="project_explorer_select">Select</string>
+    <string name="project_explorer_deselect">Deselect</string>
+    <string name="project_explorer_select_all">Select all in this folder</string>
+    <string name="project_explorer_copy_selected">Copy selected</string>
+    <string name="project_explorer_move_selected">Move selected</string>
+    <string name="project_explorer_delete_selected">Delete selected</string>
+    <string name="project_explorer_clear_selection">Clear selection</string>
+    <string name="project_explorer_selected_count">%1$d selected</string>
+    <string name="project_explorer_delete_selected_confirm">Delete %1$d selected items and their contents?</string>
+    <string name="project_explorer_queue_count">%1$d items queued for %2$s. Navigate to a destination and choose Paste.</string>
+
 </resources>
