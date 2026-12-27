@@ -24,6 +24,7 @@ public class FluxMcpServerService extends Service {
     private static final String CHANNEL_ID = "flux_mcp_server";
     private static final int NOTIFICATION_ID = 8703;
     public static volatile boolean isRunning;
+    public static volatile boolean isStopping;
     public static volatile String lastError;
     public static volatile String lastErrorProjectId;
     public static volatile String activeProjectId;
@@ -54,14 +55,17 @@ public class FluxMcpServerService extends Service {
             stopSelf(startId);
             return START_NOT_STICKY;
         }
+        String requestedProjectId = intent.getStringExtra(EXTRA_PROJECT_ID);
         if (serverThread != null && serverThread.isAlive()) {
-            if (projectId != null && projectId.equals(activeProjectId)) return START_NOT_STICKY;
+            if (requestedProjectId != null && requestedProjectId.equals(activeProjectId)) {
+                return START_NOT_STICKY;
+            }
             lastError = "Another Sketchware project already owns the MCP server. Stop it first.";
-            lastErrorProjectId = projectId;
+            lastErrorProjectId = requestedProjectId;
             return START_NOT_STICKY;
         }
 
-        projectId = intent.getStringExtra(EXTRA_PROJECT_ID);
+        projectId = requestedProjectId;
         port = intent.getIntExtra(EXTRA_PORT, 8765);
         allowLan = intent.getBooleanExtra(EXTRA_ALLOW_LAN, false);
         if (projectId == null || !projectId.matches("[A-Za-z0-9_-]{1,64}")
@@ -75,6 +79,7 @@ public class FluxMcpServerService extends Service {
         lastError = null;
         lastErrorProjectId = null;
         isRunning = false;
+        isStopping = false;
         activeProjectId = projectId;
         activePort = port;
         activeLanEnabled = allowLan;
@@ -86,7 +91,10 @@ public class FluxMcpServerService extends Service {
                     throw new IllegalStateException("Generate an MCP token before starting the server.");
                 }
                 FluxMcpHttpServer instance =
-                        new FluxMcpHttpServer(projectId, token, port, allowLan, () -> isRunning = true);
+                        new FluxMcpHttpServer(projectId, token, port, allowLan, () -> {
+                            isRunning = true;
+                            isStopping = false;
+                        });
                 server = instance;
                 instance.run();
             } catch (Throwable error) {
@@ -95,6 +103,7 @@ public class FluxMcpServerService extends Service {
                         ? error.getCause().getMessage() : error.getMessage();
             } finally {
                 isRunning = false;
+                isStopping = false;
                 activeProjectId = null;
                 activePort = 0;
                 activeLanEnabled = false;
@@ -122,7 +131,7 @@ public class FluxMcpServerService extends Service {
 
         String address = allowLan ? "LAN" : "127.0.0.1";
         return new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(android.R.drawable.stat_notify_sync)
                 .setContentTitle(getString(R.string.mcp_notification_title))
                 .setContentText(getString(R.string.mcp_notification_text, projectId, address, port))
                 .setContentIntent(openPending)
@@ -150,9 +159,7 @@ public class FluxMcpServerService extends Service {
         Thread thread = serverThread;
         if (thread != null) thread.interrupt();
         isRunning = false;
-        activeProjectId = null;
-        activePort = 0;
-        activeLanEnabled = false;
+        isStopping = true;
     }
 
     @Override
