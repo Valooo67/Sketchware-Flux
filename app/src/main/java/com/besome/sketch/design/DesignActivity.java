@@ -119,6 +119,7 @@ import mod.jbk.diagnostic.MissingFileException;
 import mod.jbk.util.LogUtil;
 import mod.khaled.logcat.LogReaderActivity;
 import pro.sketchware.R;
+import pro.sketchware.project.ProjectExplorerActivity;
 import pro.sketchware.activities.debug.RemoteDebugActivity;
 import pro.sketchware.core.debug.RemoteDebugManager;
 import pro.sketchware.core.debug.RemoteDebugSettings;
@@ -603,6 +604,12 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
         });
         bottomMenu.add(Menu.NONE, 7, Menu.NONE, R.string.design_direct_xml_editor).setOnMenuItemClickListener(item -> {
             toViewCodeEditor();
+            return true;
+        });
+        bottomMenu.add(Menu.NONE, 8, Menu.NONE, R.string.project_explorer_title).setOnMenuItemClickListener(item -> {
+            Intent explorer = new Intent(this, ProjectExplorerActivity.class);
+            explorer.putExtra("sc_id", sc_id);
+            startActivity(explorer);
             return true;
         });
         bottomPopupMenu.setOnDismissListener(menu -> btnOptions.setChecked(false));
