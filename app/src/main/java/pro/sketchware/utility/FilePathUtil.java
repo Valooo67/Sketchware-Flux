@@ -101,6 +101,10 @@ public class FilePathUtil {
         return new File(SKETCHWARE_DATA, sc_id + "/files/native_libs").getAbsolutePath();
     }
 
+    public String getPathNativeSources(String sc_id) {
+        return new File(SKETCHWARE_DATA, sc_id + "/files/native_src").getAbsolutePath();
+    }
+
     public String getManifestService(String sc_id) {
         return new File(SKETCHWARE_DATA, sc_id + "/service").getAbsolutePath();
     }
