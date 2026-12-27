@@ -34,7 +34,8 @@ public final class FluxMcpProtocol {
         JsonElement id = request.get("id");
         boolean hasId = id != null && !id.isJsonNull();
         if (!"2.0".equals(getString(request, "jsonrpc", null))
-                || !request.has("method") || !request.get("method").isJsonPrimitive()) {
+                || !request.has("method") || !request.get("method").isJsonPrimitive()
+                || !request.getAsJsonPrimitive("method").isString()) {
             return hasId ? error(id, -32600, "Invalid Request") : null;
         }
 
@@ -66,6 +67,7 @@ public final class FluxMcpProtocol {
         } catch (InvalidParamsException e) {
             return hasId ? error(id, -32602, e.getMessage()) : null;
         } catch (Exception e) {
+            if (!hasId) return null;
             JsonObject result = new JsonObject();
             result.add("content", textContent("Tool execution failed: " + safeMessage(e)));
             result.addProperty("isError", true);
