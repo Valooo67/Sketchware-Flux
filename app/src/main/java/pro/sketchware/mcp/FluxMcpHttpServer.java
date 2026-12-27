@@ -203,14 +203,18 @@ public final class FluxMcpHttpServer implements Runnable {
             String bodyVersion = getMetaString(params, "io.modelcontextprotocol/protocolVersion");
             String headerVersion = headers.get("mcp-protocol-version");
             String methodHeader = decodeSentinel(headers.get("mcp-method"));
-            if (headerVersion == null || methodHeader == null
-                    || !FluxMcpProtocol.PROTOCOL_VERSION.equals(headerVersion)
-                    || !FluxMcpProtocol.PROTOCOL_VERSION.equals(bodyVersion)
-                    || !requestMethod.equals(methodHeader)) {
+            if (!FluxMcpProtocol.PROTOCOL_VERSION.equals(headerVersion)
+                    || !FluxMcpProtocol.PROTOCOL_VERSION.equals(bodyVersion)) {
+                writeResponse(output, 400, "Bad Request",
+                        jsonError(request.get("id"), -32022,
+                                "Unsupported MCP protocol version. Expected "
+                                        + FluxMcpProtocol.PROTOCOL_VERSION + "."));
+                return;
+            }
+            if (methodHeader == null || !requestMethod.equals(methodHeader)) {
                 writeResponse(output, 400, "Bad Request",
                         jsonError(request.get("id"), -32020,
-                                "Header mismatch or unsupported MCP protocol version. Expected "
-                                        + FluxMcpProtocol.PROTOCOL_VERSION + "."));
+                                "Mcp-Method header does not match the JSON-RPC method."));
                 return;
             }
 
