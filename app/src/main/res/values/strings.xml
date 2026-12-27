@@ -1038,7 +1038,7 @@ ACTION_VIEW
     <string name="mcp_another_project_running">The MCP server is already running for another project. Stop it first.</string>
     <string name="mcp_port">HTTP port</string>
     <string name="mcp_lan_enable">Allow connections from this local network</string>
-    <string name="mcp_lan_warning">Disabled by default: only apps on this phone can connect. LAN access exposes project files to devices on the same network. Enable it only on a trusted network; the bearer token is required for every request.</string>
+    <string name="mcp_lan_warning">Disabled by default: only apps on this phone can connect. LAN access exposes project files to devices on the same network. Traffic is plain HTTP and is not encrypted, including the bearer token. Enable it only on a trusted network; the bearer token is required for every request.</string>
     <string name="mcp_endpoint_title">MCP endpoint</string>
     <string name="mcp_copy_endpoint">Copy endpoint</string>
     <string name="mcp_token_title">Private bearer token</string>
