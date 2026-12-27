@@ -66,4 +66,9 @@
     <string name="project_explorer_cleanup_warning">Файловая операция завершена, но временную резервную копию не удалось удалить. Проверьте пути: %1$s и %2$s</string>
 
     <string name="manifest_editor_raw_saved">Исходный Manifest сохранён. Он имеет приоритет над визуальными настройками до сброса.</string>
+
+    <string name="project_explorer_build_overrides">Пользовательские файлы сборки</string>
+    <string name="project_explorer_build_overrides_info">Эта папка сохраняется между сборками и накладывается поверх сгенерированного Android-проекта. Повторяйте здесь структуру Android-проекта. Файлы с совпадающими относительными путями заменяются при следующей генерации. AndroidManifest.xml редактируется отдельно в редакторе Manifest.</string>
+    <string name="project_explorer_build_overrides_readme"># Пользовательские файлы проекта\n\nЭта папка сохраняется между сборками. Flux накладывает её содержимое на сгенерированный Android-проект после создания файлов по умолчанию.\n\nПримеры:\n- build.gradle\n- settings.gradle\n- gradle.properties\n- app/build.gradle\n- app/proguard-rules.pro\n- app/src/main/java/your/package/CustomClass.java\n- app/src/main/res/values/custom.xml\n- app/src/main/assets/data.json\n- app/src/main/jniLibs/arm64-v8a/libcustom.so\n\nИспользуйте те же относительные пути, что и в сгенерированном Android-проекте. Файлы с совпадающими путями заменяют сгенерированные.\n\nAndroidManifest.xml исключён из этой папки. Изменяйте его в редакторе Manifest: он хранит и проверяет отдельное постоянное переопределение.\n\nGradle-скрипты используются при Gradle-сборке и экспорте. Встроенная сборка Flux работает через собственный компилятор: пользовательские Java/Kotlin-файлы и ресурсы копируются в проект перед компиляцией, но Gradle-плагины и задачи встроенным компилятором не запускаются.\n</string>
+
 </resources>
