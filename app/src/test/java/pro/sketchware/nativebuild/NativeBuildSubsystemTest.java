@@ -7,6 +7,8 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 
 import static org.junit.Assert.*;
@@ -34,6 +36,34 @@ public class NativeBuildSubsystemTest {
                 NativeLibraryInspector.inspect(x86), "x86"));
         assertTrue(NativeLibraryInspector.isCompatibleWithAbi(
                 NativeLibraryInspector.inspect(x86_64), "x86_64"));
+    }
+
+    @Test
+    public void inspectorRejectsElfExecutablesMasqueradingAsSharedLibraries() throws Exception {
+        File executable = new File(temporaryFolder.getRoot(), "libnotshared.so");
+        byte[] header = new byte[64];
+        header[0] = 0x7f;
+        header[1] = 'E';
+        header[2] = 'L';
+        header[3] = 'F';
+        header[4] = 2;
+        header[5] = 1;
+        header[6] = 1;
+        ByteBuffer fields = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN);
+        fields.putShort(16, (short) 2); // ET_EXEC, not ET_DYN.
+        fields.putShort(18, (short) 183);
+        fields.putInt(20, 1);
+        fields.putShort(52, (short) 64);
+        try (FileOutputStream output = new FileOutputStream(executable)) {
+            output.write(header);
+        }
+
+        try {
+            NativeLibraryInspector.inspect(executable);
+            fail("Expected executable ELF to be rejected as a .so.");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("ET_DYN"));
+        }
     }
 
     @Test
@@ -109,15 +139,20 @@ public class NativeBuildSubsystemTest {
 
     private File createElf(File directory, String name, int elfClass, int machine) throws IOException {
         File file = new File(directory, name);
-        byte[] header = new byte[20];
+        int headerSize = elfClass == 1 ? 52 : 64;
+        byte[] header = new byte[headerSize];
         header[0] = 0x7f;
         header[1] = 'E';
         header[2] = 'L';
         header[3] = 'F';
         header[4] = (byte) elfClass;
         header[5] = 1; // Little endian.
-        header[18] = (byte) (machine & 0xff);
-        header[19] = (byte) ((machine >>> 8) & 0xff);
+        header[6] = 1; // ELF identification version.
+        ByteBuffer fields = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN);
+        fields.putShort(16, (short) 3); // ET_DYN: shared object.
+        fields.putShort(18, (short) machine);
+        fields.putInt(20, 1); // ELF header version.
+        fields.putShort(elfClass == 1 ? 40 : 52, (short) headerSize);
         try (FileOutputStream output = new FileOutputStream(file)) {
             output.write(header);
         }
