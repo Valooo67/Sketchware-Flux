@@ -1392,6 +1392,8 @@ public final class DesignSystemResources {
                     @Composable
                     private fun LiquidGlassDesignContent(type: String, title: String, variant: String) {
                         var checked by remember { mutableStateOf(false) }
+                        var text by remember { mutableStateOf("") }
+                        var selected by remember { mutableIntStateOf(0) }
                         var progress by remember { mutableFloatStateOf(0.58f) }
                         FluxLiquidGlassHost(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
@@ -1409,14 +1411,42 @@ public final class DesignSystemResources {
                                 "Button", "Icon Button" -> FluxLiquidGlassButton(backdrop, onClick = {}, variant = variant) {
                                     BasicText(title)
                                 }
+                                "Floating Action Button" -> FluxLiquidGlassButton(
+                                    backdrop,
+                                    onClick = {},
+                                    modifier = Modifier.size(56.dp),
+                                    variant = variant
+                                ) { BasicText("+") }
                                 "Card" -> FluxLiquidGlassCard(backdrop, variant = variant) { BasicText(title) }
+                                "Text Field", "Search Field" -> FluxLiquidGlassSurface(
+                                    backdrop, modifier = Modifier.fillMaxWidth(), variant = variant
+                                ) {
+                                    BasicTextField(
+                                        value = text,
+                                        onValueChange = { text = it },
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                        decorationBox = { innerTextField ->
+                                            Box {
+                                                if (text.isEmpty()) {
+                                                    BasicText(title, color = Color.White.copy(alpha = 0.68f))
+                                                }
+                                                innerTextField()
+                                            }
+                                        }
+                                    )
+                                }
+                                "Tabs", "Segmented Control" -> FluxLiquidGlassNavigationBar(
+                                    backdrop, listOf("One", "Two", "Three"), selected,
+                                    { selected = it }, variant = variant
+                                )
                                 "Switch" -> Row(verticalAlignment = Alignment.CenterVertically) {
                                     BasicText(title, modifier = Modifier.weight(1f))
                                     FluxLiquidGlassSwitch(backdrop, checked, { checked = it })
                                 }
                                 "Slider" -> FluxLiquidGlassSlider(backdrop, progress, { progress = it })
                                 "Bottom Navigation" -> FluxLiquidGlassNavigationBar(
-                                    backdrop, listOf("Home", "Search", "Profile"), 0, {}
+                                    backdrop, listOf("Home", "Search", "Profile"), selected,
+                                    { selected = it }, variant = variant
                                 )
                                 else -> FluxLiquidGlassSurface(backdrop, variant = variant) { BasicText(title) }
                             }
@@ -1433,6 +1463,7 @@ public final class DesignSystemResources {
                 import androidx.compose.foundation.background
                 import androidx.compose.foundation.layout.*
                 import androidx.compose.foundation.text.BasicText
+                import androidx.compose.foundation.text.BasicTextField
                 import androidx.compose.runtime.*
                 import androidx.compose.ui.Alignment
                 import androidx.compose.ui.Modifier
@@ -1848,23 +1879,30 @@ public final class DesignSystemResources {
                     items: List<String>,
                     selectedIndex: Int,
                     onSelectedIndexChange: (Int) -> Unit,
-                    modifier: Modifier = Modifier
+                    modifier: Modifier = Modifier,
+                    variant: String = "Glass"
                 ) {
+                    val corner = if (variant == "Compact") 18.dp else 28.dp
+                    val tint = when (variant) {
+                        "Floating" -> Color.White.copy(alpha = 0.24f)
+                        "Compact" -> Color.White.copy(alpha = 0.10f)
+                        else -> Color.White.copy(alpha = 0.16f)
+                    }
                     Row(
                         modifier
                             .drawBackdrop(
                                 backdrop = backdrop,
-                                shape = { RoundedCornerShape(28.dp) },
+                                shape = { RoundedCornerShape(corner) },
                                 effects = {
                                     vibrancy()
                                     blur(12.dp.toPx())
                                     lens(8.dp.toPx(), 22.dp.toPx(), depthEffect = true, chromaticAberration = true)
                                 },
                                 onDrawSurface = {
-                                    drawRect(Color.White.copy(alpha = 0.16f))
+                                    drawRect(tint)
                                 }
                             )
-                            .padding(5.dp),
+                            .padding(if (variant == "Compact") 3.dp else 5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         items.forEachIndexed { index, label ->
