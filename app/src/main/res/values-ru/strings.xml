@@ -49,4 +49,16 @@
     <string name="project_explorer_open_anyway">Всё равно открыть</string>
     <string name="project_explorer_manifest_use_manager">Для редактирования сохранённого Manifest используйте менеджер Manifest. Изменения в сгенерированном Android-представлении не сохраняются при следующей генерации.</string>
 
+
+    <string name="project_explorer_select">Выбрать</string>
+    <string name="project_explorer_deselect">Снять выделение</string>
+    <string name="project_explorer_select_all">Выбрать всё в этой папке</string>
+    <string name="project_explorer_copy_selected">Копировать выбранное</string>
+    <string name="project_explorer_move_selected">Переместить выбранное</string>
+    <string name="project_explorer_delete_selected">Удалить выбранное</string>
+    <string name="project_explorer_clear_selection">Снять всё выделение</string>
+    <string name="project_explorer_selected_count">Выбрано: %1$d</string>
+    <string name="project_explorer_delete_selected_confirm">Удалить %1$d выбранных элементов вместе с их содержимым?</string>
+    <string name="project_explorer_queue_count">%1$d элементов добавлено в очередь: %2$s. Перейдите в папку назначения и нажмите «Вставить».</string>
+
 </resources>
