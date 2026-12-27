@@ -264,9 +264,7 @@ public final class FluxMcpProtocol {
     }
 
     private static JsonElement textValue(String value) {
-        com.google.gson.JsonObject result = new com.google.gson.JsonObject();
-        result.addProperty("text", value);
-        return result;
+        return new com.google.gson.JsonPrimitive(value);
     }
 
     private static void addTool(JsonArray tools, String name, String description,
