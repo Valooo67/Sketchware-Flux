@@ -1025,4 +1025,35 @@ ACTION_VIEW
     <string name="manifest_editor_raw_saved">Raw Manifest saved. It takes precedence over visual Manifest settings until reset.</string>
 
 
+    <string name="project_explorer_mcp_server">MCP server</string>
+    <string name="mcp_title">Flux MCP server</string>
+    <string name="mcp_project_scope">Selected Sketchware project</string>
+    <string name="mcp_status_title">Server status</string>
+    <string name="mcp_stopped">Stopped</string>
+    <string name="mcp_starting">Starting MCP server…</string>
+    <string name="mcp_stopping">Stopping MCP server…</string>
+    <string name="mcp_running">Running: %1$s</string>
+    <string name="mcp_start_failed">Could not start MCP server: %1$s</string>
+    <string name="mcp_invalid_port">Enter a port between 1024 and 65535.</string>
+    <string name="mcp_another_project_running">The MCP server is already running for another project. Stop it first.</string>
+    <string name="mcp_port">HTTP port</string>
+    <string name="mcp_lan_enable">Allow connections from this local network</string>
+    <string name="mcp_lan_warning">Disabled by default: only apps on this phone can connect. LAN access exposes project files to devices on the same network. Enable it only on a trusted network; the bearer token is required for every request.</string>
+    <string name="mcp_endpoint_title">MCP endpoint</string>
+    <string name="mcp_copy_endpoint">Copy endpoint</string>
+    <string name="mcp_token_title">Private bearer token</string>
+    <string name="mcp_copy_token">Copy token</string>
+    <string name="mcp_regenerate_token">Generate new token</string>
+    <string name="mcp_regenerate_confirm">This replaces the current token. Any MCP client using the old token will stop connecting. The server must be stopped first.</string>
+    <string name="mcp_token_regenerated">A new private token was generated.</string>
+    <string name="mcp_stop_before_token_change">Stop the MCP server before changing its token.</string>
+    <string name="mcp_copied_to_clipboard">Copied to clipboard.</string>
+    <string name="mcp_start">Start</string>
+    <string name="mcp_stop">Stop</string>
+    <string name="mcp_connection_help">Configure your MCP client to send the Authorization header with this value on every request: %1$s. The server uses MCP protocol 2026-07-28 and exposes Sketchware source files under files/ (Java, assets, resources, native_src, native_libs). File writes and deletes modify the selected project directly.</string>
+    <string name="mcp_lan_ip_unavailable">LAN address unavailable</string>
+    <string name="mcp_notification_title">Flux MCP server is active</string>
+    <string name="mcp_notification_text">Project %1$s · %2$s:%3$d/mcp</string>
+    <string name="mcp_notification_channel">MCP server</string>
+    <string name="mcp_notification_channel_description">Keeps the selected Sketchware project MCP endpoint running.</string>
 </resources>
