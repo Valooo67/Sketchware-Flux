@@ -29,7 +29,7 @@ This implementation speaks the stateless MCP revision `2026-07-28` over Streamab
 - `Mcp-Method` matching the JSON-RPC `method`
 - `Mcp-Name` matching `params.name` for `tools/call`
 
-The JSON-RPC request must include `params._meta.io.modelcontextprotocol/protocolVersion` set to `2026-07-28`. The server is stateless: there is no `initialize` handshake or session ID for this revision.
+Every JSON-RPC request must include `params._meta.io.modelcontextprotocol/protocolVersion` set to `2026-07-28` and an object-valued `params._meta.io.modelcontextprotocol/clientCapabilities`. Client identification may be supplied in `params._meta.io.modelcontextprotocol/clientInfo`. The server is stateless: there is no `initialize` handshake or session ID for this revision.
 
 ## Available tools
 
