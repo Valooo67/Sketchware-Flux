@@ -69,6 +69,46 @@ public class FluxMcpProtocolTest {
         assertEquals(-32601, response.getAsJsonObject("error").get("code").getAsInt());
     }
 
+    @Test
+    public void doesNotExecuteToolNotificationsWithoutRequestId() throws Exception {
+        File project = temporaryFolder.newFolder("project-notification");
+        FluxMcpProtocol protocol = new FluxMcpProtocol(new FluxMcpWorkspace(project));
+
+        JsonObject notification = new JsonObject();
+        notification.addProperty("jsonrpc", "2.0");
+        notification.addProperty("method", "tools/call");
+        JsonObject params = new JsonObject();
+        params.addProperty("name", "flux_file_create");
+        JsonObject arguments = new JsonObject();
+        arguments.addProperty("path", "java/ShouldNotExist.java");
+        params.add("arguments", arguments);
+        notification.add("params", params);
+
+        assertEquals(null, protocol.handle(notification));
+        assertTrue(!new File(project, "files/java/ShouldNotExist.java").exists());
+    }
+
+    @Test
+    public void deletionRequiresExplicitConfirmation() throws Exception {
+        File project = temporaryFolder.newFolder("project-delete-confirm");
+        File file = new File(project, "files/java/KeepMe.java");
+        assertTrue(file.getParentFile().mkdirs());
+        assertTrue(file.createNewFile());
+        FluxMcpProtocol protocol = new FluxMcpProtocol(new FluxMcpWorkspace(project));
+
+        JsonObject request = request(5, "tools/call");
+        JsonObject params = new JsonObject();
+        params.addProperty("name", "flux_file_delete");
+        JsonObject arguments = new JsonObject();
+        arguments.addProperty("path", "java/KeepMe.java");
+        params.add("arguments", arguments);
+        request.add("params", params);
+
+        JsonObject response = protocol.handle(request);
+        assertEquals(-32602, response.getAsJsonObject("error").get("code").getAsInt());
+        assertTrue(file.exists());
+    }
+
     private JsonObject request(int id, String method) {
         JsonObject request = new JsonObject();
         request.addProperty("jsonrpc", "2.0");
