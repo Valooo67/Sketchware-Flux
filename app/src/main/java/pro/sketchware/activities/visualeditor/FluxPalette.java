@@ -100,15 +100,17 @@ public final class FluxPalette {
     }
 
     private static boolean isCanvasComponent(String source, String type) {
-        // Dialogs, Toasts, tooltips and data structures are not standalone
-        // Android Views. Do not expose fake Button/TextView substitutes.
-        if ("Dialog".equals(type) || "Bottom Sheet".equals(type)
-                || "Toast".equals(type) || "Tooltip".equals(type)
+        // These are not standalone Android Views in most systems. Fluent
+        // has original Compose implementations for the explicitly supported
+        // dialog, tooltip, pager and breadcrumb components below.
+        if ("Bottom Sheet".equals(type) || "Toast".equals(type)
                 || "Menu".equals(type) || "Table".equals(type)
                 || "Tree".equals(type) || "File Upload".equals(type)
-                || "Carousel".equals(type) || "Pagination".equals(type)
-                || "Breadcrumb".equals(type) || "Bottom App Bar".equals(type)
+                || "Carousel".equals(type) || "Bottom App Bar".equals(type)
                 || "Stepper".equals(type)) return false;
+        if (("Dialog".equals(type) || "Tooltip".equals(type)
+                || "Pagination".equals(type) || "Breadcrumb".equals(type))
+                && !"Microsoft Fluent 2".equals(source)) return false;
         if (("Top App Bar".equals(type) || "Navigation Rail".equals(type)
                 || "Alert".equals(type) || "Accordion".equals(type))
                 && !"Microsoft Fluent 2".equals(source)) return false;
@@ -158,7 +160,8 @@ public final class FluxPalette {
                     "Search Field", "Dropdown", "Select", "Switch", "Checkbox", "Radio Button",
                     "Slider", "Progress", "Circular Progress", "Spinner", "Accordion", "List Item",
                     "Segmented Control", "Tabs", "Top App Bar", "Navigation Rail",
-                    "Date Picker", "Badge", "Alert");
+                    "Date Picker", "Calendar", "Badge", "Alert", "Dialog", "Tooltip",
+                    "Pagination", "Breadcrumb");
         }
         if ("Apple HIG · iOS 18".equals(source)) {
             return isOneOf(type, "Text", "Heading", "Button", "Icon Button", "Text Field",
