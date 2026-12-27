@@ -946,6 +946,12 @@ public final class DesignSystemResources {
                     import io.github.composefluent.component.Badge as FluentBadge
                     import io.github.composefluent.component.InfoBar as FluentInfoBar
                     import io.github.composefluent.component.InfoBarSeverity
+                    import io.github.composefluent.component.BreadcrumbBar
+                    import io.github.composefluent.component.BreadcrumbBarItem
+                    import io.github.composefluent.component.TooltipBox
+                    import io.github.composefluent.component.HorizontalPipsPager
+                    import io.github.composefluent.component.CalendarView
+                    import io.github.composefluent.component.FluentDialog
                     import androidx.compose.ui.text.input.TextFieldValue
                     """);
             branches.append("""
@@ -1125,6 +1131,36 @@ public final class DesignSystemResources {
                             "Badge" -> FluentBadge(
                                 backgroundColor = FluentTheme.colors.fillAccent.default
                             ) { FluentText("1") }
+                            "Breadcrumb" -> BreadcrumbBar {
+                                BreadcrumbBarItem(onClick = {}, content = { FluentText("Home") })
+                                BreadcrumbBarItem(onClick = {}, content = { FluentText("Library") })
+                                BreadcrumbBarItem(onClick = {}, content = { FluentText(title) })
+                            }
+                            "Tooltip" -> TooltipBox(
+                                tooltip = { FluentText("More information") }
+                            ) {
+                                FluentAccentButton(onClick = {}) { FluentText(title) }
+                            }
+                            "Pagination" -> HorizontalPipsPager(
+                                selectedIndex = selected,
+                                onSelectedIndexChange = { selected = it },
+                                count = 5,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            "Calendar" -> CalendarView(onChoose = {})
+                            "Dialog" -> Box {
+                                FluentAccentButton(onClick = { expanded = true }) {
+                                    FluentText(title)
+                                }
+                                FluentDialog(visible = expanded) {
+                                    Column {
+                                        FluentText(title)
+                                        FluentButton(onClick = { expanded = false }) {
+                                            FluentText("Close")
+                                        }
+                                    }
+                                }
+                            }
                             "Alert" -> FluentInfoBar(
                                 title = { FluentText(title) },
                                 message = { FluentText("Details") },
