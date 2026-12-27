@@ -36,6 +36,8 @@ import pro.sketchware.R;
 import pro.sketchware.activities.editor.view.CodeViewerActivity;
 import pro.sketchware.databinding.AndroidManifestInjectionBinding;
 import pro.sketchware.utility.FileUtil;
+import pro.sketchware.project.ManifestOverrideManager;
+import java.io.File;
 import pro.sketchware.utility.SketchwareUtil;
 
 @SuppressLint("SetTextI18n")
@@ -321,19 +323,83 @@ public class AndroidManifestInjection extends BaseAppCompatActivity {
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        menu.add(Menu.NONE, Menu.NONE, Menu.NONE, R.string.manifest_injection_show_manifest_source).setIcon(getDrawable(R.drawable.ic_mtrl_code)).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        menu.add(Menu.NONE, 0, Menu.NONE, R.string.manifest_injection_show_manifest_source)
+                .setIcon(getDrawable(R.drawable.ic_mtrl_code))
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        menu.add(Menu.NONE, 1, Menu.NONE, R.string.manifest_editor_edit_raw)
+                .setIcon(getDrawable(R.drawable.ic_mtrl_edit))
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        menu.add(Menu.NONE, 2, Menu.NONE, R.string.manifest_editor_reset_generated);
         return true;
     }
 
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem menuItem) {
-        String title = menuItem.getTitle().toString();
-        if (title.equals(getString(R.string.manifest_injection_show_manifest_source))) {
-            showQuickManifestSourceDialog();
-        } else {
-            return false;
+        switch (menuItem.getItemId()) {
+            case 0:
+                showQuickManifestSourceDialog();
+                return true;
+            case 1:
+                openRawManifestEditor();
+                return true;
+            case 2:
+                resetManifestOverride();
+                return true;
+            default:
+                return super.onOptionsItemSelected(menuItem);
         }
-        return super.onOptionsItemSelected(menuItem);
+    }
+
+    private void openRawManifestEditor() {
+        k();
+        new Thread(() -> {
+            try {
+                String generated = new yq(getApplicationContext(), sc_id)
+                        .getFileSrc("AndroidManifest.xml", jC.b(sc_id), jC.a(sc_id), jC.c(sc_id));
+                File override = ManifestOverrideManager.getOverrideFile(sc_id);
+                if (!override.isFile()) {
+                    File parent = override.getParentFile();
+                    if (parent != null && !parent.exists() && !parent.mkdirs()) {
+                        throw new IllegalStateException("Could not create the project files directory");
+                    }
+                    FileUtil.writeFile(override.getAbsolutePath(), generated);
+                }
+
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    h();
+                    Intent intent = new Intent(this, SrcCodeEditor.class);
+                    intent.putExtra("sc_id", sc_id);
+                    intent.putExtra("title", "AndroidManifest.xml");
+                    intent.putExtra("content", override.getAbsolutePath());
+                    intent.putExtra("xml", true);
+                    intent.putExtra("raw_manifest_override", true);
+                    startActivity(intent);
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    h();
+                    SketchwareUtil.toastError(e.getMessage() == null
+                            ? "Could not open AndroidManifest.xml" : e.getMessage());
+                });
+            }
+        }).start();
+    }
+
+    private void resetManifestOverride() {
+        File override = ManifestOverrideManager.getOverrideFile(sc_id);
+        new MaterialAlertDialogBuilder(this)
+                .setMessage(R.string.manifest_editor_reset_confirm)
+                .setNegativeButton(R.string.common_word_cancel, null)
+                .setPositiveButton(R.string.common_word_delete, (dialog, which) -> {
+                    if (override.exists() && !override.delete()) {
+                        SketchwareUtil.toastError("Could not remove the custom Manifest.");
+                    } else {
+                        SketchwareUtil.toast(getString(R.string.manifest_editor_reset_done));
+                    }
+                })
+                .show();
     }
 
     private void showQuickManifestSourceDialog() {
