@@ -23,6 +23,36 @@
       "name": "cpp",
       "scopeName": "source.cpp",
       "languageConfiguration": "textmate/cpp/language-configuration.json"
+    },
+    {
+      "grammar": "textmate/json/syntaxes/json.tmLanguage.json",
+      "name": "json",
+      "scopeName": "source.json",
+      "languageConfiguration": "textmate/json/language-configuration.json"
+    },
+    {
+      "grammar": "textmate/yaml/syntaxes/yaml.tmLanguage.json",
+      "name": "yaml",
+      "scopeName": "source.yaml",
+      "languageConfiguration": "textmate/yaml/language-configuration.json"
+    },
+    {
+      "grammar": "textmate/groovy/syntaxes/groovy.tmLanguage.json",
+      "name": "groovy",
+      "scopeName": "source.groovy",
+      "languageConfiguration": "textmate/groovy/language-configuration.json"
+    },
+    {
+      "grammar": "textmate/properties/syntaxes/properties.tmLanguage.json",
+      "name": "properties",
+      "scopeName": "source.properties",
+      "languageConfiguration": "textmate/properties/language-configuration.json"
+    },
+    {
+      "grammar": "textmate/markdown/syntaxes/markdown.tmLanguage.json",
+      "name": "markdown",
+      "scopeName": "text.markdown",
+      "languageConfiguration": "textmate/markdown/language-configuration.json"
     }
   ]
 }
