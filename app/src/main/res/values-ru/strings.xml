@@ -143,4 +143,5 @@
     <string name="flux_ai_cancel">Отмена</string>
     <string name="flux_ai_save">Сохранить</string>
     <string name="flux_ai_ok">ОК</string>
+    <string name="flux_ai_privacy_notice">Запросы, ID проекта, метаданные и до 80 путей файлов отправляются на выбранный API endpoint. Содержимое файлов проекта автоматически не отправляется.</string>
 </resources>
