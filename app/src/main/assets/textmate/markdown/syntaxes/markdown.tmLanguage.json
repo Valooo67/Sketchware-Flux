@@ -1,13 +1,38 @@
 {
-  "name": "Markdown", "scopeName": "text.markdown",
+  "name": "Markdown",
+  "scopeName": "text.markdown",
   "patterns": [
-    {"match": "^#{1,6}\\s+.*$", "name": "markup.heading.markdown"},
-    {"match": "\\*\\*[^*]+\\*\\*", "name": "markup.bold.markdown"},
-    {"match": "~~[^~]+~~", "name": "markup.strikethrough.markdown"},
-    {"match": "\\\\x60[^\\\\x60]+\\\\x60", "name": "markup.inline.raw.string.markdown"},
-    {"match": "\\*[^*]+\\*|_[^_]+_", "name": "markup.italic.markdown"},
-    {"match": "\\[[^\\]]+\\]\\([^\\)]+\\)", "name": "markup.underline.link.markdown"},
-    {"match": "^\\s*>.*$", "name": "markup.quote.markdown"},
-    {"match": "^\\s*([-*+]\\s|\\d+\\.\\s).*$", "name": "markup.list.markdown"}
+    {
+      "match": "^#{1,6}\\s+.*$",
+      "name": "markup.heading.markdown"
+    },
+    {
+      "match": "\\*\\*[^*]+\\*\\*",
+      "name": "markup.bold.markdown"
+    },
+    {
+      "match": "~~[^~]+~~",
+      "name": "markup.strikethrough.markdown"
+    },
+    {
+      "match": "\\x60[^\\x60]+\\x60",
+      "name": "markup.inline.raw.string.markdown"
+    },
+    {
+      "match": "\\*[^*]+\\*|_[^_]+_",
+      "name": "markup.italic.markdown"
+    },
+    {
+      "match": "\\[[^\\]]+\\]\\([^\\)]+\\)",
+      "name": "markup.underline.link.markdown"
+    },
+    {
+      "match": "^\\s*>.*$",
+      "name": "markup.quote.markdown"
+    },
+    {
+      "match": "^\\s*([-*+]\\s|\\d+\\.\\s).*$",
+      "name": "markup.list.markdown"
+    }
   ]
 }
