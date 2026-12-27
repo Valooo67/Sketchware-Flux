@@ -5,11 +5,13 @@ import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.util.Log;
 import android.widget.CompoundButton;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.EditText;
@@ -21,6 +23,7 @@ import android.widget.RelativeLayout;
 import android.widget.LinearLayout;
 
 import androidx.appcompat.widget.SwitchCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.appcompat.widget.LinearLayoutCompat;
 import androidx.appcompat.widget.ActionMenuView;
 
@@ -51,6 +54,7 @@ public final class FrostedGlassStyler {
     private static final WeakHashMap<BlurTarget, FrostedGlassStyler> INSTALLED =
             new WeakHashMap<>();
     private static final String COMPONENT_PREVIEW_TAG = "flux_component_preview_canvas";
+    private static final String DRAWER_WRAPPER_TAG = "flux_frosted_drawer_wrapper";
 
     private final WeakReference<Activity> activityRef;
     private final WeakReference<BlurTarget> targetRef;
@@ -145,6 +149,7 @@ public final class FrostedGlassStyler {
                 }
             }
             styler.scan();
+            installDrawerBackdrop(activity, target);
         } catch (RuntimeException error) {
             // Appearance is optional: never let an unsupported root/container
             // contract crash an otherwise usable activity.
@@ -152,6 +157,56 @@ public final class FrostedGlassStyler {
                     "Could not initialize Frosted Glass for " + activity.getClass().getName(),
                     error);
         }
+    }
+
+    /**
+     * Drawer panels are siblings of the scrolling content target in the
+     * supported DrawerLayout structure. Wrap each drawer in a FrameLayout so
+     * its BlurView can sample the content target behind it without sampling
+     * itself or rearranging the drawer's internal layout.
+     */
+    private static void installDrawerBackdrop(Activity activity, BlurTarget target) {
+        if (!(target.getParent() instanceof DrawerLayout)) return;
+        DrawerLayout drawer = (DrawerLayout) target.getParent();
+        for (int i = 0; i < drawer.getChildCount(); i++) {
+            View child = drawer.getChildAt(i);
+            if (child == target || DRAWER_WRAPPER_TAG.equals(child.getTag())) continue;
+            ViewGroup.LayoutParams rawParams = child.getLayoutParams();
+            if (!(rawParams instanceof DrawerLayout.LayoutParams)) continue;
+            DrawerLayout.LayoutParams drawerParams =
+                    new DrawerLayout.LayoutParams((DrawerLayout.LayoutParams) rawParams);
+            if (drawerParams.gravity == Gravity.NO_GRAVITY) continue;
+
+            FrameLayout wrapper = new FrameLayout(activity);
+            wrapper.setTag(DRAWER_WRAPPER_TAG);
+            GradientDrawable outline = new GradientDrawable();
+            outline.setColor(Color.TRANSPARENT);
+            outline.setCornerRadius(dp(activity, 24));
+            wrapper.setBackground(outline);
+            wrapper.setClipToOutline(true);
+
+            BlurView blur = new BlurView(activity);
+            blur.setBackgroundColor(Color.TRANSPARENT);
+            blur.setOverlayColor(isNight(activity) ? 0x55313b49 : 0x55EAF1FC);
+            blur.setupWith(target).setBlurRadius(18f);
+            wrapper.addView(blur, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+            drawer.removeViewAt(i);
+            wrapper.addView(child, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+            drawer.addView(wrapper, i, drawerParams);
+        }
+    }
+
+    private static boolean isNight(Activity activity) {
+        return (activity.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private static int dp(Activity activity, float value) {
+        return Math.round(value * activity.getResources().getDisplayMetrics().density);
     }
 
     private void scan() {
