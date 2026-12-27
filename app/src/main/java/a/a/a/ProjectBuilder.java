@@ -83,6 +83,7 @@ import mod.pranav.build.R8Compiler;
 import mod.pranav.viewbinding.ViewBindingBuilder;
 import pro.sketchware.SketchApplication;
 import pro.sketchware.util.library.BuiltInLibraryManager;
+import pro.sketchware.nativebuild.NativeLibraryInspector;
 import pro.sketchware.utility.FilePathUtil;
 import pro.sketchware.utility.FileUtil;
 import pro.sketchware.utility.SketchwareUtil;
@@ -565,6 +566,14 @@ public class ProjectBuilder {
         }
     }
 
+    private void validateNativeLibraryDirectory(File directory) throws By {
+        NativeLibraryInspector.Inspection inspection = NativeLibraryInspector.inspectDirectory(directory);
+        if (!inspection.isValid()) {
+            throw new By("Invalid native library package in " + directory.getAbsolutePath()
+                    + ":\\n" + inspection.getErrorSummary());
+        }
+    }
+
     public void buildApk() throws By {
         String firstDexPath = dexesToAddButNotMerge.isEmpty() ? yq.classesDexPath : dexesToAddButNotMerge.remove(0).getAbsolutePath();
         try {
@@ -580,15 +589,18 @@ public class ProjectBuilder {
                 }
             }
 
-            /* Add project's native libraries */
+            /* Validate ABI and ELF headers before adding project native libraries to the APK. */
             File nativeLibrariesDirectory = new File(fpu.getPathNativelibs(yq.sc_id));
             if (nativeLibrariesDirectory.exists()) {
+                validateNativeLibraryDirectory(nativeLibrariesDirectory);
                 apkBuilder.addNativeLibraries(nativeLibrariesDirectory);
             }
 
-            /* Add Local libraries' native libraries */
+            /* Local AAR/JAR libraries keep their existing JNI folder structure. */
             for (String nativeLibraryDirectory : mll.getNativeLibs()) {
-                apkBuilder.addNativeLibraries(new File(nativeLibraryDirectory));
+                File directory = new File(nativeLibraryDirectory);
+                validateNativeLibraryDirectory(directory);
+                apkBuilder.addNativeLibraries(directory);
             }
 
             if (dexesToAddButNotMerge.isEmpty()) {
