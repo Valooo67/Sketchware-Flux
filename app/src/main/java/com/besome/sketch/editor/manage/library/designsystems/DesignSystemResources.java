@@ -120,6 +120,8 @@ public final class DesignSystemResources {
                     <color name="flux_carbon_button_primary">#0f62fe</color>
                     <color name="flux_carbon_button_hover">#0353e9</color>
                     <color name="flux_carbon_text_on_button">#ffffff</color>
+                    <color name="flux_carbon_button_secondary">#393939</color>
+                    <color name="flux_carbon_danger">#da1e28</color>
                 </resources>
                 """;
         String dark = """
@@ -136,6 +138,8 @@ public final class DesignSystemResources {
                     <color name="flux_carbon_button_primary">#0f62fe</color>
                     <color name="flux_carbon_button_hover">#4589ff</color>
                     <color name="flux_carbon_text_on_button">#ffffff</color>
+                    <color name="flux_carbon_button_secondary">#6f6f6f</color>
+                    <color name="flux_carbon_danger">#ff8389</color>
                 </resources>
                 """;
         String styles = """
@@ -214,6 +218,69 @@ public final class DesignSystemResources {
                     <style name="Widget.FluxCarbon.Divider">
                         <item name="android:background">@color/flux_carbon_border_subtle</item>
                         <item name="android:minHeight">1dp</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Button.Secondary" parent="Widget.FluxCarbon.Button">
+                        <item name="android:background">@color/flux_carbon_button_secondary</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Button.Tertiary" parent="Widget.FluxCarbon.Button">
+                        <item name="android:background">@android:color/transparent</item>
+                        <item name="android:textColor">@color/flux_carbon_link_primary</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Button.Ghost" parent="Widget.FluxCarbon.Button">
+                        <item name="android:background">@android:color/transparent</item>
+                        <item name="android:textColor">@color/flux_carbon_link_primary</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Button.Danger" parent="Widget.FluxCarbon.Button">
+                        <item name="android:background">@color/flux_carbon_danger</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Card.Default" parent="Widget.FluxCarbon.Surface" />
+                    <style name="Widget.FluxCarbon.Card.Clickable" parent="Widget.FluxCarbon.Surface">
+                        <item name="cardElevation">2dp</item>
+                        <item name="android:foreground">?android:attr/selectableItemBackground</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Card.Filled" parent="Widget.FluxCarbon.Surface">
+                        <item name="cardBackgroundColor">@color/flux_carbon_layer_02</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.TextField.Fluid" parent="Widget.FluxCarbon.TextField">
+                        <item name="android:background">@color/flux_carbon_background</item>
+                        <item name="android:minHeight">48dp</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.TextField.Underlined" parent="Widget.FluxCarbon.TextField">
+                        <item name="android:background">@android:color/transparent</item>
+                        <item name="android:paddingStart">0dp</item>
+                        <item name="android:paddingEnd">0dp</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Tabs.Contained" parent="Widget.FluxCarbon.Tabs">
+                        <item name="tabIndicatorHeight">0dp</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Tabs.Line" parent="Widget.FluxCarbon.Tabs">
+                        <item name="tabIndicatorHeight">2dp</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Tabs.Plain" parent="Widget.FluxCarbon.Tabs">
+                        <item name="tabIndicatorHeight">0dp</item>
+                        <item name="tabTextColor">@color/flux_carbon_text_primary</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Chip.Filter">
+                        <item name="android:background">@color/flux_carbon_layer_01</item>
+                        <item name="android:textColor">@color/flux_carbon_text_primary</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Chip.Selection">
+                        <item name="android:background">@color/flux_carbon_link_primary</item>
+                        <item name="android:textColor">@color/flux_carbon_text_on_button</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.Chip.Tag">
+                        <item name="android:background">@color/flux_carbon_layer_02</item>
+                        <item name="android:textColor">@color/flux_carbon_text_secondary</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.ListItem.OneLine" parent="Widget.FluxCarbon.Text">
+                        <item name="android:minHeight">48dp</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.ListItem.TwoLines" parent="Widget.FluxCarbon.Text">
+                        <item name="android:minHeight">64dp</item>
+                    </style>
+                    <style name="Widget.FluxCarbon.ListItem.Selectable" parent="Widget.FluxCarbon.Text">
+                        <item name="android:background">@color/flux_carbon_layer_01</item>
+                        <item name="android:minHeight">56dp</item>
                     </style>
                     <style name="TextAppearance.FluxCarbon.Body">
                         <item name="android:textColor">@color/flux_carbon_text_primary</item>
