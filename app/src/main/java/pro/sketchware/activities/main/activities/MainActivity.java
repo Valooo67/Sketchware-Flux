@@ -4,14 +4,17 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
@@ -21,6 +24,7 @@ import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.core.splashscreen.SplashScreen;
+import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
@@ -258,10 +262,13 @@ public class MainActivity extends BasePermissionAppCompatActivity {
         // it samples, otherwise it feeds its own output back into the blur.
         int horizontal = dp(16);
         int top = UI.getStatusBarHeight(this) + dp(8);
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(56), Gravity.TOP);
+        CoordinatorLayout.LayoutParams params = new CoordinatorLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(56));
+        params.gravity = Gravity.TOP;
         params.setMargins(horizontal, top, horizontal, 0);
         blurView.setLayoutParams(params);
+        binding.appbar.addOnOffsetChangedListener((bar, verticalOffset) ->
+                blurView.setTranslationY(verticalOffset));
         blurView.setVisibility(View.VISIBLE);
         GradientDrawable outline = new GradientDrawable();
         outline.setColor(Color.TRANSPARENT);
