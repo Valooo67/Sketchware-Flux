@@ -195,6 +195,10 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
                 ed.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_XML));
                 languageId = 2;
                 break;
+            case 3:
+                ed.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_CPP));
+                languageId = 3;
+                break;
         }
 
     }
@@ -338,7 +342,8 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
         CharSequence[] languagesList = {
                 "Java",
                 "Kotlin",
-                "XML"
+                "XML",
+                "C/C++"
         };
 
         new MaterialAlertDialogBuilder(activity)
@@ -394,6 +399,12 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
         } else if (title.endsWith(".xml")) {
             binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_XML));
             languageId = 2;
+            textMateLanguage = true;
+        } else if (title.endsWith(".c") || title.endsWith(".cc") || title.endsWith(".cpp")
+                || title.endsWith(".cxx") || title.endsWith(".h") || title.endsWith(".hh")
+                || title.endsWith(".hpp") || title.endsWith(".hxx")) {
+            binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_CPP));
+            languageId = 3;
             textMateLanguage = true;
         }
 
