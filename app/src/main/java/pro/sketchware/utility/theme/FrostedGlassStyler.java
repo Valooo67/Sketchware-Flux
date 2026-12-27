@@ -181,7 +181,7 @@ public final class FrostedGlassStyler {
             wrapper.setTag(DRAWER_WRAPPER_TAG);
             GradientDrawable outline = new GradientDrawable();
             outline.setColor(Color.TRANSPARENT);
-            outline.setCornerRadius(dp(activity, 24));
+            outline.setCornerRadius(dpStatic(activity, 24));
             wrapper.setBackground(outline);
             wrapper.setClipToOutline(true);
 
@@ -205,7 +205,7 @@ public final class FrostedGlassStyler {
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    private static int dp(Activity activity, float value) {
+    private static int dpStatic(Activity activity, float value) {
         return Math.round(value * activity.getResources().getDisplayMetrics().density);
     }
 
