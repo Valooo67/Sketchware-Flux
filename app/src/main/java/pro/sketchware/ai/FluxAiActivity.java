@@ -26,6 +26,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import pro.sketchware.R;
+import pro.sketchware.mcp.FluxMcpWorkspace;
 
 /** Project-scoped chat and manual MCP tool client for Flux AI Core. */
 public class FluxAiActivity extends BaseAppCompatActivity {
@@ -127,11 +128,23 @@ public class FluxAiActivity extends BaseAppCompatActivity {
     }
 
     private String systemPrompt() {
-        return "You are Flux AI, the coding assistant built into Sketchware Flux. "
+        StringBuilder prompt = new StringBuilder(
+                "You are Flux AI, the coding assistant built into Sketchware Flux. "
                 + "The active project ID is " + (projectId.isEmpty() ? "none" : projectId) + ". "
                 + "Sketchware projects use their native .sketchware/data/<project-id>/files structure; "
                 + "they are not Gradle projects. Do not invent files or claim that you changed a project. "
-                + "The user can inspect and run available MCP tools from the MCP panel.";
+                + "The user can inspect and run available MCP tools from the MCP panel.");
+        if (!projectId.isEmpty()) {
+            try {
+                FluxMcpWorkspace workspace = new FluxMcpWorkspace(projectId);
+                prompt.append("\\nProject metadata: ").append(workspace.projectInfo());
+                prompt.append("\\nProject file tree snapshot: ")
+                        .append(workspace.tree("", true, 80));
+            } catch (Exception ignored) {
+                prompt.append("\\nProject file tree is currently unavailable.");
+            }
+        }
+        return prompt.toString();
     }
 
     private void sendPrompt() {
