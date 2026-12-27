@@ -23,6 +23,13 @@ public class FluxAiClientTest {
     }
 
     @Test
+    public void replacesNonFiniteTemperatureWithDefault() {
+        FluxAiSettings.Config config = new FluxAiSettings.Config(
+                "https://example.test/v1", "model", "", Float.NaN, 2048);
+        assertEquals(0.7f, config.temperature, 0f);
+    }
+
+    @Test
     public void clampsModelParametersToSupportedBounds() {
         FluxAiSettings.Config config = new FluxAiSettings.Config(
                 "https://example.test/v1", "model", "", 9f, 100000);
