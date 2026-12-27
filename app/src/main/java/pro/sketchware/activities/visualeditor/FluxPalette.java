@@ -99,7 +99,7 @@ public final class FluxPalette {
         editor.paletteWidget.finishExtraTitleGroups();
     }
 
-    private static boolean isCanvasComponent(String source, String type) {
+    static boolean isCanvasComponent(String source, String type) {
         // These are not standalone Android Views in most systems. Fluent
         // has original Compose implementations for the explicitly supported
         // dialog, tooltip, pager and breadcrumb components below.
