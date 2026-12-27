@@ -209,7 +209,7 @@ public final class FluxMcpProtocol {
                 break;
             case "flux_file_write":
                 value = workspace.writeFile(requiredString(args, "path"),
-                        requiredString(args, "content"),
+                        requiredStringValue(args, "content"),
                         optionalString(args, "encoding", "utf8"),
                         optionalBoolean(args, "overwrite", false), false);
                 break;
@@ -357,6 +357,16 @@ public final class FluxMcpProtocol {
             throw new InvalidParamsException("Missing required string parameter: " + key);
         }
         return value;
+    }
+
+    private static String requiredStringValue(JsonObject object, String key)
+            throws InvalidParamsException {
+        if (!object.has(key) || object.get(key).isJsonNull()
+                || !object.get(key).isJsonPrimitive()
+                || !object.getAsJsonPrimitive(key).isString()) {
+            throw new InvalidParamsException("Missing required string parameter: " + key);
+        }
+        return object.get(key).getAsString();
     }
 
     private static String optionalString(JsonObject object, String key, String fallback)
