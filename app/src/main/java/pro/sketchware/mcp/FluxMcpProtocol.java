@@ -174,7 +174,7 @@ public final class FluxMcpProtocol {
         JsonObject searchProperties = new JsonObject();
         searchProperties.add("query", stringSchema("Text to find in file names and, optionally, file contents."));
         searchProperties.add("includeContents", booleanSchema("Search UTF-8 text file contents as well as file names. Defaults to true."));
-        searchProperties.add("maxResults", integerSchema("Maximum results, from 1 to 150. Defaults to 50."));
+        searchProperties.add("maxResults", integerSchema("Maximum results, from 1 to 150. Defaults to 50.", 150));
         addTool(tools, "flux_file_search",
                 "Search file names and optionally UTF-8 text contents within the project's files directory.",
                 objectSchema(searchProperties, required("query")),
@@ -331,10 +331,14 @@ public final class FluxMcpProtocol {
     }
 
     private static JsonObject integerSchema(String description) {
+        return integerSchema(description, 500);
+    }
+
+    private static JsonObject integerSchema(String description, int maximum) {
         JsonObject schema = new JsonObject();
         schema.addProperty("type", "integer");
         schema.addProperty("minimum", 1);
-        schema.addProperty("maximum", 500);
+        schema.addProperty("maximum", maximum);
         schema.addProperty("description", description);
         return schema;
     }
