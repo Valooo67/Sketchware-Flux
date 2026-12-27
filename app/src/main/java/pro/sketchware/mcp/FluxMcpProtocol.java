@@ -40,6 +40,8 @@ public final class FluxMcpProtocol {
         }
 
         String method = request.get("method").getAsString();
+        // MCP operations are requests, not notifications. Never execute a tool call without a JSON-RPC id.
+        if (!hasId) return null;
         JsonObject params = request.has("params") && request.get("params").isJsonObject()
                 ? request.getAsJsonObject("params") : new JsonObject();
 
@@ -76,6 +78,7 @@ public final class FluxMcpProtocol {
             JsonObject response = new JsonObject();
             response.addProperty("jsonrpc", "2.0");
             response.add("id", id.deepCopy());
+            result.add("_meta", createServerMeta());
             response.add("result", result);
             return response;
         }
