@@ -123,7 +123,10 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
         toolbar = new MaterialToolbar(this);
         toolbar.setTitle(R.string.project_explorer_title);
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
-        toolbar.setNavigationOnClickListener(v -> navigateBack());
+        toolbar.setNavigationOnClickListener(v -> {
+            if (selectionMode) clearSelection();
+            else navigateBack();
+        });
         root.addView(toolbar, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(56)));
         createToolbarMenu();
