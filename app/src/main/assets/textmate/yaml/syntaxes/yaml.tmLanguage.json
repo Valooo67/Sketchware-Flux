@@ -1,0 +1,12 @@
+{
+  "name": "YAML", "scopeName": "source.yaml",
+  "patterns": [
+    {"match": "(?m)^\\s*#.*$", "name": "comment.line.number-sign.yaml"},
+    {"match": "(?m)^\\s*[-?]?\\s*[A-Za-z0-9_.-]+(?=\\s*:)", "name": "entity.name.tag.yaml"},
+    {"match": "\"(?:\\\\.|[^\"\\\\])*\"", "name": "string.quoted.double.yaml"},
+    {"match": "'(?:''|[^'])*'", "name": "string.quoted.single.yaml"},
+    {"match": "\\b(true|false|null|yes|no|on|off|~)\\b", "name": "constant.language.yaml"},
+    {"match": "[-+]?\\b\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?\\b", "name": "constant.numeric.yaml"},
+    {"match": "[\\[\\]{}:,|>&*!%-]", "name": "punctuation.separator.yaml"}
+  ]
+}
