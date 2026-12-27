@@ -10,4 +10,37 @@
     <string name="storage_auto_delete_desc">Автоматически удалять временные файлы сборки Sketchware Flux и кэш приложения</string>
     <string name="storage_clean_message">Удалить временные файлы сборки Sketchware Flux и кэш приложения? Они будут созданы снова при следующей сборке.</string>
     <string name="storage_sketchware_used">Использование Sketchware Flux</string>
+
+    <string name="native_build_title">Разработка нативных библиотек</string>
+    <string name="native_build_sources">Исходники C/C++</string>
+    <string name="native_build_source_path">Папка исходников</string>
+    <string name="native_build_create_starter">Создать стартовый проект C/C++</string>
+    <string name="native_build_add_file">Новый исходный или build-файл</string>
+    <string name="native_build_file_name_hint">Имя файла (например native.cpp)</string>
+    <string name="native_build_invalid_file_name">Укажи корректное имя файла без разделителей папок.</string>
+    <string name="native_build_source_missing">Папка исходников не существует.</string>
+    <string name="native_build_no_source_files">Исходников C/C++ пока нет. Создай стартовый проект или добавь файл.</string>
+    <string name="native_build_toolchain">Локальные инструменты сборки</string>
+    <string name="native_build_ndk_path">Папка Android NDK (необязательно)</string>
+    <string name="native_build_cmake_path">Исполняемый файл или папка CMake (необязательно)</string>
+    <string name="native_build_detect_toolchain">Найти установленные инструменты</string>
+    <string name="native_build_configuration">Параметры сборки</string>
+    <string name="native_build_target_abis">Целевые ABI</string>
+    <string name="native_build_start">Собрать нативные библиотеки</string>
+    <string name="native_build_console">Консоль сборки</string>
+    <string name="native_build_select_abi">Выбери хотя бы одну целевую ABI.</string>
+    <string name="native_build_starter_created">Стартовый проект создан. Java bridge и JNI-заголовок будут сформированы при сборке под package текущего проекта.</string>
+    <string name="native_build_starter_failed">Не удалось создать стартовый проект: %1$s</string>
+    <string name="native_build_started">Запускаю локальную нативную сборку...</string>
+    <string name="native_build_completed">Сборка завершена. Установлено библиотек: %1$d.</string>
+    <string name="native_build_failed">Ошибка нативной сборки: %1$s</string>
+
+
+    <string name="native_build_import_static">Импортировать статическую библиотеку (.a)</string>
+    <string name="native_build_select_static_abi">Выбери ABI для этого архива</string>
+    <string name="native_build_static_invalid">Выбранный файл не является корректным статическим архивом .a.</string>
+    <string name="native_build_static_exists">Статическая библиотека с таким именем уже существует: %1$s</string>
+    <string name="native_build_static_imported">Импортирована %1$s для %2$s. Build-шаблоны автоматически подключат архив нужной ABI.</string>
+    <string name="native_build_static_failed">Не удалось импортировать статическую библиотеку: %1$s</string>
+
 </resources>

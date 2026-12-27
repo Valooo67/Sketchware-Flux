@@ -14,6 +14,11 @@ public class BuildSettings extends ProjectSettings implements Serializable {
     public static final String SETTING_NO_HTTP_LEGACY = "no_http_legacy";
     public static final String SETTING_NO_WARNINGS = "no_warn";
     public static final String SETTING_ENABLE_LOGCAT = "enable_logcat";
+    public static final String SETTING_NATIVE_SOURCE_PATH = "native_source_path";
+    public static final String SETTING_NATIVE_NDK_PATH = "native_ndk_path";
+    public static final String SETTING_NATIVE_CMAKE_PATH = "native_cmake_path";
+    public static final String SETTING_NATIVE_BUILD_SYSTEM = "native_build_system";
+    public static final String SETTING_NATIVE_ABIS = "native_abis";
 
     public static final String SETTING_DEXER_D8 = "D8";
     public static final String SETTING_DEXER_DX = "Dx";

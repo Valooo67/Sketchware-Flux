@@ -1,0 +1,151 @@
+{
+  "scopeName": "source.cpp",
+  "name": "C/C++",
+  "patterns": [
+    {
+      "include": "#preprocessor"
+    },
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#types"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#functions"
+    },
+    {
+      "include": "#operators"
+    }
+  ],
+  "repository": {
+    "preprocessor": {
+      "patterns": [
+        {
+          "match": "^\\s*#\\s*(include|define|undef|if|ifdef|ifndef|elif|else|endif|pragma|error|warning|line)\\b",
+          "name": "keyword.control.directive.cpp"
+        },
+        {
+          "match": "^\\s*#\\s*include\\s*(<[^>]+>|\"[^\"]+\")",
+          "name": "meta.preprocessor.include.cpp"
+        },
+        {
+          "match": "^\\s*#\\s*[A-Za-z_][A-Za-z0-9_]*",
+          "name": "keyword.control.directive.cpp"
+        }
+      ]
+    },
+    "comments": {
+      "patterns": [
+        {
+          "begin": "/\\*",
+          "end": "\\*/",
+          "name": "comment.block.cpp"
+        },
+        {
+          "match": "//.*$",
+          "name": "comment.line.double-slash.cpp"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "begin": "\"",
+          "end": "\"",
+          "name": "string.quoted.double.cpp",
+          "patterns": [
+            {
+              "match": "\\\\.",
+              "name": "constant.character.escape.cpp"
+            }
+          ]
+        },
+        {
+          "begin": "'",
+          "end": "'",
+          "name": "string.quoted.single.cpp",
+          "patterns": [
+            {
+              "match": "\\\\.",
+              "name": "constant.character.escape.cpp"
+            }
+          ]
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "match": "\\b0[xX][0-9A-Fa-f']+[uUlL]*\\b",
+          "name": "constant.numeric.hex.cpp"
+        },
+        {
+          "match": "\\b0[bB][01']+[uUlL]*\\b",
+          "name": "constant.numeric.binary.cpp"
+        },
+        {
+          "match": "\\b\\d[\\d']*(\\.[\\d']*)?([eE][+-]?\\d[\\d']*)?[fFlLuU]*\\b",
+          "name": "constant.numeric.cpp"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "match": "\\b(void|bool|char|char8_t|char16_t|char32_t|wchar_t|short|int|long|float|double|signed|unsigned|size_t|ssize_t|auto|decltype|jboolean|jbyte|jchar|jshort|jint|jlong|jfloat|jdouble|jobject|jstring|jclass|jarray|jobjectArray|JNIEnv)\\b",
+          "name": "storage.type.cpp"
+        },
+        {
+          "match": "\\b(class|struct|enum|union|typedef|using|template|typename|namespace)\\b",
+          "name": "storage.type.cpp"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "match": "\\b(if|else|switch|case|default|for|while|do|break|continue|return|goto|try|catch|throw|new|delete|this|nullptr|const_cast|static_cast|dynamic_cast|reinterpret_cast|sizeof|alignof|typeid)\\b",
+          "name": "keyword.control.cpp"
+        },
+        {
+          "match": "\\b(const|constexpr|consteval|constinit|volatile|static|extern|inline|virtual|override|final|friend|explicit|mutable|register|thread_local|noexcept|public|private|protected|export|module|import)\\b",
+          "name": "storage.modifier.cpp"
+        },
+        {
+          "match": "\\b(true|false|NULL|nullptr)\\b",
+          "name": "constant.language.cpp"
+        }
+      ]
+    },
+    "functions": {
+      "patterns": [
+        {
+          "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(?=\\()",
+          "captures": {
+            "1": {
+              "name": "entity.name.function.cpp"
+            }
+          }
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "match": "->|::|\\+\\+|--|&&|\\|\\||==|!=|<=|>=|<<|>>|\\+=|-=|\\*=|/=|%=|\\+|-|\\*|/|%=|=|<|>|!|~|&|\\||\\^|\\?|:",
+          "name": "keyword.operator.cpp"
+        }
+      ]
+    }
+  }
+}
