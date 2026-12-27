@@ -38,41 +38,53 @@ public final class NativeToolchainLocator {
         addCandidate(candidates, System.getenv("ANDROID_NDK_ROOT"));
         addCandidate(candidates, System.getenv("NDK_HOME"));
 
-        File externalNdkDirectory = new File(Environment.getExternalStorageDirectory(),
-                "Android/Sdk/ndk");
-        if (externalNdkDirectory.isDirectory()) {
-            File[] versions = externalNdkDirectory.listFiles(File::isDirectory);
-            if (versions != null) {
-                Arrays.sort(versions, Comparator.comparing(File::getName).reversed());
-                candidates.addAll(Arrays.asList(versions));
-            }
-        }
+        addNdkVersions(candidates, System.getenv("ANDROID_HOME"));
+        addNdkVersions(candidates, System.getenv("ANDROID_SDK_ROOT"));
+        addNdkVersions(candidates, new File(Environment.getExternalStorageDirectory(),
+                "Android/Sdk").getAbsolutePath());
 
         if (context != null) {
             addCandidate(candidates, new File(context.getFilesDir(), "toolchains/android-ndk").getAbsolutePath());
             addCandidate(candidates, new File(context.getFilesDir(), "toolchains/ndk").getAbsolutePath());
         }
 
-        String hostTag = getHostTag();
+        List<String> hostTags = getHostTags();
         for (File candidate : candidates) {
             if (candidate == null || !candidate.isDirectory()) continue;
             File toolchain = new File(candidate, "build/cmake/android.toolchain.cmake");
             File ndkBuild = new File(candidate, "ndk-build");
-            File hostTools = new File(candidate, "toolchains/llvm/prebuilt/" + hostTag);
             boolean hasCmakeToolchain = toolchain.isFile();
             boolean hasNdkBuild = ndkBuild.isFile();
-            boolean hasNativeCompiler = new File(hostTools, "bin/clang++").isFile();
-            if ((hasCmakeToolchain || hasNdkBuild) && hasNativeCompiler) {
-                return candidate;
+            for (String hostTag : hostTags) {
+                File hostTools = new File(candidate, "toolchains/llvm/prebuilt/" + hostTag);
+                boolean hasNativeCompiler = new File(hostTools, "bin/clang++").isFile();
+                if ((hasCmakeToolchain || hasNdkBuild) && hasNativeCompiler) {
+                    return candidate;
+                }
             }
         }
         return null;
+    }
+
+    private static void addNdkVersions(List<File> candidates, String sdkPath) {
+        if (sdkPath == null || sdkPath.trim().isEmpty()) return;
+        File ndkDirectory = new File(sdkPath, "ndk");
+        if (!ndkDirectory.isDirectory()) return;
+        File[] versions = ndkDirectory.listFiles(File::isDirectory);
+        if (versions != null) {
+            Arrays.sort(versions, Comparator.comparing(File::getName).reversed());
+            candidates.addAll(Arrays.asList(versions));
+        }
     }
 
     private static File findCmake(Context context, String configuredPath) {
         List<File> candidates = new ArrayList<>();
         addCandidate(candidates, configuredPath);
         addCandidate(candidates, System.getenv("CMAKE_EXECUTABLE"));
+        addCmakeVersionCandidates(candidates, System.getenv("ANDROID_HOME"));
+        addCmakeVersionCandidates(candidates, System.getenv("ANDROID_SDK_ROOT"));
+        addCmakeVersionCandidates(candidates,
+                new File(Environment.getExternalStorageDirectory(), "Android/Sdk").getAbsolutePath());
 
         String path = System.getenv("PATH");
         if (path != null) {
@@ -90,9 +102,20 @@ public final class NativeToolchainLocator {
         for (File candidate : candidates) {
             if (candidate == null) continue;
             File executable = candidate.isDirectory() ? new File(candidate, "bin/cmake") : candidate;
-            if (executable.isFile() && executable.canRead()) return executable;
+            if (executable.isFile() && executable.canRead() && executable.canExecute()) return executable;
         }
         return null;
+    }
+
+    private static void addCmakeVersionCandidates(List<File> candidates, String sdkPath) {
+        if (sdkPath == null || sdkPath.trim().isEmpty()) return;
+        File cmakeDirectory = new File(sdkPath, "cmake");
+        if (!cmakeDirectory.isDirectory()) return;
+        File[] versions = cmakeDirectory.listFiles(File::isDirectory);
+        if (versions != null) {
+            Arrays.sort(versions, Comparator.comparing(File::getName).reversed());
+            candidates.addAll(Arrays.asList(versions));
+        }
     }
 
     private static void addCandidate(List<File> candidates, String path) {
@@ -100,18 +123,24 @@ public final class NativeToolchainLocator {
         candidates.add(new File(path.trim()));
     }
 
-    private static String getHostTag() {
+    private static List<String> getHostTags() {
         String architecture = System.getProperty("os.arch", "").toLowerCase();
+        List<String> tags = new ArrayList<>();
         if (architecture.contains("aarch64") || architecture.contains("arm64")) {
-            return "linux-aarch64";
+            tags.add("linux-aarch64");
+            tags.add("linux-x86_64");
+        } else if (architecture.contains("x86_64") || architecture.contains("amd64")) {
+            tags.add("linux-x86_64");
+            tags.add("linux-aarch64");
+        } else if (architecture.contains("x86")) {
+            tags.add("linux-x86");
+            tags.add("linux-x86_64");
+        } else {
+            tags.add("linux-" + architecture);
+            tags.add("linux-x86_64");
+            tags.add("linux-aarch64");
         }
-        if (architecture.contains("x86_64") || architecture.contains("amd64")) {
-            return "linux-x86_64";
-        }
-        if (architecture.contains("x86")) {
-            return "linux-x86";
-        }
-        return "linux-" + architecture;
+        return tags;
     }
 
     public static final class Result {
