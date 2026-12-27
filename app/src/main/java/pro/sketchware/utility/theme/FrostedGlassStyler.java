@@ -207,6 +207,9 @@ public final class FrostedGlassStyler {
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
             drawer.removeViewAt(i);
+            // The drawer's own opaque root background would cover the
+            // backdrop. Its foreground children keep their own surfaces.
+            child.setBackgroundColor(Color.TRANSPARENT);
             wrapper.addView(child, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
