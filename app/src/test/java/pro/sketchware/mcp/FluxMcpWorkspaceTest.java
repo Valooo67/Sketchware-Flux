@@ -94,6 +94,20 @@ public class FluxMcpWorkspaceTest {
     }
 
     @Test
+    public void rejectsSymbolicLinkAtWorkspaceRoot() throws Exception {
+        File project = temporaryFolder.newFolder("project-symlink-root");
+        File target = new File(project, "other");
+        assertTrue(target.mkdirs());
+        Files.createSymbolicLink(new File(project, "files").toPath(), target.toPath());
+        try {
+            new FluxMcpWorkspace(project);
+            fail("A symbolic link must not replace the Sketchware files root.");
+        } catch (SecurityException expected) {
+            assertTrue(expected.getMessage().contains("symbolic link"));
+        }
+    }
+
+    @Test
     public void refusesToReplaceExistingFileUnlessOverwriteIsEnabled() throws Exception {
         FluxMcpWorkspace workspace = createWorkspace();
         workspace.writeFile("assets/file.txt", "first", "utf8", false, true);
