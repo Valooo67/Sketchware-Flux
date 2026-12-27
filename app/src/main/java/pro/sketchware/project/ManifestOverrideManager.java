@@ -32,7 +32,11 @@ public final class ManifestOverrideManager {
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setNamespaceAware(true);
-            factory.setXIncludeAware(false);
+            try {
+                factory.setXIncludeAware(false);
+            } catch (UnsupportedOperationException ignored) {
+                // External entities are also blocked below by the parser features/resolver.
+            }
             factory.setExpandEntityReferences(false);
             setFeature(factory, "http://apache.org/xml/features/disallow-doctype-decl", true);
             setFeature(factory, "http://xml.org/sax/features/external-general-entities", false);
