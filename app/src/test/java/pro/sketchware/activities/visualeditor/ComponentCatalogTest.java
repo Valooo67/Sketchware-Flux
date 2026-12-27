@@ -77,6 +77,18 @@ public class ComponentCatalogTest {
                 FluxPalette.getStyleResourceFor("IBM Carbon", "Button", "Primary"));
         assertEquals("@style/Widget.FluxCarbon.CheckBox",
                 FluxPalette.getStyleResourceFor("IBM Carbon", "Checkbox", "Default"));
+        assertEquals("@style/Widget.FluxCarbon.Button.Secondary",
+                FluxPalette.getStyleResourceFor("IBM Carbon", "Button", "Secondary"));
+        assertEquals("@style/Widget.FluxCarbon.Card.Clickable",
+                FluxPalette.getStyleResourceFor("IBM Carbon", "Card", "Clickable"));
+        assertEquals("@style/Widget.FluxCarbon.TextField.Underlined",
+                FluxPalette.getStyleResourceFor("IBM Carbon", "Text Field", "Underlined"));
+        assertEquals("@style/Widget.FluxCarbon.Chip.Tag",
+                FluxPalette.getStyleResourceFor("IBM Carbon", "Chip", "Tag"));
+        assertEquals("@style/Widget.FluxCarbon.ListItem.TwoLines",
+                FluxPalette.getStyleResourceFor("IBM Carbon", "List Item", "Two lines"));
+        assertEquals("@style/Widget.FluxCarbon.Tabs.Plain",
+                FluxPalette.getStyleResourceFor("IBM Carbon", "Tabs", "Plain"));
     }
 
     @Test
