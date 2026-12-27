@@ -200,6 +200,7 @@ public final class FluxMcpHttpServer implements Runnable {
             JsonObject params = request.has("params") && request.get("params").isJsonObject()
                     ? request.getAsJsonObject("params") : new JsonObject();
             String requestMethod = request.has("method") && request.get("method").isJsonPrimitive()
+                    && request.getAsJsonPrimitive("method").isString()
                     ? request.get("method").getAsString() : "";
             JsonObject requestMeta = getMeta(params);
             String bodyVersion = getMetaString(params, "io.modelcontextprotocol/protocolVersion");
@@ -239,6 +240,7 @@ public final class FluxMcpHttpServer implements Runnable {
 
             if ("tools/call".equals(requestMethod)) {
                 String bodyName = params.has("name") && params.get("name").isJsonPrimitive()
+                        && params.getAsJsonPrimitive("name").isString()
                         ? params.get("name").getAsString() : null;
                 String headerName = decodeSentinel(headers.get("mcp-name"));
                 if (bodyName == null || headerName == null || !bodyName.equals(headerName)) {
@@ -247,7 +249,8 @@ public final class FluxMcpHttpServer implements Runnable {
                                     "Mcp-Name header does not match params.name."));
                     return;
                 }
-            } else if (headers.containsKey("mcp-name")) {
+            } else if (("server/discover".equals(requestMethod) || "tools/list".equals(requestMethod))
+                    && headers.containsKey("mcp-name")) {
                 writeResponse(output, 400, "Bad Request",
                         jsonError(request.get("id"), -32020, "Mcp-Name is not expected for this method."));
                 return;
