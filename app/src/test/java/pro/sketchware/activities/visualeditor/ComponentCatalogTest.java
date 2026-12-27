@@ -62,6 +62,18 @@ public class ComponentCatalogTest {
     }
 
     @Test
+    public void fluentOriginalWidgetsAreActuallyExposedInThePalette() {
+        for (String type : new String[] {
+                "Dialog", "Tooltip", "Pagination", "Breadcrumb", "Calendar",
+                "Alert", "Accordion", "Top App Bar", "Navigation Rail"
+        }) {
+            assertTrue(type, FluxPalette.isCanvasComponent("Microsoft Fluent 2", type));
+        }
+        assertFalse(FluxPalette.isCanvasComponent("Apple HIG · iOS 18", "Tooltip"));
+        assertFalse(FluxPalette.isCanvasComponent("Material 3 Expressive", "Dialog"));
+    }
+
+    @Test
     public void nativeComponentVariantsResolveToGeneratedProjectStyles() {
         assertEquals("@style/Widget.Flux.FrostedGlass.Button.ClearFrost",
                 FluxPalette.getStyleResourceFor("Frosted Glass", "Button", "Clear Frost"));
