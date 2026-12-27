@@ -1022,4 +1022,5 @@ ACTION_VIEW
     <string name="project_explorer_recovery_failed">Automatic recovery could not finish. The preserved item is at: %1$s</string>
     <string name="project_explorer_cleanup_warning">The file operation completed, but a temporary backup could not be removed. Check these paths: %1$s and %2$s</string>
 
+    <string name="manifest_editor_raw_saved">Raw Manifest saved. It takes precedence over visual Manifest settings until reset.</string>
 </resources>
