@@ -107,7 +107,8 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                navigateBack();
+                if (selectionMode) clearSelection();
+                else navigateBack();
             }
         });
     }
@@ -429,6 +430,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                     if (!source.renameTo(destination)) {
                         showMessage(getString(R.string.project_explorer_file_create_failed));
                     } else {
+                        clearSelection();
                         refreshDirectory();
                     }
                 })
@@ -444,6 +446,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                     if (!deleteRecursively(source, activeRoot)) {
                         showMessage(getString(R.string.project_explorer_file_create_failed));
                     }
+                    clearSelection();
                     refreshDirectory();
                 })
                 .show();
@@ -520,6 +523,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
         List<File> selected = new ArrayList<>(selectedEntries.values());
         selected.sort(Comparator.comparingInt(file -> file.getAbsolutePath().length()));
         List<File> queued = new ArrayList<>();
+        int queuedCount = 0;
         for (File file : selected) {
             if (!isSafeTreeEntry(file, activeRoot)) continue;
             boolean coveredByParent = false;
@@ -532,12 +536,12 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
             if (!coveredByParent) {
                 pendingFiles.add(new PendingFile(file, move, activeRoot));
                 queued.add(file);
+                queuedCount++;
             }
         }
-        int count = pendingFiles.size();
         clearSelection();
-        if (count > 0) {
-            showMessage(getString(R.string.project_explorer_queue_count, count,
+        if (queuedCount > 0) {
+            showMessage(getString(R.string.project_explorer_queue_count, queuedCount,
                     getString(move ? R.string.project_explorer_move : R.string.project_explorer_copy)));
         }
         createToolbarMenu();
@@ -559,12 +563,16 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
         File destination = new File(currentDirectory, source.getName());
         if (destination.equals(source)) {
             pendingFiles.remove(0);
+            createToolbarMenu();
+            updateToolbar();
             showMessage(getString(R.string.project_explorer_same_folder));
             if (!pendingFiles.isEmpty()) pastePendingFile();
             return;
         }
         if (source.isDirectory() && isInsideRoot(currentDirectory, source)) {
             pendingFiles.remove(0);
+            createToolbarMenu();
+            updateToolbar();
             showMessage(getString(R.string.project_explorer_move_into_child));
             if (!pendingFiles.isEmpty()) pastePendingFile();
             return;
