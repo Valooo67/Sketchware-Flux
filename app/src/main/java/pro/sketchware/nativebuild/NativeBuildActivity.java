@@ -75,7 +75,7 @@ public class NativeBuildActivity extends BaseAppCompatActivity {
     private boolean building;
 
     @Override
-    protected void onResume() {
+    public void onResume() {
         super.onResume();
         if (sourceFilesContainer != null) refreshSourceFiles();
     }
