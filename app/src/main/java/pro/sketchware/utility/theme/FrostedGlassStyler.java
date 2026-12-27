@@ -166,11 +166,25 @@ public final class FrostedGlassStyler {
      * itself or rearranging the drawer's internal layout.
      */
     private static void installDrawerBackdrop(Activity activity, BlurTarget target) {
-        if (!(target.getParent() instanceof DrawerLayout)) return;
-        DrawerLayout drawer = (DrawerLayout) target.getParent();
+        View contentBranch = target;
+        android.view.ViewParent ancestor = contentBranch.getParent();
+        while (ancestor != null && !(ancestor instanceof DrawerLayout)) {
+            if (!(ancestor instanceof View)) return;
+            contentBranch = (View) ancestor;
+            ancestor = contentBranch.getParent();
+        }
+        if (!(ancestor instanceof DrawerLayout)) return;
+
+        DrawerLayout drawer = (DrawerLayout) ancestor;
+        ViewGroup.LayoutParams contentParams = contentBranch.getLayoutParams();
+        if (contentParams instanceof DrawerLayout.LayoutParams
+                && ((DrawerLayout.LayoutParams) contentParams).gravity != Gravity.NO_GRAVITY) {
+            // The target belongs to a drawer itself, not the content pane.
+            return;
+        }
         for (int i = 0; i < drawer.getChildCount(); i++) {
             View child = drawer.getChildAt(i);
-            if (child == target || DRAWER_WRAPPER_TAG.equals(child.getTag())) continue;
+            if (child == contentBranch || DRAWER_WRAPPER_TAG.equals(child.getTag())) continue;
             ViewGroup.LayoutParams rawParams = child.getLayoutParams();
             if (!(rawParams instanceof DrawerLayout.LayoutParams)) continue;
             DrawerLayout.LayoutParams drawerParams =
