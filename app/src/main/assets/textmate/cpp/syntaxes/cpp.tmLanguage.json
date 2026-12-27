@@ -2,14 +2,30 @@
   "scopeName": "source.cpp",
   "name": "C/C++",
   "patterns": [
-    { "include": "#preprocessor" },
-    { "include": "#comments" },
-    { "include": "#strings" },
-    { "include": "#numbers" },
-    { "include": "#types" },
-    { "include": "#keywords" },
-    { "include": "#functions" },
-    { "include": "#operators" }
+    {
+      "include": "#preprocessor"
+    },
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#types"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#functions"
+    },
+    {
+      "include": "#operators"
+    }
   ],
   "repository": {
     "preprocessor": {
@@ -19,11 +35,8 @@
           "name": "keyword.control.directive.cpp"
         },
         {
-          "match": "^\\s*#\\s*include\\s*(<[^>]+>|\\\"[^\\\"]+\\\")",
-          "name": "meta.preprocessor.include.cpp",
-          "captures": {
-            "1": { "name": "string.quoted.other.lt-gt.include.cpp" }
-          }
+          "match": "^\\s*#\\s*include\\s*(<[^>]+>|\"[^\"]+\")",
+          "name": "meta.preprocessor.include.cpp"
         },
         {
           "match": "^\\s*#\\s*[A-Za-z_][A-Za-z0-9_]*",
@@ -33,36 +46,57 @@
     },
     "comments": {
       "patterns": [
-        { "begin": "/\\*", "end": "\\*/", "name": "comment.block.cpp" },
-        { "match": "//.*$", "name": "comment.line.double-slash.cpp" }
+        {
+          "begin": "/\\*",
+          "end": "\\*/",
+          "name": "comment.block.cpp"
+        },
+        {
+          "match": "//.*$",
+          "name": "comment.line.double-slash.cpp"
+        }
       ]
     },
     "strings": {
       "patterns": [
         {
-          "begin": "R\\\\"",
-          "end": "\\(\\\\"[A-Za-z0-9_]{0,16}\\\\"\\)",
-          "name": "string.quoted.double.raw.cpp"
-        },
-        {
-          "begin": "\\\"",
-          "end": "\\\"",
+          "begin": "\"",
+          "end": "\"",
           "name": "string.quoted.double.cpp",
-          "patterns": [{ "match": "\\\\\\.", "name": "constant.character.escape.cpp" }]
+          "patterns": [
+            {
+              "match": "\\\\.",
+              "name": "constant.character.escape.cpp"
+            }
+          ]
         },
         {
           "begin": "'",
           "end": "'",
           "name": "string.quoted.single.cpp",
-          "patterns": [{ "match": "\\\\\\.", "name": "constant.character.escape.cpp" }]
+          "patterns": [
+            {
+              "match": "\\\\.",
+              "name": "constant.character.escape.cpp"
+            }
+          ]
         }
       ]
     },
     "numbers": {
       "patterns": [
-        { "match": "\\b0[xX][0-9A-Fa-f']+[uUlL]*\\b", "name": "constant.numeric.hex.cpp" },
-        { "match": "\\b0[bB][01']+[uUlL]*\\b", "name": "constant.numeric.binary.cpp" },
-        { "match": "\\b\\d[\\d']*(\\.[\\d']*)?([eE][+-]?\\d[\\d']*)?[fFlLuU]*\\b", "name": "constant.numeric.cpp" }
+        {
+          "match": "\\b0[xX][0-9A-Fa-f']+[uUlL]*\\b",
+          "name": "constant.numeric.hex.cpp"
+        },
+        {
+          "match": "\\b0[bB][01']+[uUlL]*\\b",
+          "name": "constant.numeric.binary.cpp"
+        },
+        {
+          "match": "\\b\\d[\\d']*(\\.[\\d']*)?([eE][+-]?\\d[\\d']*)?[fFlLuU]*\\b",
+          "name": "constant.numeric.cpp"
+        }
       ]
     },
     "types": {
@@ -97,13 +131,20 @@
       "patterns": [
         {
           "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(?=\\()",
-          "captures": { "1": { "name": "entity.name.function.cpp" } }
+          "captures": {
+            "1": {
+              "name": "entity.name.function.cpp"
+            }
+          }
         }
       ]
     },
     "operators": {
       "patterns": [
-        { "match": "->|::|\\+\\+|--|&&|\\|\\||==|!=|<=|>=|<<|>>|\\+=|-=|\\*=|/=|%=|\\+|-|\\*|/|%|=|<|>|!|~|&|\\||\\^|\\?|:", "name": "keyword.operator.cpp" }
+        {
+          "match": "->|::|\\+\\+|--|&&|\\|\\||==|!=|<=|>=|<<|>>|\\+=|-=|\\*=|/=|%=|\\+|-|\\*|/|%=|=|<|>|!|~|&|\\||\\^|\\?|:",
+          "name": "keyword.operator.cpp"
+        }
       ]
     }
   }
