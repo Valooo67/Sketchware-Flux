@@ -1269,6 +1269,7 @@ public final class DesignSystemResources {
                     import io.github.alexzhirkevich.cupertino.CupertinoCheckBox
                     import io.github.alexzhirkevich.cupertino.CupertinoSlider
                     import io.github.alexzhirkevich.cupertino.CupertinoTextField
+                    import io.github.alexzhirkevich.cupertino.CupertinoBorderedTextField
                     import io.github.alexzhirkevich.cupertino.CupertinoActivityIndicator
                     import io.github.alexzhirkevich.cupertino.CupertinoSearchTextField
                     import io.github.alexzhirkevich.cupertino.CupertinoSegmentedControl
@@ -1318,13 +1319,23 @@ public final class DesignSystemResources {
                             ) {
                                 CupertinoText("+")
                             }
-                            "Text Field" -> CupertinoTextField(
-                                value = text,
-                                onValueChange = { text = it },
-                                modifier = Modifier.fillMaxWidth(),
-                                placeholder = { CupertinoText(title) },
-                                singleLine = true
-                            )
+                            "Text Field" -> if (variant == "Filled") {
+                                CupertinoBorderedTextField(
+                                    value = text,
+                                    onValueChange = { text = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = { CupertinoText(title) },
+                                    singleLine = true
+                                )
+                            } else {
+                                CupertinoTextField(
+                                    value = text,
+                                    onValueChange = { text = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = { CupertinoText(title) },
+                                    singleLine = true
+                                )
+                            }
                             "Search Field" -> CupertinoSearchTextField(
                                 value = text,
                                 onValueChange = { text = it },
