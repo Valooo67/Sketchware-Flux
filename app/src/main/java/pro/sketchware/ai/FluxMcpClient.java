@@ -74,11 +74,11 @@ public final class FluxMcpClient {
 
     private static JsonObject request(String endpoint, String bearerToken, String method,
                                       String toolName, JsonObject extraParams) throws Exception {
-        if (endpoint == null || endpoint.trim().isEmpty()) {
-            throw new IllegalArgumentException("Enter an MCP endpoint.");
+        if (endpoint == null || endpoint.trim().isEmpty() || endpoint.length() > 2048) {
+            throw new IllegalArgumentException("Enter a valid MCP endpoint (maximum 2048 characters).");
         }
-        if (bearerToken == null || bearerToken.trim().isEmpty()) {
-            throw new IllegalArgumentException("Enter the MCP bearer token.");
+        if (bearerToken == null || bearerToken.trim().isEmpty() || bearerToken.length() > 4096) {
+            throw new IllegalArgumentException("Enter a valid MCP bearer token (maximum 4096 characters).");
         }
         URI uri = URI.create(endpoint.trim());
         String scheme = uri.getScheme();
@@ -123,6 +123,9 @@ public final class FluxMcpClient {
             if (toolName != null) connection.setRequestProperty("Mcp-Name", encodeHeader(toolName));
 
             byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
+            if (bytes.length > MAX_RESPONSE_BYTES) {
+                throw new IllegalArgumentException("MCP request exceeded 2 MiB.");
+            }
             connection.setFixedLengthStreamingMode(bytes.length);
             try (OutputStream output = connection.getOutputStream()) {
                 output.write(bytes);
