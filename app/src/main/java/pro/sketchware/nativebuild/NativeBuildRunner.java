@@ -194,7 +194,7 @@ public final class NativeBuildRunner {
         File cmakeInclude = new File(buildDirectory, "flux-jni-headers.cmake");
         String escapedHeaderPath = headerDirectory.getAbsolutePath().replace(File.separatorChar, '/');
         Files.write(cmakeInclude.toPath(),
-                ("add_compile_options(\\\"" + "-I" + escapedHeaderPath + "\\")\\n")
+                ("add_compile_options(\\"-I" + escapedHeaderPath + "\\")\\n")
                         .getBytes(StandardCharsets.UTF_8));
 
         List<String> configure = new ArrayList<>();
