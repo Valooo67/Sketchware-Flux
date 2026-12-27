@@ -4,12 +4,13 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
@@ -17,7 +18,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 
 import com.besome.sketch.lib.base.BaseAppCompatActivity;
@@ -124,6 +124,20 @@ public class McpServerActivity extends BaseAppCompatActivity {
         portInput.setSelectAllOnFocus(true);
         content.addView(portInput, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(52)));
+        portInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                updateConnectionDetails();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
 
         lanSwitch = new MaterialSwitch(this);
         lanSwitch.setText(R.string.mcp_lan_enable);
@@ -237,6 +251,8 @@ public class McpServerActivity extends BaseAppCompatActivity {
         boolean activeForProject = projectId.equals(FluxMcpServerService.activeProjectId);
         if (activeForProject && FluxMcpServerService.isRunning) {
             statusView.setText(getString(R.string.mcp_running, currentEndpoint()));
+        } else if (activeForProject && FluxMcpServerService.isStopping) {
+            statusView.setText(R.string.mcp_stopping);
         } else if (activeForProject) {
             statusView.setText(R.string.mcp_starting);
         } else if (FluxMcpServerService.lastError != null
@@ -249,12 +265,12 @@ public class McpServerActivity extends BaseAppCompatActivity {
             statusView.setText(R.string.mcp_stopped);
         }
 
-        boolean canStop = activeForProject || FluxMcpServerService.isRunning;
+        boolean canStop = activeForProject;
         stopButton.setEnabled(canStop);
         startButton.setEnabled(!activeForProject && !FluxMcpServerService.isRunning
                 && FluxMcpServerService.activeProjectId == null);
-        portInput.setEnabled(!FluxMcpServerService.isRunning);
-        lanSwitch.setEnabled(!FluxMcpServerService.isRunning);
+        portInput.setEnabled(FluxMcpServerService.activeProjectId == null);
+        lanSwitch.setEnabled(FluxMcpServerService.activeProjectId == null);
         copyEndpointButton.setEnabled(true);
         copyTokenButton.setEnabled(true);
     }
