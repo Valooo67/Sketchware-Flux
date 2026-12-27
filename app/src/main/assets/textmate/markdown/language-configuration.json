@@ -1,0 +1,4 @@
+{
+  "autoClosingPairs": [{"open":"\\x60","close":"\\x60"},{"open":"[","close":"]"},{"open":"(","close":")"}],
+  "surroundingPairs": [["\\x60","\\x60"],["[","]"],["(",")"]]
+}
