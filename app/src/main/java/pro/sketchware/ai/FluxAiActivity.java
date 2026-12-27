@@ -137,11 +137,11 @@ public class FluxAiActivity extends BaseAppCompatActivity {
         if (!projectId.isEmpty()) {
             try {
                 FluxMcpWorkspace workspace = new FluxMcpWorkspace(projectId);
-                prompt.append("\\nProject metadata: ").append(workspace.projectInfo());
-                prompt.append("\\nProject file tree snapshot: ")
+                prompt.append("\nProject metadata: ").append(workspace.projectInfo());
+                prompt.append("\nProject file tree snapshot: ")
                         .append(workspace.tree("", true, 80));
             } catch (Exception ignored) {
-                prompt.append("\\nProject file tree is currently unavailable.");
+                prompt.append("\nProject file tree is currently unavailable.");
             }
         }
         return prompt.toString();
