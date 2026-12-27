@@ -105,6 +105,159 @@ public final class DesignSystemResources {
         remove(new File(valuesDir(projectId, "values"), M3_FILE));
     }
 
+    /**
+     * Ant Design has no official Android widget SDK. This project-scoped
+     * resource pack applies Ant Design's documented component tokens and
+     * variant geometry to the existing native Android controls.
+     */
+    public static boolean installAntDesign(String projectId) {
+        String light = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <resources>
+                    <color name="flux_ant_primary">#1677ff</color>
+                    <color name="flux_ant_primary_hover">#4096ff</color>
+                    <color name="flux_ant_surface">#ffffff</color>
+                    <color name="flux_ant_fill">#f5f5f5</color>
+                    <color name="flux_ant_text">#000000e0</color>
+                    <color name="flux_ant_secondary">#00000073</color>
+                    <color name="flux_ant_border">#d9d9d9</color>
+                    <color name="flux_ant_danger">#ff4d4f</color>
+                </resources>
+                """;
+        String dark = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <resources>
+                    <color name="flux_ant_primary">#1668dc</color>
+                    <color name="flux_ant_primary_hover">#3c89e8</color>
+                    <color name="flux_ant_surface">#141414</color>
+                    <color name="flux_ant_fill">#1f1f1f</color>
+                    <color name="flux_ant_text">#ffffffd9</color>
+                    <color name="flux_ant_secondary">#ffffff73</color>
+                    <color name="flux_ant_border">#424242</color>
+                    <color name="flux_ant_danger">#ff7875</color>
+                </resources>
+                """;
+        String primaryButton = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/flux_ant_primary_hover">
+                    <item><shape android:shape="rectangle"><solid android:color="@color/flux_ant_primary"/><corners android:radius="6dp"/></shape></item>
+                </ripple>
+                """;
+        String defaultButton = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/flux_ant_fill">
+                    <item><shape android:shape="rectangle"><solid android:color="@color/flux_ant_surface"/><corners android:radius="6dp"/><stroke android:width="1dp" android:color="@color/flux_ant_border"/></shape></item>
+                </ripple>
+                """;
+        String dashedButton = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+                    <solid android:color="@color/flux_ant_surface"/><corners android:radius="6dp"/>
+                    <stroke android:width="1dp" android:color="@color/flux_ant_border" android:dashWidth="4dp" android:dashGap="3dp"/>
+                </shape>
+                """;
+        String field = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+                    <solid android:color="@color/flux_ant_surface"/><corners android:radius="6dp"/>
+                    <stroke android:width="1dp" android:color="@color/flux_ant_border"/>
+                </shape>
+                """;
+        String card = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+                    <solid android:color="@color/flux_ant_surface"/><corners android:radius="8dp"/>
+                    <stroke android:width="1dp" android:color="@color/flux_ant_border"/>
+                </shape>
+                """;
+        String styles = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <resources>
+                    <style name="Widget.FluxAnt.Button" parent="@android:style/Widget.Material.Button">
+                        <item name="android:background">@drawable/flux_ant_button_primary</item>
+                        <item name="android:textColor">@color/flux_ant_surface</item>
+                        <item name="android:textAllCaps">false</item>
+                        <item name="android:minHeight">32dp</item>
+                        <item name="android:elevation">0dp</item>
+                    </style>
+                    <style name="Widget.FluxAnt.Button.Primary" parent="Widget.FluxAnt.Button"/>
+                    <style name="Widget.FluxAnt.Button.Default" parent="Widget.FluxAnt.Button">
+                        <item name="android:background">@drawable/flux_ant_button_default</item>
+                        <item name="android:textColor">@color/flux_ant_text</item>
+                    </style>
+                    <style name="Widget.FluxAnt.Button.Dashed" parent="Widget.FluxAnt.Button.Default">
+                        <item name="android:background">@drawable/flux_ant_button_dashed</item>
+                    </style>
+                    <style name="Widget.FluxAnt.Button.Text" parent="Widget.FluxAnt.Button">
+                        <item name="android:background">@android:color/transparent</item>
+                        <item name="android:textColor">@color/flux_ant_text</item>
+                    </style>
+                    <style name="Widget.FluxAnt.Button.Link" parent="Widget.FluxAnt.Button">
+                        <item name="android:background">@android:color/transparent</item>
+                        <item name="android:textColor">@color/flux_ant_primary</item>
+                    </style>
+                    <style name="Widget.FluxAnt.Card">
+                        <item name="android:background">@drawable/flux_ant_card</item>
+                        <item name="cardBackgroundColor">@color/flux_ant_surface</item>
+                        <item name="cardCornerRadius">8dp</item>
+                        <item name="cardElevation">0dp</item>
+                        <item name="android:padding">16dp</item>
+                    </style>
+                    <style name="Widget.FluxAnt.Card.Default" parent="Widget.FluxAnt.Card"/>
+                    <style name="Widget.FluxAnt.Card.Bordered" parent="Widget.FluxAnt.Card"/>
+                    <style name="Widget.FluxAnt.Card.Hoverable" parent="Widget.FluxAnt.Card">
+                        <item name="cardElevation">4dp</item>
+                    </style>
+                    <style name="Widget.FluxAnt.TextField" parent="@android:style/Widget.Material.EditText">
+                        <item name="android:background">@drawable/flux_ant_field</item>
+                        <item name="android:textColor">@color/flux_ant_text</item>
+                        <item name="android:hintTextColor">@color/flux_ant_secondary</item>
+                        <item name="android:minHeight">32dp</item>
+                        <item name="android:paddingStart">11dp</item>
+                        <item name="android:paddingEnd">11dp</item>
+                    </style>
+                    <style name="Widget.FluxAnt.TextField.Outlined" parent="Widget.FluxAnt.TextField"/>
+                    <style name="Widget.FluxAnt.TextField.Filled" parent="Widget.FluxAnt.TextField">
+                        <item name="android:background">@color/flux_ant_fill</item>
+                    </style>
+                    <style name="Widget.FluxAnt.TextField.Borderless" parent="Widget.FluxAnt.TextField">
+                        <item name="android:background">@android:color/transparent</item>
+                    </style>
+                    <style name="Widget.FluxAnt.Switch" parent="@android:style/Widget.Material.CompoundButton.Switch">
+                        <item name="android:thumbTint">@color/flux_ant_surface</item>
+                        <item name="android:trackTint">@color/flux_ant_primary</item>
+                    </style>
+                    <style name="Widget.FluxAnt.CheckBox"><item name="android:buttonTint">@color/flux_ant_primary</item><item name="android:textColor">@color/flux_ant_text</item></style>
+                    <style name="Widget.FluxAnt.RadioButton"><item name="android:buttonTint">@color/flux_ant_primary</item><item name="android:textColor">@color/flux_ant_text</item></style>
+                    <style name="Widget.FluxAnt.Slider"><item name="android:progressTint">@color/flux_ant_primary</item><item name="android:thumbTint">@color/flux_ant_primary</item><item name="android:progressBackgroundTint">@color/flux_ant_border</item></style>
+                    <style name="Widget.FluxAnt.Tabs"><item name="tabIndicatorColor">@color/flux_ant_primary</item><item name="tabIndicatorHeight">2dp</item><item name="tabTextColor">@color/flux_ant_secondary</item><item name="tabSelectedTextColor">@color/flux_ant_text</item></style>
+                    <style name="Widget.FluxAnt.Tabs.Card" parent="Widget.FluxAnt.Tabs"><item name="tabIndicatorHeight">0dp</item></style>
+                    <style name="Widget.FluxAnt.Tabs.Line" parent="Widget.FluxAnt.Tabs"/>
+                    <style name="Widget.FluxAnt.Tabs.Pill" parent="Widget.FluxAnt.Tabs"><item name="tabIndicatorHeight">0dp</item></style>
+                    <style name="Widget.FluxAnt.NavigationBar"><item name="android:background">@color/flux_ant_surface</item><item name="itemIconTint">@color/flux_ant_primary</item><item name="itemTextColor">@color/flux_ant_text</item></style>
+                    <style name="Widget.FluxAnt.Progress"><item name="android:indeterminateTint">@color/flux_ant_primary</item><item name="android:progressTint">@color/flux_ant_primary</item></style>
+                    <style name="Widget.FluxAnt.Text"><item name="android:textColor">@color/flux_ant_text</item><item name="android:textSize">14sp</item></style>
+                    <style name="Widget.FluxAnt.Badge"><item name="android:background">@color/flux_ant_primary</item><item name="android:textColor">@color/flux_ant_surface</item><item name="android:textSize">12sp</item><item name="android:paddingLeft">6dp</item><item name="android:paddingRight">6dp</item></style>
+                    <style name="Widget.FluxAnt.Divider"><item name="android:background">@color/flux_ant_border</item><item name="android:minHeight">1dp</item></style>
+                    <style name="Widget.FluxAnt.Chip.Default"><item name="android:background">@color/flux_ant_fill</item><item name="android:textColor">@color/flux_ant_text</item></style>
+                    <style name="Widget.FluxAnt.Chip.Checkable"><item name="android:background">@color/flux_ant_primary</item><item name="android:textColor">@color/flux_ant_surface</item></style>
+                    <style name="Widget.FluxAnt.Chip.Closable"><item name="android:background">@color/flux_ant_fill</item><item name="android:textColor">@color/flux_ant_primary</item></style>
+                    <style name="Widget.FluxAnt.ListItem.Default" parent="Widget.FluxAnt.Text"><item name="android:minHeight">48dp</item></style>
+                    <style name="Widget.FluxAnt.ListItem.Meta" parent="Widget.FluxAnt.Text"><item name="android:minHeight">64dp</item></style>
+                    <style name="Widget.FluxAnt.ListItem.Actions" parent="Widget.FluxAnt.Text"><item name="android:minHeight">56dp</item></style>
+                </resources>
+                """;
+        boolean ready = writeValues(projectId, "flux_ant_design.xml", light)
+                && writeNightValues(projectId, "flux_ant_design.xml", dark)
+                && writeDrawable(projectId, "flux_ant_button_primary.xml", primaryButton)
+                && writeDrawable(projectId, "flux_ant_button_default.xml", defaultButton)
+                && writeDrawable(projectId, "flux_ant_button_dashed.xml", dashedButton)
+                && writeDrawable(projectId, "flux_ant_field.xml", field)
+                && writeDrawable(projectId, "flux_ant_card.xml", card)
+                && writeValues(projectId, "flux_ant_styles.xml", styles);
+        return ready;
+    }
+
     public static boolean installCarbon(String projectId) {
         String light = """
                 <?xml version="1.0" encoding="utf-8"?>
