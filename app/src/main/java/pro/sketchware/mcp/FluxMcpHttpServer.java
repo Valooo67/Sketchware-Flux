@@ -1,5 +1,6 @@
 package pro.sketchware.mcp;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -329,10 +330,35 @@ public final class FluxMcpHttpServer implements Runnable {
     }
 
 
+    private static JsonObject getMeta(JsonObject params) {
         if (!params.has("_meta") || !params.get("_meta").isJsonObject()) return null;
-        JsonObject meta = params.getAsJsonObject("_meta");
-        return meta.has(key) && meta.get(key).isJsonPrimitive()
+        return params.getAsJsonObject("_meta");
+    }
+
+    private static String getMetaString(JsonObject params, String key) {
+        JsonObject meta = getMeta(params);
+        return meta != null && meta.has(key) && meta.get(key).isJsonPrimitive()
+                && meta.getAsJsonPrimitive(key).isString()
                 ? meta.get(key).getAsString() : null;
+    }
+
+    private static JsonObject unsupportedProtocolVersionError(JsonElement id, String requested) {
+        JsonObject response = new JsonObject();
+        response.addProperty("jsonrpc", "2.0");
+        if (id == null || id.isJsonNull()) response.add("id", com.google.gson.JsonNull.INSTANCE);
+        else response.add("id", id.deepCopy());
+
+        JsonObject error = new JsonObject();
+        error.addProperty("code", -32022);
+        error.addProperty("message", "Unsupported protocol version");
+        JsonObject data = new JsonObject();
+        JsonArray supported = new JsonArray();
+        supported.add(FluxMcpProtocol.PROTOCOL_VERSION);
+        data.add("supported", supported);
+        data.addProperty("requested", requested);
+        error.add("data", data);
+        response.add("error", error);
+        return response;
     }
 
     private static String decodeSentinel(String value) {
