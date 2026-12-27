@@ -1,6 +1,9 @@
 package pro.sketchware.nativebuild;
 
 import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.OpenableColumns;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.InputType;
@@ -27,6 +30,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -52,7 +56,7 @@ public class NativeBuildActivity extends BaseAppCompatActivity {
     private static final String[] BUILD_SYSTEM_NAMES = {
             "Auto detect", "CMake", "ndk-build"
     };
-    private static final int MENU_BUILD = 1;
+    private static final int REQUEST_IMPORT_STATIC_LIBRARY = 4201;
 
     private String projectId;
     private FilePathUtil paths;
@@ -118,6 +122,8 @@ public class NativeBuildActivity extends BaseAppCompatActivity {
         createProjectButton.setOnClickListener(v -> createStarterProject());
         MaterialButton addFileButton = addButton(content, R.string.native_build_add_file);
         addFileButton.setOnClickListener(v -> showCreateFileDialog());
+        MaterialButton importStaticButton = addButton(content, R.string.native_build_import_static);
+        importStaticButton.setOnClickListener(v -> importStaticLibrary());
 
         sourceFilesContainer = new LinearLayout(this);
         sourceFilesContainer.setOrientation(LinearLayout.VERTICAL);
@@ -306,6 +312,89 @@ public class NativeBuildActivity extends BaseAppCompatActivity {
         startActivity(intent);
     }
 
+    private void importStaticLibrary() {
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        picker.addCategory(Intent.CATEGORY_OPENABLE);
+        picker.setType("*/*");
+        try {
+            startActivityForResult(picker, REQUEST_IMPORT_STATIC_LIBRARY);
+        } catch (Exception e) {
+            appendConsole("Could not open file picker: " + e.getMessage());
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_IMPORT_STATIC_LIBRARY || resultCode != RESULT_OK
+                || data == null || data.getData() == null) return;
+
+        Uri uri = data.getData();
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.native_build_select_static_abi)
+                .setItems(ABI_NAMES, (dialog, which) -> copyStaticLibrary(uri, ABI_NAMES[which]))
+                .setNegativeButton(R.string.common_word_cancel, null)
+                .show();
+    }
+
+    private void copyStaticLibrary(Uri uri, String abi) {
+        String displayName = getDisplayName(uri);
+        if (displayName == null || !displayName.toLowerCase().endsWith(".a")) {
+            appendConsole(getString(R.string.native_build_static_invalid));
+            return;
+        }
+        String safeName = displayName.replaceAll("[^A-Za-z0-9._-]", "_");
+        File destination = new File(new File(getSourceDirectory(), "prebuilt/" + abi), safeName);
+        if (destination.exists()) {
+            appendConsole(getString(R.string.native_build_static_exists, safeName));
+            return;
+        }
+
+        try (InputStream input = getContentResolver().openInputStream(uri)) {
+            if (input == null) throw new IOException("Could not read the selected file.");
+            byte[] magic = new byte[8];
+            int offset = 0;
+            while (offset < magic.length) {
+                int count = input.read(magic, offset, magic.length - offset);
+                if (count < 0) break;
+                offset += count;
+            }
+            byte[] archiveMagic = new byte[] {'!', '<', 'a', 'r', 'c', 'h', '>', '\\n'};
+            byte[] thinMagic = new byte[] {'!', '<', 't', 'h', 'i', 'n', '>', '\\n'};
+            if (offset != magic.length || (!Arrays.equals(magic, archiveMagic)
+                    && !Arrays.equals(magic, thinMagic))) {
+                throw new IOException("The selected file is not a valid .a archive.");
+            }
+            File parent = destination.getParentFile();
+            if (parent == null || (!parent.exists() && !parent.mkdirs())) {
+                throw new IOException("Cannot create static library folder.");
+            }
+            try (FileOutputStream output = new FileOutputStream(destination)) {
+                output.write(magic);
+                byte[] buffer = new byte[16 * 1024];
+                int count;
+                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            }
+            appendConsole(getString(R.string.native_build_static_imported, safeName, abi));
+            refreshSourceFiles();
+        } catch (IOException e) {
+            appendConsole(getString(R.string.native_build_static_failed, e.getMessage()));
+        }
+    }
+
+    private String getDisplayName(Uri uri) {
+        try (Cursor cursor = getContentResolver().query(uri,
+                new String[] {OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (index >= 0) return cursor.getString(index);
+            }
+        } catch (Exception ignored) {
+            // Fall back to the last URI path segment.
+        }
+        return uri.getLastPathSegment();
+    }
+
     private void showCreateFileDialog() {
         EditText input = new EditText(this);
         input.setSingleLine(true);
@@ -373,7 +462,11 @@ public class NativeBuildActivity extends BaseAppCompatActivity {
                     + "add_library(flux_native SHARED native.cpp)\n"
                     + "target_compile_features(flux_native PRIVATE cxx_std_17)\n"
                     + "find_library(log-lib log)\n"
-                    + "target_link_libraries(flux_native PRIVATE ${log-lib})\n");
+                    + "target_link_libraries(flux_native PRIVATE ${log-lib})\n"
+                    + "file(GLOB FLUX_PREBUILT_STATIC_LIBS \"\${CMAKE_CURRENT_SOURCE_DIR}/prebuilt/\${ANDROID_ABI}/*.a\")\n"
+                    + "if(FLUX_PREBUILT_STATIC_LIBS)\n"
+                    + "    target_link_libraries(flux_native PRIVATE \${FLUX_PREBUILT_STATIC_LIBS})\n"
+                    + "endif()\n");
 
             writeIfMissing(new File(jniDirectory, "Android.mk"),
                     "LOCAL_PATH := $(call my-dir)\n"
@@ -382,6 +475,7 @@ public class NativeBuildActivity extends BaseAppCompatActivity {
                     + "LOCAL_SRC_FILES := ../native.cpp\n"
                     + "LOCAL_CPPFLAGS += -std=c++17\n"
                     + "LOCAL_LDLIBS := -llog\n"
+                    + "LOCAL_LDFLAGS += $(wildcard $(LOCAL_PATH)/../prebuilt/$(TARGET_ARCH_ABI)/*.a)\n"
                     + "include $(BUILD_SHARED_LIBRARY)\n");
 
             writeIfMissing(new File(jniDirectory, "Application.mk"),
