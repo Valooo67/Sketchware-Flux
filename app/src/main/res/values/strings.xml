@@ -1100,4 +1100,5 @@ ACTION_VIEW
     <string name="flux_ai_cancel">Cancel</string>
     <string name="flux_ai_save">Save</string>
     <string name="flux_ai_ok">OK</string>
+    <string name="flux_ai_privacy_notice">Prompts, project ID, metadata and up to 80 file paths are sent to the API endpoint you configure. Project file contents are not sent automatically.</string>
 </resources>
