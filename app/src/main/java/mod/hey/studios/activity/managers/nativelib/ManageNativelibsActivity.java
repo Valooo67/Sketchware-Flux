@@ -296,6 +296,7 @@ public class ManageNativelibsActivity extends BaseAppCompatActivity implements V
             String relative = currentPath.substring(rootPath.length());
             if (relative.isEmpty()) return null;
             String abi = relative.split(java.util.regex.Pattern.quote(File.separator))[0];
+            if (!relative.equals(abi)) return null;
             return NativeLibraryInspector.isSupportedAbi(abi) ? abi : null;
         } catch (IOException e) {
             return null;
