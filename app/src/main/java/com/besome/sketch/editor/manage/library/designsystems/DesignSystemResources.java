@@ -1319,11 +1319,11 @@ public final class DesignSystemResources {
                     import com.flux.design.liquidglass.FluxLiquidGlassNavigationBar
                     """);
             branches.append("""
-                            "Apple Liquid Glass · iOS 27" -> LiquidGlassDesignContent(componentName, label)
+                            "Apple Liquid Glass · iOS 27" -> LiquidGlassDesignContent(componentName, label, componentVariant)
                     """);
             helpers.append("""
                     @Composable
-                    private fun LiquidGlassDesignContent(type: String, title: String) {
+                    private fun LiquidGlassDesignContent(type: String, title: String, variant: String) {
                         var checked by remember { mutableStateOf(false) }
                         var progress by remember { mutableFloatStateOf(0.58f) }
                         FluxLiquidGlassHost(
@@ -1339,10 +1339,10 @@ public final class DesignSystemResources {
                             }
                         ) { backdrop ->
                             when (type) {
-                                "Button", "Icon Button" -> FluxLiquidGlassButton(backdrop, onClick = {}) {
+                                "Button", "Icon Button" -> FluxLiquidGlassButton(backdrop, onClick = {}, variant = variant) {
                                     BasicText(title)
                                 }
-                                "Card" -> FluxLiquidGlassCard(backdrop) { BasicText(title) }
+                                "Card" -> FluxLiquidGlassCard(backdrop, variant = variant) { BasicText(title) }
                                 "Switch" -> Row(verticalAlignment = Alignment.CenterVertically) {
                                     BasicText(title, modifier = Modifier.weight(1f))
                                     FluxLiquidGlassSwitch(backdrop, checked, { checked = it })
@@ -1351,7 +1351,7 @@ public final class DesignSystemResources {
                                 "Bottom Navigation" -> FluxLiquidGlassNavigationBar(
                                     backdrop, listOf("Home", "Search", "Profile"), 0, {}
                                 )
-                                else -> FluxLiquidGlassSurface(backdrop) { BasicText(title) }
+                                else -> FluxLiquidGlassSurface(backdrop, variant = variant) { BasicText(title) }
                             }
                         }
                     }
@@ -1493,8 +1493,15 @@ public final class DesignSystemResources {
                 fun FluxLiquidGlassSurface(
                     backdrop: Backdrop,
                     modifier: Modifier = Modifier,
+                    variant: String = "Glass",
                     content: @Composable BoxScope.() -> Unit
                 ) {
+                    val tint = when (variant) {
+                        "Clear Glass" -> Color.White.copy(alpha = 0.06f)
+                        "Tinted" -> Color(0x664C91E8)
+                        else -> Color.White.copy(alpha = 0.13f)
+                    }
+                    val edge = if (variant == "Clear Glass") 0x66FFFFFF else 0x99FFFFFF
                     Box(
                         modifier.drawBackdrop(
                             backdrop = backdrop,
@@ -1505,11 +1512,11 @@ public final class DesignSystemResources {
                                 lens(8.dp.toPx(), 22.dp.toPx(), depthEffect = true, chromaticAberration = true)
                             },
                             onDrawSurface = {
-                                drawRect(Color.White.copy(alpha = 0.13f))
+                                drawRect(tint)
                             },
                             onDrawFront = {
                                 drawRoundRect(
-                                    color = Color.White.copy(alpha = 0.36f),
+                                    color = Color(edge),
                                     style = Stroke(1.dp.toPx())
                                 )
                             }
@@ -1522,8 +1529,14 @@ public final class DesignSystemResources {
                 fun FluxLiquidGlassCard(
                     backdrop: Backdrop,
                     modifier: Modifier = Modifier,
+                    variant: String = "Glass",
                     content: @Composable ColumnScope.() -> Unit
                 ) {
+                    val tint = when (variant) {
+                        "Clear Glass" -> Color.White.copy(alpha = 0.06f)
+                        "Inset" -> Color(0x44304B70)
+                        else -> Color.White.copy(alpha = 0.15f)
+                    }
                     Column(
                         modifier.drawBackdrop(
                             backdrop = backdrop,
@@ -1534,11 +1547,11 @@ public final class DesignSystemResources {
                                 lens(9.dp.toPx(), 24.dp.toPx(), depthEffect = true, chromaticAberration = true)
                             },
                             onDrawSurface = {
-                                drawRect(Color.White.copy(alpha = 0.15f))
+                                drawRect(tint)
                             },
                             onDrawFront = {
                                 drawRoundRect(
-                                    color = Color.White.copy(alpha = 0.42f),
+                                    color = if (variant == "Clear Glass") Color.White.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.42f),
                                     style = Stroke(1.dp.toPx())
                                 )
                             }
@@ -1553,8 +1566,16 @@ public final class DesignSystemResources {
                     onClick: () -> Unit,
                     modifier: Modifier = Modifier,
                     enabled: Boolean = true,
+                    variant: String = "Glass",
                     content: @Composable RowScope.() -> Unit
                 ) {
+                    val surfaceTint = when (variant) {
+                        "Prominent Glass" -> Color(0x664C91E8)
+                        "Clear Glass" -> Color.White.copy(alpha = 0.06f)
+                        "Tinted" -> Color(0x664C91E8)
+                        else -> Color.White.copy(alpha = 0.20f)
+                    }
+                    val edgeTint = if (variant == "Clear Glass") Color.White.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.56f)
                     val interactionSource = remember { MutableInteractionSource() }
                     val pressed by interactionSource.collectIsPressedAsState()
                     val scale by animateFloatAsState(
@@ -1576,11 +1597,11 @@ public final class DesignSystemResources {
                                     lens(12.dp.toPx(), 24.dp.toPx(), depthEffect = true, chromaticAberration = true)
                                 },
                                 onDrawSurface = {
-                                    drawRect(Color.White.copy(alpha = 0.20f))
+                                    drawRect(surfaceTint)
                                 },
                                 onDrawFront = {
                                     drawRoundRect(
-                                        color = Color.White.copy(alpha = 0.56f),
+                                        color = edgeTint,
                                         style = Stroke(1.dp.toPx())
                                     )
                                 }
