@@ -44,10 +44,18 @@ public final class ProjectBuildOverrides {
         File sourceRoot = getOverrideRoot(projectId);
         if (!sourceRoot.isDirectory()) return;
 
+        if (!isSafeEntry(sourceRoot, sourceRoot.getParentFile())) {
+            throw new IOException("Build overrides root must not be a symbolic link.");
+        }
+
         File destinationRoot = new File(generatedProjectPath);
         if (!destinationRoot.isDirectory() && !destinationRoot.mkdirs()) {
             throw new IOException("Could not create generated project directory: "
                     + destinationRoot.getAbsolutePath());
+        }
+
+        if (!isSafeEntry(destinationRoot, destinationRoot.getParentFile())) {
+            throw new IOException("Generated Android project root must not be a symbolic link.");
         }
 
         File[] children = sourceRoot.listFiles();
@@ -85,8 +93,8 @@ public final class ProjectBuildOverrides {
         }
         String relative = relativePath(source, sourceRoot);
         if (!isAllowedOverridePath(relative)) return;
-        if (!isInsideRoot(destination, destinationRoot)) {
-            throw new IOException("Build override destination leaves the generated project.");
+        if (!isSafeEntry(destination, destinationRoot)) {
+            throw new IOException("Build override destination is unsafe or leaves the generated project.");
         }
 
         if (source.isDirectory()) {
@@ -128,7 +136,7 @@ public final class ProjectBuildOverrides {
 
         try {
             copyFile(source, temporary);
-            if (!isInsideRoot(temporary, destinationRoot)) {
+            if (!isSafeEntry(temporary, destinationRoot)) {
                 throw new IOException("Temporary override file leaves generated project.");
             }
 
@@ -140,17 +148,34 @@ public final class ProjectBuildOverrides {
             }
 
             if (!temporary.renameTo(destination)) {
-                if (backedUp) backup.renameTo(destination);
+                if (backedUp && !backup.renameTo(destination)) {
+                    throw new IOException("Could not restore generated file: " + destination.getName());
+                }
+                backedUp = false;
                 throw new IOException("Could not install override file: " + destination.getName());
             }
-
-            if (backedUp && backup.exists()) deleteRecursively(backup, destinationRoot);
         } catch (IOException e) {
             if (backedUp && backup.exists() && !destination.exists()) {
                 backup.renameTo(destination);
             }
-            if (temporary.exists()) deleteRecursively(temporary, destinationRoot);
+            if (temporary.exists()) {
+                try {
+                    deleteRecursively(temporary, destinationRoot);
+                } catch (IOException ignored) {
+                    // Preserve the original installation error.
+                }
+            }
             throw e;
+        }
+
+        // Installation is committed. A stale backup is safe to leave behind if cleanup fails;
+        // it must not cause the just-installed override to be rolled back.
+        if (backedUp && backup.exists()) {
+            try {
+                deleteRecursively(backup, destinationRoot);
+            } catch (IOException ignored) {
+                // A subsequent build or manual inspection can clean up this backup.
+            }
         }
     }
 
