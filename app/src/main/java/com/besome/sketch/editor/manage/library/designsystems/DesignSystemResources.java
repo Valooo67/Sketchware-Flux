@@ -211,7 +211,7 @@ public final class DesignSystemResources {
                     <style name="Widget.FluxAnt.TextField" parent="@android:style/Widget.Material.EditText">
                         <item name="android:background">@drawable/flux_ant_field</item>
                         <item name="android:textColor">@color/flux_ant_text</item>
-                        <item name="android:hintTextColor">@color/flux_ant_secondary</item>
+                        <item name="android:textColorHint">@color/flux_ant_secondary</item>
                         <item name="android:minHeight">32dp</item>
                         <item name="android:paddingStart">11dp</item>
                         <item name="android:paddingEnd">11dp</item>
@@ -317,7 +317,7 @@ public final class DesignSystemResources {
                     <style name="Widget.FluxCarbon.TextField" parent="@android:style/Widget.Material.EditText">
                         <item name="android:background">@drawable/flux_carbon_field</item>
                         <item name="android:textColor">@color/flux_carbon_text_primary</item>
-                        <item name="android:hintTextColor">@color/flux_carbon_text_secondary</item>
+                        <item name="android:textColorHint">@color/flux_carbon_text_secondary</item>
                         <item name="android:minHeight">40dp</item>
                         <item name="android:paddingStart">16dp</item>
                         <item name="android:paddingEnd">16dp</item>
@@ -2276,7 +2276,7 @@ public final class DesignSystemResources {
                 } else if ("TextField".equals(component)) {
                     variantStyles.append("<item name=\"android:textColor\">")
                             .append(text).append("</item>")
-                            .append("<item name=\"android:hintTextColor\">")
+                            .append("<item name=\"android:textColorHint\">")
                             .append(text).append("</item>")
                             .append("<item name=\"android:minHeight\">48dp</item>");
                 }
