@@ -65,4 +65,5 @@
     <string name="project_explorer_recovery_failed">Автоматическое восстановление не удалось завершить. Сохранённый элемент находится здесь: %1$s</string>
     <string name="project_explorer_cleanup_warning">Файловая операция завершена, но временную резервную копию не удалось удалить. Проверьте пути: %1$s и %2$s</string>
 
+    <string name="manifest_editor_raw_saved">Исходный Manifest сохранён. Он имеет приоритет над визуальными настройками до сброса.</string>
 </resources>
