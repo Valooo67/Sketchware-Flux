@@ -397,6 +397,10 @@ public final class FluxPalette {
         if ("Ant Design".equals(source)) {
             String suffix = variant == null || variant.isEmpty()
                     ? "" : "." + styleVariantSuffix(variant);
+            if ("Chip".equals(type)) return suffix.isEmpty()
+                    ? "@style/Widget.FluxAnt.Chip.Default" : "@style/Widget.FluxAnt.Chip" + suffix;
+            if ("List Item".equals(type)) return suffix.isEmpty()
+                    ? "@style/Widget.FluxAnt.ListItem.Default" : "@style/Widget.FluxAnt.ListItem" + suffix;
             if ("Button".equals(component) || "IconButton".equals(component)
                     || "FloatingActionButton".equals(component)) {
                 return suffix.isEmpty() || ".Primary".equals(suffix)
@@ -405,10 +409,6 @@ public final class FluxPalette {
             }
             if ("Card".equals(component)) return suffix.isEmpty()
                     ? "@style/Widget.FluxAnt.Card" : "@style/Widget.FluxAnt.Card" + suffix;
-            if ("Chip".equals(type)) return suffix.isEmpty()
-                    ? "@style/Widget.FluxAnt.Chip.Default" : "@style/Widget.FluxAnt.Chip" + suffix;
-            if ("List Item".equals(type)) return suffix.isEmpty()
-                    ? "@style/Widget.FluxAnt.ListItem.Default" : "@style/Widget.FluxAnt.ListItem" + suffix;
             if ("TextField".equals(component)) return suffix.isEmpty()
                     ? "@style/Widget.FluxAnt.TextField" : "@style/Widget.FluxAnt.TextField" + suffix;
             if ("Switch".equals(component)) return "@style/Widget.FluxAnt.Switch";
