@@ -37,6 +37,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 import a.a.a.yq;
 import mod.hey.studios.build.BuildSettings;
@@ -345,11 +346,14 @@ public class NativeBuildActivity extends BaseAppCompatActivity {
 
     private void copyStaticLibrary(Uri uri, String abi) {
         String displayName = getDisplayName(uri);
-        if (displayName == null || !displayName.toLowerCase().endsWith(".a")) {
+        if (displayName == null || !displayName.toLowerCase(Locale.ROOT).endsWith(".a")) {
             appendConsole(getString(R.string.native_build_static_invalid));
             return;
         }
         String safeName = displayName.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (!safeName.endsWith(".a")) {
+            safeName = safeName.substring(0, safeName.length() - 2) + ".a";
+        }
         File destination = new File(new File(getSourceDirectory(), "prebuilt/" + abi), safeName);
         if (destination.exists()) {
             appendConsole(getString(R.string.native_build_static_exists, safeName));
