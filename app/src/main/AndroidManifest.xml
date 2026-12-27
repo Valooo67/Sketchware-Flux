@@ -12,6 +12,7 @@
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -94,6 +95,10 @@
             android:theme="@style/Theme.SketchwarePro.SmallToolbar" />
         <activity android:name="pro.sketchware.activities.visualeditor.FluxHierarchyActivity" android:exported="false" />
         <activity android:name="pro.sketchware.project.ProjectExplorerActivity" android:exported="false" />
+        <activity android:name="pro.sketchware.mcp.McpServerActivity" android:exported="false" />
+        <service
+            android:name="pro.sketchware.mcp.FluxMcpServerService"
+            android:exported="false" />
         <activity android:name="pro.sketchware.activities.visualeditor.FluxNodeGraphActivity" android:exported="false" />
         <activity
             android:name="pro.sketchware.activities.main.activities.MainActivity"
