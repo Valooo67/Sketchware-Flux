@@ -16,7 +16,7 @@ The token is stored in the app's private preferences. It is not written into the
 
 ## Network access
 
-The listener binds to `127.0.0.1` by default. LAN access is an explicit opt-in and binds to all network interfaces. When enabled, the server validates the Host and Origin against the phone's local addresses and still requires the bearer token for every request. Use LAN access only on a trusted network. The server does not automatically start after reboot.
+The listener binds to `127.0.0.1` by default. LAN access is an explicit opt-in and binds to all network interfaces. When enabled, the server validates the Host and Origin against the phone's local addresses and still requires the bearer token for every request. LAN traffic uses plain HTTP: the token and project contents are not encrypted in transit. Use LAN access only on a trusted network. The server does not automatically start after reboot.
 
 ## Protocol
 
