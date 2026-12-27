@@ -44,7 +44,9 @@ public final class FluxAiClient {
         URI uri = URI.create(config.chatCompletionsUrl());
         String scheme = uri.getScheme();
         String host = uri.getHost();
-        if (host == null || scheme == null || !("https".equalsIgnoreCase(scheme)
+        if (host == null || scheme == null || uri.getUserInfo() != null
+                || uri.getFragment() != null || uri.getQuery() != null
+                || !("https".equalsIgnoreCase(scheme)
                 || ("http".equalsIgnoreCase(scheme) && isLoopback(host)))) {
             throw new IllegalArgumentException(
                     "Use HTTPS for remote APIs. Plain HTTP is allowed only for localhost.");
@@ -64,6 +66,9 @@ public final class FluxAiClient {
         payload.addProperty("temperature", config.temperature);
         payload.addProperty("max_tokens", config.maxTokens);
 
+        if (config.apiKey.length() > 8192) {
+            throw new IllegalArgumentException("The API key is too long.");
+        }
         HttpURLConnection connection = (HttpURLConnection) uri.toURL().openConnection();
         try {
             connection.setRequestMethod("POST");
@@ -77,6 +82,9 @@ public final class FluxAiClient {
                 connection.setRequestProperty("Authorization", "Bearer " + config.apiKey);
             }
             byte[] body = payload.toString().getBytes(StandardCharsets.UTF_8);
+            if (body.length > MAX_RESPONSE_BYTES) {
+                throw new IllegalArgumentException("The chat request exceeded 1 MiB.");
+            }
             connection.setFixedLengthStreamingMode(body.length);
             try (OutputStream output = connection.getOutputStream()) {
                 output.write(body);
