@@ -3,26 +3,24 @@ package com.besome.sketch.editor.manage.library.designsystems;
 import android.os.Handler;
 import android.os.Looper;
 
-import java.io.BufferedInputStream;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
+import pro.sketchware.SketchApplication;
 import pro.sketchware.utility.FilePathUtil;
 import pro.sketchware.utility.FileUtil;
 
 /**
- * Downloads the Kotlin Compose compiler plug-in separately from the UI AARs.
- * It is activated only after a Compose library has been installed successfully.
+ * Extracts the Kotlin Compose compiler plug-in prebundled into the Sketchware Flux APK.
+ * No network access is used when a project enables a Compose design system.
  */
 public final class ComposeCompilerPluginInstaller {
     public static final String KOTLIN_VERSION = "2.3.21";
@@ -64,39 +62,28 @@ public final class ComposeCompilerPluginInstaller {
             Exception failure = null;
             try {
                 synchronized (CACHE_LOCK) {
-                File cached = getCachedFile();
-                File parent = cached.getParentFile();
-                if (parent == null || (!parent.exists() && !parent.mkdirs())) {
-                    throw new java.io.IOException("Cannot create the project compiler-plugin cache");
-                }
+                    File cached = getCachedFile();
+                    File parent = cached.getParentFile();
+                    if (parent == null || (!parent.exists() && !parent.mkdirs())) {
+                        throw new java.io.IOException("Cannot create the bundled compiler-plugin cache");
+                    }
 
-                if (!isValidJar(cached)) {
-                    cached.delete();
-                    File temporary = new File(parent, FILE_NAME + ".download");
-                    HttpURLConnection connection = (HttpURLConnection) new URL(DOWNLOAD_URL).openConnection();
-                    try {
-                        connection.setRequestMethod("GET");
-                        connection.setConnectTimeout(15000);
-                        connection.setReadTimeout(30000);
-                        connection.setInstanceFollowRedirects(true);
-                        connection.setRequestProperty("User-Agent", "Sketchware-Flux");
-                        int response = connection.getResponseCode();
-                        if (response != HttpURLConnection.HTTP_OK) {
-                            throw new java.io.IOException("Compiler plug-in download returned HTTP " + response);
+                    if (!isValidJar(cached)) {
+                        if (cached.exists() && !cached.delete()) {
+                            throw new java.io.IOException("Cannot replace the invalid compiler-plugin cache");
                         }
-                        long contentLength = connection.getContentLengthLong();
-                        if (contentLength > MAX_BYTES) {
-                            throw new java.io.IOException("Compiler plug-in is larger than the allowed limit");
-                        }
-                        long total = 0;
-                        try (InputStream input = new BufferedInputStream(connection.getInputStream());
+                        File temporary = new File(parent, FILE_NAME + ".tmp");
+                        temporary.delete();
+                        try (InputStream input = SketchApplication.getContext().getAssets()
+                                     .open("design-system-libs/compiler/" + FILE_NAME);
                              FileOutputStream output = new FileOutputStream(temporary)) {
                             byte[] buffer = new byte[8192];
                             int count;
+                            long total = 0;
                             while ((count = input.read(buffer)) != -1) {
                                 total += count;
                                 if (total > MAX_BYTES) {
-                                    throw new java.io.IOException("Compiler plug-in download exceeded the size limit");
+                                    throw new java.io.IOException("Bundled compiler plug-in exceeds the size limit");
                                 }
                                 output.write(buffer, 0, count);
                             }
@@ -104,16 +91,15 @@ public final class ComposeCompilerPluginInstaller {
                             output.getFD().sync();
                         }
                         if (!isValidJar(temporary)) {
-                            throw new java.io.IOException("Downloaded compiler plug-in is not a valid JAR");
+                            temporary.delete();
+                            throw new java.io.IOException(
+                                    "The Kotlin Compose compiler plug-in bundled in this APK is invalid");
                         }
                         if (!temporary.renameTo(cached)) {
-                            throw new java.io.IOException("Cannot move compiler plug-in into the project cache");
+                            temporary.delete();
+                            throw new java.io.IOException("Cannot move bundled compiler plug-in into the cache");
                         }
-                    } finally {
-                        connection.disconnect();
-                        temporary.delete();
                     }
-                }
                 }
             } catch (Exception error) {
                 failure = error;
