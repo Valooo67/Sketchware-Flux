@@ -138,7 +138,7 @@ public final class JniHeaderGenerator {
                     Parameter parameter = nativeMethod.method.getParameter(i);
                     Type parameterType = parameter.isVarArgs()
                             ? new ArrayType(parameter.getType()) : parameter.getType();
-                    header.append(", ").append(jniType(parameterType, null, null))
+                    header.append(", ").append(jniType(parameterType, nativeMethod.unit, nativeMethod.packageName))
                             .append(" arg").append(i);
                 }
                 header.append(");\n\n");
