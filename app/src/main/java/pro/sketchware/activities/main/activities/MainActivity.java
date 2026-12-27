@@ -248,12 +248,42 @@ public class MainActivity extends BasePermissionAppCompatActivity {
         }
 
         View target = findViewById(R.id.flux_blur_target);
-        if (target instanceof BlurTarget) {
-            blurView.setVisibility(View.VISIBLE);
-            blurView.setOverlayColor(Color.parseColor("#55EAF1FC"));
-            blurView.setBackgroundColor(Color.TRANSPARENT);
-            blurView.setupWith((BlurTarget) target).setBlurRadius(18f);
+        if (!(target instanceof BlurTarget)) {
+            blurView.setVisibility(View.GONE);
+            return;
         }
+
+        // The BlurView is a sibling of the scrolling content target and is
+        // drawn below the toolbar card. It must never live inside the target
+        // it samples, otherwise it feeds its own output back into the blur.
+        int horizontal = dp(16);
+        int top = UI.getStatusBarHeight(this) + dp(8);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(56), Gravity.TOP);
+        params.setMargins(horizontal, top, horizontal, 0);
+        blurView.setLayoutParams(params);
+        blurView.setVisibility(View.VISIBLE);
+        GradientDrawable outline = new GradientDrawable();
+        outline.setColor(Color.TRANSPARENT);
+        outline.setCornerRadius(dp(50));
+        blurView.setBackground(outline);
+        blurView.setClipToOutline(true);
+        blurView.setOverlayColor(Color.parseColor("#55EAF1FC"));
+        blurView.setupWith((BlurTarget) target).setBlurRadius(18f);
+
+        View toolbarCard = (View) binding.toolbar.getParent();
+        if (toolbarCard instanceof com.google.android.material.card.MaterialCardView) {
+            com.google.android.material.card.MaterialCardView card =
+                    (com.google.android.material.card.MaterialCardView) toolbarCard;
+            card.setCardBackgroundColor(Color.parseColor("#55EAF1FC"));
+            card.setStrokeWidth(dp(1));
+            card.setStrokeColor(Color.parseColor("#6690A7C2"));
+            card.setCardElevation(dp(1));
+        }
+    }
+
+    private int dp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     private void navigateToProjectsFragment() {
