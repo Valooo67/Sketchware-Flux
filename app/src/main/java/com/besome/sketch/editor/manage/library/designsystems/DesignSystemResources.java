@@ -1196,6 +1196,8 @@ public final class DesignSystemResources {
                     import io.github.alexzhirkevich.cupertino.theme.CupertinoTheme
                     import io.github.alexzhirkevich.cupertino.CupertinoText
                     import io.github.alexzhirkevich.cupertino.CupertinoButton
+                    import io.github.alexzhirkevich.cupertino.CupertinoIconButton
+                    import io.github.alexzhirkevich.cupertino.CupertinoButtonDefaults
                     import io.github.alexzhirkevich.cupertino.CupertinoSwitch
                     import io.github.alexzhirkevich.cupertino.CupertinoCheckBox
                     import io.github.alexzhirkevich.cupertino.CupertinoSlider
@@ -1212,26 +1214,42 @@ public final class DesignSystemResources {
                     import io.github.alexzhirkevich.cupertino.CupertinoNavigationBarItem
                     """);
             branches.append("""
-                            "Apple HIG · iOS 18" -> CupertinoDesignRoot(componentName, label)
+                            "Apple HIG · iOS 18" -> CupertinoDesignRoot(componentName, label, componentVariant)
                     """);
             helpers.append("""
                     @OptIn(ExperimentalCupertinoApi::class)
                     @Composable
-                    private fun CupertinoDesignRoot(type: String, title: String) {
+                    private fun CupertinoDesignRoot(type: String, title: String, variant: String) {
                         CupertinoTheme {
-                            CupertinoDesignContent(type, title)
+                            CupertinoDesignContent(type, title, variant)
                         }
                     }
 
                     @OptIn(ExperimentalCupertinoApi::class)
                     @Composable
-                    private fun CupertinoDesignContent(type: String, title: String) {
+                    private fun CupertinoDesignContent(type: String, title: String, variant: String) {
                         var checked by remember { mutableStateOf(false) }
                         var text by remember { mutableStateOf("") }
                         var progress by remember { mutableFloatStateOf(0.58f) }
+                        val buttonColors = when (variant) {
+                            "Gray" -> CupertinoButtonDefaults.grayButtonColors()
+                            "Tinted" -> CupertinoButtonDefaults.tintedButtonColors()
+                            "Plain" -> CupertinoButtonDefaults.plainButtonColors()
+                            else -> CupertinoButtonDefaults.filledButtonColors()
+                        }
                         when (type) {
-                            "Button", "Icon Button" -> CupertinoButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
+                            "Button" -> CupertinoButton(
+                                onClick = {},
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = buttonColors
+                            ) {
                                 CupertinoText(title)
+                            }
+                            "Icon Button" -> CupertinoIconButton(
+                                onClick = {},
+                                colors = buttonColors
+                            ) {
+                                CupertinoText("+")
                             }
                             "Text Field" -> CupertinoTextField(
                                 value = text,
