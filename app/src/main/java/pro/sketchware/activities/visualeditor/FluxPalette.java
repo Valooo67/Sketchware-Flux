@@ -126,31 +126,11 @@ public final class FluxPalette {
                     "Bottom Navigation");
         }
         if ("Ant Design".equals(source)) {
-            String suffix = variant == null || variant.isEmpty()
-                    ? "" : "." + styleVariantSuffix(variant);
-            if ("Chip".equals(type) && !suffix.isEmpty()) return "@style/Widget.FluxAnt.Chip" + suffix;
-            if ("List Item".equals(type) && !suffix.isEmpty()) return "@style/Widget.FluxAnt.ListItem" + suffix;
-            if ("Button".equals(component) || "IconButton".equals(component)
-                    || "FloatingActionButton".equals(component)) {
-                return suffix.isEmpty() ? "@style/Widget.FluxAnt.Button"
-                        : "@style/Widget.FluxAnt.Button" + suffix;
-            }
-            if ("Card".equals(component)) return suffix.isEmpty()
-                    ? "@style/Widget.FluxAnt.Card" : "@style/Widget.FluxAnt.Card" + suffix;
-            if ("TextField".equals(component)) return suffix.isEmpty()
-                    ? "@style/Widget.FluxAnt.TextField" : "@style/Widget.FluxAnt.TextField" + suffix;
-            if ("Switch".equals(component)) return "@style/Widget.FluxAnt.Switch";
-            if ("CheckBox".equals(component)) return "@style/Widget.FluxAnt.CheckBox";
-            if ("RadioButton".equals(component)) return "@style/Widget.FluxAnt.RadioButton";
-            if ("Slider".equals(component)) return "@style/Widget.FluxAnt.Slider";
-            if ("Tabs".equals(component)) return suffix.isEmpty()
-                    ? "@style/Widget.FluxAnt.Tabs" : "@style/Widget.FluxAnt.Tabs" + suffix;
-            if ("NavigationBar".equals(component)) return "@style/Widget.FluxAnt.NavigationBar";
-            if ("Progress".equals(component)) return "@style/Widget.FluxAnt.Progress";
-            if ("Text".equals(component)) return "@style/Widget.FluxAnt.Text";
-            if ("Badge".equals(component)) return "@style/Widget.FluxAnt.Badge";
-            if ("Divider".equals(component)) return "@style/Widget.FluxAnt.Divider";
-            return "";
+            return isOneOf(type, "Text", "Heading", "Button", "Icon Button", "Card",
+                    "Text Field", "Text Area", "Password Field", "Search Field",
+                    "Switch", "Checkbox", "Radio Button", "Slider", "Tabs",
+                    "Segmented Control", "Bottom Navigation", "Progress",
+                    "Circular Progress", "Spinner", "Badge", "Divider", "List Item");
         }
         if ("IBM Carbon".equals(source)) {
             return isOneOf(type, "Text", "Heading", "Button", "Icon Button", "Card",
@@ -413,6 +393,31 @@ public final class FluxPalette {
             if ("NavigationBar".equals(component)) {
                 return "@style/Widget.Flux.Material3Expressive.BottomNavigationView";
             }
+        }
+        if ("Ant Design".equals(source)) {
+            String suffix = variant == null || variant.isEmpty()
+                    ? "" : "." + styleVariantSuffix(variant);
+            if ("Button".equals(component) || "IconButton".equals(component)
+                    || "FloatingActionButton".equals(component)) {
+                return suffix.isEmpty() || ".Primary".equals(suffix)
+                        ? "@style/Widget.FluxAnt.Button"
+                        : "@style/Widget.FluxAnt.Button" + suffix;
+            }
+            if ("Card".equals(component)) return suffix.isEmpty()
+                    ? "@style/Widget.FluxAnt.Card" : "@style/Widget.FluxAnt.Card" + suffix;
+            if ("TextField".equals(component)) return suffix.isEmpty()
+                    ? "@style/Widget.FluxAnt.TextField" : "@style/Widget.FluxAnt.TextField" + suffix;
+            if ("Switch".equals(component)) return "@style/Widget.FluxAnt.Switch";
+            if ("CheckBox".equals(component)) return "@style/Widget.FluxAnt.CheckBox";
+            if ("RadioButton".equals(component)) return "@style/Widget.FluxAnt.RadioButton";
+            if ("Slider".equals(component)) return "@style/Widget.FluxAnt.Slider";
+            if ("Tabs".equals(component)) return "@style/Widget.FluxAnt.Tabs";
+            if ("NavigationBar".equals(component)) return "@style/Widget.FluxAnt.NavigationBar";
+            if ("Progress".equals(component)) return "@style/Widget.FluxAnt.Progress";
+            if ("Text".equals(component)) return "@style/Widget.FluxAnt.Text";
+            if ("Badge".equals(component)) return "@style/Widget.FluxAnt.Badge";
+            if ("Divider".equals(component)) return "@style/Widget.FluxAnt.Divider";
+            return "";
         }
         if ("IBM Carbon".equals(source)) {
             String suffix = variant == null || variant.isEmpty()
