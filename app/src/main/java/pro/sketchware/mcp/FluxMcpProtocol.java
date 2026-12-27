@@ -62,6 +62,7 @@ public final class FluxMcpProtocol {
             JsonObject response = new JsonObject();
             response.addProperty("jsonrpc", "2.0");
             response.add("id", id.deepCopy());
+            result.add("_meta", createServerMeta());
             response.add("result", result);
             return response;
         } catch (InvalidParamsException e) {
@@ -84,18 +85,15 @@ public final class FluxMcpProtocol {
         JsonObject result = new JsonObject();
         JsonArray versions = new JsonArray();
         versions.add(PROTOCOL_VERSION);
-        result.add("protocolVersions", versions);
+        result.add("supportedVersions", versions);
 
-        JsonObject tools = new JsonObject();
-        tools.addProperty("listChanged", false);
         JsonObject capabilities = new JsonObject();
-        capabilities.add("tools", tools);
+        capabilities.add("tools", new JsonObject());
         result.add("capabilities", capabilities);
 
-        JsonObject serverInfo = new JsonObject();
-        serverInfo.addProperty("name", SERVER_NAME);
-        serverInfo.addProperty("version", SERVER_VERSION);
-        result.add("serverInfo", serverInfo);
+        result.addProperty("instructions",
+                "This server provides scoped file and project tools for one Sketchware project. "
+                        + "All paths are relative to that project's files directory.");
         result.addProperty("resultType", "complete");
         result.addProperty("ttlMs", 30000);
         result.addProperty("cacheScope", "private");
@@ -246,6 +244,15 @@ public final class FluxMcpProtocol {
         result.addProperty("isError", false);
         result.addProperty("resultType", "complete");
         return result;
+    }
+
+    private static JsonObject createServerMeta() {
+        JsonObject serverInfo = new JsonObject();
+        serverInfo.addProperty("name", SERVER_NAME);
+        serverInfo.addProperty("version", SERVER_VERSION);
+        JsonObject meta = new JsonObject();
+        meta.add("io.modelcontextprotocol/serverInfo", serverInfo);
+        return meta;
     }
 
     private static JsonObject error(JsonElement id, int code, String message) {
