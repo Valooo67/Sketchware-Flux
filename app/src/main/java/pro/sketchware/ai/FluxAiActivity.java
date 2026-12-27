@@ -89,6 +89,13 @@ public class FluxAiActivity extends BaseAppCompatActivity {
         statusView.setTextSize(12);
         statusView.setPadding(dp(16), dp(6), dp(16), dp(6));
         root.addView(statusView);
+        if (!projectId.isEmpty()) {
+            TextView privacyNotice = new TextView(this);
+            privacyNotice.setText(R.string.flux_ai_privacy_notice);
+            privacyNotice.setTextSize(11);
+            privacyNotice.setPadding(dp(16), dp(2), dp(16), dp(6));
+            root.addView(privacyNotice);
+        }
 
         transcriptScroll = new ScrollView(this);
         transcriptScroll.setFillViewport(false);
