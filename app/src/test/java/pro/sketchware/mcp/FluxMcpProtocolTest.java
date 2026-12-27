@@ -27,7 +27,7 @@ public class FluxMcpProtocolTest {
         JsonObject discoverResponse = protocol.handle(discover);
         assertEquals(1, discoverResponse.get("id").getAsInt());
         assertTrue(discoverResponse.getAsJsonObject("result")
-                .getAsJsonArray("protocolVersions").toString().contains("2026-07-28"));
+                .getAsJsonArray("supportedVersions").toString().contains("2026-07-28"));
 
         JsonObject list = request(2, "tools/list");
         JsonObject listResponse = protocol.handle(list);
