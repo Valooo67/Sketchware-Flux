@@ -380,17 +380,37 @@ public final class FluxPalette {
             }
         }
         if ("IBM Carbon".equals(source)) {
-            if ("IconButton".equals(component) || "FloatingActionButton".equals(component)) {
-                return "@style/Widget.FluxCarbon.Button";
+            String suffix = variant == null || variant.isEmpty()
+                    ? "" : "." + styleVariantSuffix(variant);
+            if ("Chip".equals(type) && !suffix.isEmpty()) {
+                return "@style/Widget.FluxCarbon.Chip" + suffix;
             }
-            if ("Button".equals(component)) return "@style/Widget.FluxCarbon.Button";
-            if ("Card".equals(component)) return "@style/Widget.FluxCarbon.Surface";
-            if ("TextField".equals(component)) return "@style/Widget.FluxCarbon.TextField";
+            if ("List Item".equals(type) && !suffix.isEmpty()) {
+                return "@style/Widget.FluxCarbon.ListItem" + suffix;
+            }
+            if ("Button".equals(component) || "IconButton".equals(component)
+                    || "FloatingActionButton".equals(component)) {
+                return "Primary".equals(variant) || "Default".equals(variant) || suffix.isEmpty()
+                        ? "@style/Widget.FluxCarbon.Button"
+                        : "@style/Widget.FluxCarbon.Button" + suffix;
+            }
+            if ("Card".equals(component)) {
+                return suffix.isEmpty() ? "@style/Widget.FluxCarbon.Surface"
+                        : "@style/Widget.FluxCarbon.Card" + suffix;
+            }
+            if ("TextField".equals(component)) {
+                return "Default".equals(variant) || suffix.isEmpty()
+                        ? "@style/Widget.FluxCarbon.TextField"
+                        : "@style/Widget.FluxCarbon.TextField" + suffix;
+            }
             if ("Switch".equals(component)) return "@style/Widget.FluxCarbon.Switch";
             if ("CheckBox".equals(component)) return "@style/Widget.FluxCarbon.CheckBox";
             if ("RadioButton".equals(component)) return "@style/Widget.FluxCarbon.RadioButton";
             if ("Slider".equals(component)) return "@style/Widget.FluxCarbon.Slider";
-            if ("Tabs".equals(component)) return "@style/Widget.FluxCarbon.Tabs";
+            if ("Tabs".equals(component)) {
+                return suffix.isEmpty() ? "@style/Widget.FluxCarbon.Tabs"
+                        : "@style/Widget.FluxCarbon.Tabs" + suffix;
+            }
             if ("NavigationBar".equals(component)) return "@style/Widget.FluxCarbon.NavigationBar";
             if ("Progress".equals(component)) return "@style/Widget.FluxCarbon.Progress";
             if ("Text".equals(component)) return "@style/Widget.FluxCarbon.Text";
