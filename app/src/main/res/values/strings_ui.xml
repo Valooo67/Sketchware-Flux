@@ -608,4 +608,12 @@
     <string name="native_build_completed">Build completed. Installed %1$d shared library file(s).</string>
     <string name="native_build_failed">Native build failed: %1$s</string>
 
+
+    <string name="native_build_import_static">Import static library (.a)</string>
+    <string name="native_build_select_static_abi">Choose the ABI for this archive</string>
+    <string name="native_build_static_invalid">The selected file is not a valid .a static archive.</string>
+    <string name="native_build_static_exists">A static library with this name already exists: %1$s</string>
+    <string name="native_build_static_imported">Imported %1$s for %2$s. ABI-specific archives are linked by the starter build files.</string>
+    <string name="native_build_static_failed">Could not import static library: %1$s</string>
+
 </resources>
