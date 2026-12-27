@@ -156,9 +156,10 @@ public final class FluxMcpProtocol {
         JsonObject deleteProperties = new JsonObject();
         deleteProperties.add("path", stringSchema("Existing file or directory relative to files/."));
         deleteProperties.add("recursive", booleanSchema("Allow deleting a non-empty directory and its descendants. Defaults to false."));
+        deleteProperties.add("confirm", booleanSchema("Must be true to confirm this irreversible deletion."));
         addTool(tools, "flux_file_delete",
-                "Delete a file or directory. Non-empty directories require recursive=true. This operation cannot be undone.",
-                objectSchema(deleteProperties, required("path")),
+                "Delete a file or directory. Set confirm=true after the user has authorized the deletion; non-empty directories also require recursive=true. This operation cannot be undone.",
+                objectSchema(deleteProperties, required("path", "confirm")),
                 annotations(false, true, false));
 
         JsonObject moveProperties = new JsonObject();
@@ -220,6 +221,9 @@ public final class FluxMcpProtocol {
                 value = workspace.createDirectory(requiredString(args, "path"));
                 break;
             case "flux_file_delete":
+                if (!optionalBoolean(args, "confirm", false)) {
+                    throw new InvalidParamsException("Deletion requires confirm=true after explicit user approval.");
+                }
                 value = workspace.delete(requiredString(args, "path"),
                         optionalBoolean(args, "recursive", false));
                 break;
