@@ -1000,4 +1000,10 @@ ACTION_VIEW
     <string name="manifest_editor_reset_confirm">Remove the custom Manifest override and use the generated Manifest again?</string>
     <string name="manifest_editor_reset_done">Custom Manifest removed. The next build will generate it from the visual settings.</string>
 
+
+    <string name="project_explorer_generated_warning">This file is generated from the project data and may be overwritten by the next build. Edit the source in Project view when possible.</string>
+    <string name="project_explorer_open">Open</string>
+    <string name="project_explorer_open_anyway">Open anyway</string>
+    <string name="project_explorer_manifest_use_manager">Use the Manifest Manager to edit the saved raw Manifest override. Direct changes in the generated Android view are not persistent.</string>
+
 </resources>
