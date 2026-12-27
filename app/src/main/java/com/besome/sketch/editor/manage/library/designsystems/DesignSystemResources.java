@@ -1428,7 +1428,12 @@ public final class DesignSystemResources {
                                         decorationBox = { innerTextField ->
                                             Box {
                                                 if (text.isEmpty()) {
-                                                    BasicText(title, color = Color.White.copy(alpha = 0.68f))
+                                                    BasicText(
+                                                        title,
+                                                        style = androidx.compose.ui.text.TextStyle(
+                                                            color = Color.White.copy(alpha = 0.68f)
+                                                        )
+                                                    )
                                                 }
                                                 innerTextField()
                                             }
