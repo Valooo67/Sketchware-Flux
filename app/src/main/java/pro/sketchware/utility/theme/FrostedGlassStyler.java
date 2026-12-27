@@ -84,6 +84,16 @@ public final class FrostedGlassStyler {
                     && content.getChildAt(0) instanceof BlurTarget) {
                 target = (BlurTarget) content.getChildAt(0);
             } else if (content.getChildCount() == 1
+                    && content.getChildAt(0) instanceof DrawerLayout
+                    && hasDirectBlurTarget((DrawerLayout) content.getChildAt(0))) {
+                DrawerLayout drawer = (DrawerLayout) content.getChildAt(0);
+                for (int i = 0; i < drawer.getChildCount(); i++) {
+                    if (drawer.getChildAt(i) instanceof BlurTarget) {
+                        target = (BlurTarget) drawer.getChildAt(i);
+                        break;
+                    }
+                }
+            } else if (content.getChildCount() == 1
                     && content.getChildAt(0) instanceof DrawerLayout) {
                 // For activities whose root is DrawerLayout (including the
                 // visual designer), keep the drawer outside the sampled target.
@@ -191,6 +201,13 @@ public final class FrostedGlassStyler {
                     "Could not initialize Frosted Glass for " + activity.getClass().getName(),
                     error);
         }
+    }
+
+    private static boolean hasDirectBlurTarget(DrawerLayout drawer) {
+        for (int i = 0; i < drawer.getChildCount(); i++) {
+            if (drawer.getChildAt(i) instanceof BlurTarget) return true;
+        }
+        return false;
     }
 
     /**
