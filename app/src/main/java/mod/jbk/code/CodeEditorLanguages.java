@@ -13,6 +13,11 @@ public class CodeEditorLanguages {
     public static final String SCOPE_NAME_KOTLIN = "source.kotlin";
     public static final String SCOPE_NAME_CPP = "source.cpp";
     public static final String SCOPE_NAME_XML = "text.xml";
+    public static final String SCOPE_NAME_JSON = "source.json";
+    public static final String SCOPE_NAME_YAML = "source.yaml";
+    public static final String SCOPE_NAME_GROOVY = "source.groovy";
+    public static final String SCOPE_NAME_PROPERTIES = "source.properties";
+    public static final String SCOPE_NAME_MARKDOWN = "text.markdown";
     private static final String TAG = "CodeEditorLanguages";
 
     static {
