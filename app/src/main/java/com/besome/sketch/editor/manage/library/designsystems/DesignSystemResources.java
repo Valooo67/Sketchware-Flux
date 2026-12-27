@@ -924,6 +924,8 @@ public final class DesignSystemResources {
                     import io.github.composefluent.component.Button as FluentButton
                     import io.github.composefluent.component.Text as FluentText
                     import io.github.composefluent.component.AccentButton as FluentAccentButton
+                    import io.github.composefluent.component.SubtleButton as FluentSubtleButton
+                    import io.github.composefluent.component.HyperlinkButton as FluentHyperlinkButton
                     import io.github.composefluent.component.Switcher as FluentSwitcher
                     import io.github.composefluent.component.CheckBox as FluentCheckBox
                     import io.github.composefluent.component.RadioButton as FluentRadioButton
@@ -955,20 +957,20 @@ public final class DesignSystemResources {
                     import androidx.compose.ui.text.input.TextFieldValue
                     """);
             branches.append("""
-                            "Microsoft Fluent 2" -> FluentDesignRoot(componentName, label)
+                            "Microsoft Fluent 2" -> FluentDesignRoot(componentName, label, componentVariant)
                     """);
             helpers.append("""
                     @OptIn(ExperimentalFluentApi::class)
                     @Composable
-                    private fun FluentDesignRoot(type: String, title: String) {
+                    private fun FluentDesignRoot(type: String, title: String, variant: String) {
                         FluentTheme {
-                            FluentDesignContent(type, title)
+                            FluentDesignContent(type, title, variant)
                         }
                     }
 
                     @OptIn(ExperimentalFluentApi::class)
                     @Composable
-                    private fun FluentDesignContent(type: String, title: String) {
+                    private fun FluentDesignContent(type: String, title: String, variant: String) {
                         var checked by remember { mutableStateOf(false) }
                         var text by remember { mutableStateOf("") }
                         var progress by remember { mutableFloatStateOf(0.58f) }
@@ -976,10 +978,25 @@ public final class DesignSystemResources {
                         var selectedKey by remember { mutableStateOf("home") }
                         var expanded by remember { mutableStateOf(false) }
                         when (type) {
-                            "Button" -> FluentAccentButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
-                                FluentText(title)
+                            "Button" -> when (variant) {
+                                "Secondary" -> FluentButton(
+                                    onClick = {}, modifier = Modifier.fillMaxWidth()
+                                ) { FluentText(title) }
+                                "Subtle" -> FluentSubtleButton(
+                                    onClick = {}, modifier = Modifier.fillMaxWidth()
+                                ) { FluentText(title) }
+                                "Transparent" -> FluentHyperlinkButton(
+                                    onClick = {}, modifier = Modifier.fillMaxWidth()
+                                ) { FluentText(title) }
+                                else -> FluentAccentButton(
+                                    onClick = {}, modifier = Modifier.fillMaxWidth()
+                                ) { FluentText(title) }
                             }
-                            "Icon Button" -> FluentButton(onClick = {}, iconOnly = true) { FluentText("+") }
+                            "Icon Button" -> if (variant == "Subtle" || variant == "Transparent") {
+                                FluentSubtleButton(onClick = {}, iconOnly = true) { FluentText("+") }
+                            } else {
+                                FluentButton(onClick = {}, iconOnly = true) { FluentText("+") }
+                            }
                             "Text Field", "Search Field" -> FluentTextField(
                                 value = TextFieldValue(text),
                                 onValueChange = { text = it.text },
