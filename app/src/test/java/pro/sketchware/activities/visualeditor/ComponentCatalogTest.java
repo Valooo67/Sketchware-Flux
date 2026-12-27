@@ -62,6 +62,24 @@ public class ComponentCatalogTest {
     }
 
     @Test
+    public void nativeComponentVariantsResolveToGeneratedProjectStyles() {
+        assertEquals("@style/Widget.Flux.FrostedGlass.Button.ClearFrost",
+                FluxPalette.getStyleResourceFor("Frosted Glass", "Button", "Clear Frost"));
+        assertEquals("@style/Widget.Flux.FrostedGlass.Card.DenseFrost",
+                FluxPalette.getStyleResourceFor("Frosted Glass", "Card", "Dense Frost"));
+        assertEquals("@style/Widget.Flux.Neumorphism.TextField.Underline",
+                FluxPalette.getStyleResourceFor("Neumorphism", "Text Field", "Underline"));
+        assertEquals("@style/Widget.Flux.Synthwave.Button.Neon",
+                FluxPalette.getStyleResourceFor("Retro / Synthwave", "Button", "Neon"));
+        assertEquals("@style/Widget.Flux.Glassmorphism.TextField.Borderless",
+                FluxPalette.getStyleResourceFor("Glassmorphism", "Search Field", "Borderless"));
+        assertEquals("@style/Widget.FluxCarbon.Button",
+                FluxPalette.getStyleResourceFor("IBM Carbon", "Button", "Primary"));
+        assertEquals("@style/Widget.FluxCarbon.CheckBox",
+                FluxPalette.getStyleResourceFor("IBM Carbon", "Checkbox", "Default"));
+    }
+
+    @Test
     public void structuralComponentsDoNotShowVisualPreviews() {
         List<ComponentCatalog.Entry> entries = ComponentCatalog.getEntries("Layout primitives", "");
         assertEquals(4, entries.size());
