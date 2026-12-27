@@ -212,6 +212,10 @@ public class McpServerActivity extends BaseAppCompatActivity {
         }
 
         boolean allowLan = lanSwitch.isChecked();
+        if (allowLan && getString(R.string.mcp_lan_ip_unavailable).equals(getLocalIpv4())) {
+            statusView.setText(R.string.mcp_lan_ip_unavailable);
+            return;
+        }
         getPreferences().edit()
                 .putInt(PREF_PORT, port)
                 .putBoolean(PREF_LAN, allowLan)
