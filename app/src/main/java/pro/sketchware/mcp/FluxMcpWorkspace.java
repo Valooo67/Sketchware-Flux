@@ -299,13 +299,14 @@ public final class FluxMcpWorkspace {
         int limit = Math.max(1, Math.min(maxResults, 150));
         String needle = query.toLowerCase(Locale.ROOT);
         JsonArray results = new JsonArray();
-        searchDirectory(filesRoot, "", needle, includeContents, limit, results);
+        searchDirectory(filesRoot, "", needle, includeContents, limit, 0, results);
         return results;
     }
 
     private void searchDirectory(File directory, String relative, String query,
-                                 boolean includeContents, int limit, JsonArray results) throws IOException {
-        if (results.size() >= limit) return;
+                                 boolean includeContents, int limit, int depth,
+                                 JsonArray results) throws IOException {
+        if (results.size() >= limit || depth > MAX_TREE_DEPTH) return;
         File[] children = directory.listFiles();
         if (children == null) throw new IOException("Could not read the project directory.");
         Arrays.sort(children, Comparator.comparing(file -> file.getName().toLowerCase(Locale.ROOT)));
@@ -336,7 +337,7 @@ public final class FluxMcpWorkspace {
                 results.add(item);
             }
             if (child.isDirectory()) {
-                searchDirectory(child, path, query, includeContents, limit, results);
+                searchDirectory(child, path, query, includeContents, limit, depth + 1, results);
             }
         }
     }
