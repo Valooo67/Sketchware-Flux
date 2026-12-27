@@ -636,7 +636,7 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
                         showSwitchLanguageDialog(this, binding.editor, (dialog, which) -> {
                             selectLanguage(binding.editor, which);
                             // Re-sync the color scheme to match the new language.
-                            if (which == 0) {
+                            if (which == 0 || which == 9) {
                                 applyEditorTheme(false, pref.getInt("act_theme", 1));
                             } else {
                                 int tmDefault = defaultTextMateTheme(getApplicationContext());
