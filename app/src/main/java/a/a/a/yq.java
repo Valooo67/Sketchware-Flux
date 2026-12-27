@@ -852,13 +852,6 @@ public class yq {
         }
         generateDebugFiles(SketchApplication.getContext());
         generateGradleFiles();
-        try {
-            pro.sketchware.project.ProjectBuildOverrides.applyToGeneratedProject(
-                    sc_id, projectMyscPath);
-        } catch (Exception e) {
-            throw new IllegalStateException(
-                    "Failed to apply custom project build overrides: " + e.getMessage(), e);
-        }
     }
 
     /**
