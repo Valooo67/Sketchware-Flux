@@ -971,7 +971,7 @@ ACTION_VIEW
     <string name="project_explorer_paste">Paste</string>
     <string name="project_explorer_manifest">Manifest Editor</string>
     <string name="project_explorer_empty">This folder is empty.</string>
-    <string name="project_explorer_android_unavailable">The generated Android source tree does not exist yet. Build the project first.</string>
+    <string name="project_explorer_android_unavailable">The generated Android project tree does not exist yet. Build the project first.</string>
     <string name="project_explorer_binary_info">Binary file (%1$s)\n%2$s</string>
     <string name="project_explorer_name_hint">File or folder name</string>
     <string name="project_explorer_invalid_name">Enter a valid name without path separators.</string>
