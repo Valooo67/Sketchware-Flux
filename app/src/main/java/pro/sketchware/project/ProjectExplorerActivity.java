@@ -606,13 +606,13 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
         boolean destinationInstalled = false;
         boolean sourceBackedUp = false;
 
+        // Phase 1: stage and atomically install. Until the source is moved, all originals
+        // remain available and rollback can restore both sides without data loss.
         try {
             if (staging == null || destinationBackup == null || sourceBackup == null) {
                 throw new IllegalStateException("Could not resolve a file operation path.");
             }
 
-            // Copy to a temporary sibling first. The current destination remains untouched
-            // until the complete copy has succeeded.
             copyRecursively(source, staging, pending.sourceRoot, activeRoot);
 
             if (destination.exists()) {
@@ -628,33 +628,51 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
             destinationInstalled = true;
 
             if (pending.move) {
-                // Rename the source out of its original location atomically before cleanup.
                 if (!source.renameTo(sourceBackup)) {
                     throw new IllegalStateException("Could not move the source file.");
                 }
                 sourceBackedUp = true;
             }
-
-            if (destinationBackedUp) deleteRecursively(destinationBackup, activeRoot);
-            if (sourceBackedUp) deleteRecursively(sourceBackup, pending.sourceRoot);
-
-            if (!pendingFiles.isEmpty() && pendingFiles.get(0) == pending) pendingFiles.remove(0);
-            createToolbarMenu();
-            updateToolbar();
-            refreshDirectory();
-            if (!pendingFiles.isEmpty()) pastePendingFile();
         } catch (Exception e) {
-            // Restore the original source and destination if the installation did not finish.
-            if (sourceBackedUp && sourceBackup.exists()) sourceBackup.renameTo(source);
+            if (sourceBackedUp && sourceBackup.exists() && !sourceBackup.renameTo(source)) {
+                showMessage(getString(R.string.project_explorer_recovery_failed, sourceBackup.getAbsolutePath()));
+                return;
+            }
             if (destinationInstalled && destination.exists()) {
                 deleteRecursively(destination, activeRoot);
             }
-            if (destinationBackedUp && destinationBackup.exists()) {
-                destinationBackup.renameTo(destination);
+            if (destinationBackedUp && destinationBackup.exists()
+                    && !destinationBackup.renameTo(destination)) {
+                showMessage(getString(R.string.project_explorer_recovery_failed, destinationBackup.getAbsolutePath()));
+                return;
             }
             if (staging != null && staging.exists()) deleteRecursively(staging, activeRoot);
             showMessage(getString(R.string.project_explorer_file_operation_failed, e.getMessage()));
+            return;
         }
+
+        // Phase 2: the operation is committed. Backup cleanup is best effort; never roll
+        // back after one of the backups has already been deleted.
+        boolean cleanupSucceeded = true;
+        if (destinationBackedUp && destinationBackup.exists()) {
+            cleanupSucceeded &= deleteRecursively(destinationBackup, activeRoot);
+        }
+        if (sourceBackedUp && sourceBackup.exists()) {
+            cleanupSucceeded &= deleteRecursively(sourceBackup, pending.sourceRoot);
+        }
+        if (staging != null && staging.exists()) {
+            cleanupSucceeded &= deleteRecursively(staging, activeRoot);
+        }
+
+        if (!pendingFiles.isEmpty() && pendingFiles.get(0) == pending) pendingFiles.remove(0);
+        createToolbarMenu();
+        updateToolbar();
+        refreshDirectory();
+        if (!cleanupSucceeded) {
+            showMessage(getString(R.string.project_explorer_cleanup_warning,
+                    destinationBackup.getAbsolutePath(), sourceBackup.getAbsolutePath()));
+        }
+        if (!pendingFiles.isEmpty()) pastePendingFile();
     }
 
     private void showSearchDialog() {
