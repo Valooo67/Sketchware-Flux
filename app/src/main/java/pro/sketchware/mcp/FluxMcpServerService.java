@@ -71,6 +71,7 @@ public class FluxMcpServerService extends Service {
         if (projectId == null || !projectId.matches("[A-Za-z0-9_-]{1,64}")
                 || port < 1024 || port > 65535) {
             lastError = "Invalid project ID or port.";
+            lastErrorProjectId = requestedProjectId;
             stopSelf(startId);
             return START_NOT_STICKY;
         }
