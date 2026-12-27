@@ -593,21 +593,66 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     }
 
     private void performPaste(File source, File destination, PendingFile pending) {
+        File destinationParent = destination.getParentFile();
+        String token = Long.toHexString(System.nanoTime());
+        File staging = destinationParent == null ? null
+                : new File(destinationParent, ".flux-staging-" + token);
+        File destinationBackup = destinationParent == null ? null
+                : new File(destinationParent, ".flux-backup-" + token);
+        File sourceBackup = source.getParentFile() == null ? null
+                : new File(source.getParentFile(), ".flux-moving-" + token);
+
+        boolean destinationBackedUp = false;
+        boolean destinationInstalled = false;
+        boolean sourceBackedUp = false;
+
         try {
-            if (destination.exists() && !deleteRecursively(destination, activeRoot)) {
-                throw new IllegalStateException("Could not replace the destination");
+            if (staging == null || destinationBackup == null || sourceBackup == null) {
+                throw new IllegalStateException("Could not resolve a file operation path.");
             }
-            copyRecursively(source, destination, pending.sourceRoot, activeRoot);
-            if (pending.move && !deleteRecursively(source, pending.sourceRoot)) {
-                deleteRecursively(destination, activeRoot);
-                throw new IllegalStateException("Could not move the source file");
+
+            // Copy to a temporary sibling first. The current destination remains untouched
+            // until the complete copy has succeeded.
+            copyRecursively(source, staging, pending.sourceRoot, activeRoot);
+
+            if (destination.exists()) {
+                if (!destination.renameTo(destinationBackup)) {
+                    throw new IllegalStateException("Could not preserve the existing destination.");
+                }
+                destinationBackedUp = true;
             }
+
+            if (!staging.renameTo(destination)) {
+                throw new IllegalStateException("Could not install the copied file.");
+            }
+            destinationInstalled = true;
+
+            if (pending.move) {
+                // Rename the source out of its original location atomically before cleanup.
+                if (!source.renameTo(sourceBackup)) {
+                    throw new IllegalStateException("Could not move the source file.");
+                }
+                sourceBackedUp = true;
+            }
+
+            if (destinationBackedUp) deleteRecursively(destinationBackup, activeRoot);
+            if (sourceBackedUp) deleteRecursively(sourceBackup, pending.sourceRoot);
+
             if (!pendingFiles.isEmpty() && pendingFiles.get(0) == pending) pendingFiles.remove(0);
             createToolbarMenu();
             updateToolbar();
             refreshDirectory();
             if (!pendingFiles.isEmpty()) pastePendingFile();
         } catch (Exception e) {
+            // Restore the original source and destination if the installation did not finish.
+            if (sourceBackedUp && sourceBackup.exists()) sourceBackup.renameTo(source);
+            if (destinationInstalled && destination.exists()) {
+                deleteRecursively(destination, activeRoot);
+            }
+            if (destinationBackedUp && destinationBackup.exists()) {
+                destinationBackup.renameTo(destination);
+            }
+            if (staging != null && staging.exists()) deleteRecursively(staging, activeRoot);
             showMessage(getString(R.string.project_explorer_file_operation_failed, e.getMessage()));
         }
     }
