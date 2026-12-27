@@ -219,7 +219,7 @@ dependencies.add("bundleComposeCompilerPlugin",
         "org.jetbrains.kotlin:kotlin-compose-compiler-plugin:2.3.21")
 
 def designSystemAssetsDirectory = layout.buildDirectory.dir("generated/design-system-bundle/assets")
-android.sourceSets.main.assets.srcDir(designSystemAssetsDirectory)
+android.sourceSets.main.assets.srcDir("$buildDir/generated/design-system-bundle/assets")
 
 tasks.register("bundleDesignSystemLibraries") {
     outputs.dir(designSystemAssetsDirectory)
