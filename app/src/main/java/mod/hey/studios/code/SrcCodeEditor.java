@@ -65,6 +65,7 @@ import pro.sketchware.R;
 import pro.sketchware.activities.preview.LayoutPreviewActivity;
 import pro.sketchware.databinding.CodeEditorHsBinding;
 import pro.sketchware.utility.EditorUtils;
+import pro.sketchware.project.ManifestOverrideManager;
 import pro.sketchware.utility.FileUtil;
 import pro.sketchware.utility.SketchwareUtil;
 import pro.sketchware.utility.ThemeUtils;
@@ -107,6 +108,7 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
     private String beforeContent = "";
     private CodeEditorHsBinding binding;
     private boolean fromAndroidManifest;
+    private boolean rawManifestOverride;
     private String scId;
     private String activityName;
 
@@ -362,6 +364,7 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
         setContentView(binding.getRoot());
 
         fromAndroidManifest = getIntent().getBooleanExtra(FLAG_FROM_ANDROID_MANIFEST, false);
+        rawManifestOverride = getIntent().getBooleanExtra("raw_manifest_override", false);
         String title = getIntent().getStringExtra("title");
         scId = getIntent().getStringExtra("sc_id");
         activityName = getIntent().getStringExtra("activity_name");
@@ -455,7 +458,16 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
     }
 
     public void save() {
-        beforeContent = binding.editor.getText().toString();
+        String editedContent = binding.editor.getText().toString();
+        if (rawManifestOverride) {
+            String validationError = ManifestOverrideManager.validate(editedContent);
+            if (validationError != null) {
+                SketchwareUtil.toastError(Helper.getResString(
+                        R.string.manifest_editor_invalid_xml, validationError));
+                return;
+            }
+        }
+        beforeContent = editedContent;
 
         if (fromAndroidManifest) {
             String filePath = FileUtil.getExternalStorageDir() + "/.sketchware/data/" + scId + "/Injection/androidmanifest/activities_components.json";
