@@ -62,7 +62,7 @@ public class McpServerActivity extends BaseAppCompatActivity {
     private MaterialButton copyTokenButton;
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         projectId = getIntent().getStringExtra(FluxMcpServerService.EXTRA_PROJECT_ID);
@@ -401,14 +401,14 @@ public class McpServerActivity extends BaseAppCompatActivity {
     }
 
     @Override
-    protected void onResume() {
+    public void onResume() {
         super.onResume();
         handler.removeCallbacks(statePoller);
         handler.post(statePoller);
     }
 
     @Override
-    protected void onPause() {
+    public void onPause() {
         handler.removeCallbacks(statePoller);
         super.onPause();
     }
