@@ -14,7 +14,7 @@
     <string name="project_explorer_paste">Вставить</string>
     <string name="project_explorer_manifest">Редактор Manifest</string>
     <string name="project_explorer_empty">Папка пуста.</string>
-    <string name="project_explorer_android_unavailable">Сгенерированная структура Android ещё не создана. Сначала соберите проект.</string>
+    <string name="project_explorer_android_unavailable">Сгенерированное Android-представление ещё не создано. Сначала соберите проект.</string>
     <string name="project_explorer_binary_info">Бинарный файл (%1$s)\n%2$s</string>
     <string name="project_explorer_name_hint">Имя файла или папки</string>
     <string name="project_explorer_invalid_name">Введите допустимое имя без разделителей пути.</string>
