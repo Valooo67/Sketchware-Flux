@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
@@ -36,7 +37,7 @@ import java.util.stream.Stream;
  * a stale package name copied from another application.
  */
 public final class JniHeaderGenerator {
-    private static final List<String> JAVA_LANG_TYPES = List.of(
+    private static final List<String> JAVA_LANG_TYPES = Arrays.asList(
             "Object", "String", "Class", "Throwable", "Boolean", "Byte", "Character",
             "Short", "Integer", "Long", "Float", "Double", "Void"
     );
@@ -98,7 +99,7 @@ public final class JniHeaderGenerator {
                         }
 
                         String binaryClassName = getBinaryClassName(owner, packageName);
-                        NativeMethod nativeMethod = new NativeMethod(binaryClassName, method,
+                        NativeMethod nativeMethod = new NativeMethod(binaryClassName, method, unit, packageName,
                                 descriptor(method, unit, packageName), method.getNameAsString());
                         nativeMethods.add(nativeMethod);
                         methodsByClass.computeIfAbsent(binaryClassName, ignored -> new ArrayList<>()).add(nativeMethod);
@@ -130,7 +131,7 @@ public final class JniHeaderGenerator {
                 }
                 header.append("/* ").append(nativeMethod.methodName).append(" ")
                         .append(nativeMethod.descriptor).append(" */\n");
-                header.append("JNIEXPORT ").append(jniType(nativeMethod.method.getType(), null, null))
+                header.append("JNIEXPORT ").append(jniType(nativeMethod.method.getType(), nativeMethod.unit, nativeMethod.packageName))
                         .append(" JNICALL ").append(symbol).append("\n    (JNIEnv *env, ")
                         .append(nativeMethod.method.isStatic() ? "jclass clazz" : "jobject thiz");
                 for (int i = 0; i < nativeMethod.method.getParameters().size(); i++) {
@@ -145,7 +146,7 @@ public final class JniHeaderGenerator {
 
             header.append("#ifdef __cplusplus\n}\n#endif\n\n#endif\n");
             File headerFile = new File(outputDirectory, classSymbol + ".h");
-            Files.writeString(headerFile.toPath(), header.toString(), StandardCharsets.UTF_8);
+            Files.write(headerFile.toPath(), header.toString().getBytes(StandardCharsets.UTF_8));
             generatedHeaders.add(headerFile);
         }
 
@@ -158,8 +159,8 @@ public final class JniHeaderGenerator {
         for (String warning : warnings) {
             index.append("WARNING: ").append(warning).append("\n");
         }
-        Files.writeString(new File(outputDirectory, "jni-headers-index.txt").toPath(),
-                index.toString(), StandardCharsets.UTF_8);
+        Files.write(new File(outputDirectory, "jni-headers-index.txt").toPath(),
+                index.toString().getBytes(StandardCharsets.UTF_8));
 
         return new Result(generatedHeaders, nativeMethods.size(), warnings);
     }
@@ -204,8 +205,7 @@ public final class JniHeaderGenerator {
         if (type.isArrayType()) {
             return "[" + typeDescriptor(type.asArrayType().getComponentType(), unit, packageName);
         }
-        if (type.isTypeParameter() || type.isWildcardType() || type.isIntersectionType()
-                || type.isUnionType()) {
+        if (type.isWildcardType() || type.isIntersectionType() || type.isUnionType()) {
             return "Ljava/lang/Object;";
         }
         if (type.isClassOrInterfaceType()) {
@@ -272,6 +272,10 @@ public final class JniHeaderGenerator {
         return "jobject";
     }
 
+    public static String getMangledClassSymbol(String binaryClassName) {
+        return mangle(binaryClassName);
+    }
+
     private static String mangle(String value) {
         StringBuilder encoded = new StringBuilder();
         for (int i = 0; i < value.length(); i++) {
@@ -321,12 +325,17 @@ public final class JniHeaderGenerator {
     private static final class NativeMethod {
         private final String className;
         private final MethodDeclaration method;
+        private final CompilationUnit unit;
+        private final String packageName;
         private final String descriptor;
         private final String methodName;
 
-        private NativeMethod(String className, MethodDeclaration method, String descriptor, String methodName) {
+        private NativeMethod(String className, MethodDeclaration method, CompilationUnit unit,
+                             String packageName, String descriptor, String methodName) {
             this.className = className;
             this.method = method;
+            this.unit = unit;
+            this.packageName = packageName;
             this.descriptor = descriptor;
             this.methodName = methodName;
         }
