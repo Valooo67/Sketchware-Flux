@@ -25,6 +25,7 @@ public class FluxMcpServerService extends Service {
     private static final int NOTIFICATION_ID = 8703;
     public static volatile boolean isRunning;
     public static volatile boolean isStopping;
+    private volatile boolean stopRequested;
     public static volatile String lastError;
     public static volatile String lastErrorProjectId;
     public static volatile String activeProjectId;
@@ -81,6 +82,7 @@ public class FluxMcpServerService extends Service {
         lastErrorProjectId = null;
         isRunning = false;
         isStopping = false;
+        stopRequested = false;
         activeProjectId = projectId;
         activePort = port;
         activeLanEnabled = allowLan;
@@ -93,10 +95,13 @@ public class FluxMcpServerService extends Service {
                 }
                 FluxMcpHttpServer instance =
                         new FluxMcpHttpServer(projectId, token, port, allowLan, () -> {
-                            isRunning = true;
-                            isStopping = false;
+                            if (!isStopping) isRunning = true;
                         });
                 server = instance;
+                if (stopRequested) {
+                    instance.stop();
+                    return;
+                }
                 instance.run();
             } catch (Throwable error) {
                 lastErrorProjectId = projectId;
@@ -155,6 +160,7 @@ public class FluxMcpServerService extends Service {
     }
 
     private void stopServer() {
+        stopRequested = true;
         FluxMcpHttpServer current = server;
         if (current != null) current.stop();
         Thread thread = serverThread;
