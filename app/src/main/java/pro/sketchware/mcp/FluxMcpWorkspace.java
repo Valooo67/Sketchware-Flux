@@ -169,7 +169,10 @@ public final class FluxMcpWorkspace {
         }
 
         String normalized = normalizePath(path);
-        if ("AndroidManifest.xml".equals(normalized) && !"base64".equalsIgnoreCase(encoding)) {
+        if ("AndroidManifest.xml".equals(normalized)) {
+            if ("base64".equalsIgnoreCase(encoding)) {
+                throw new IOException("AndroidManifest.xml must be written as UTF-8 XML, not Base64.");
+            }
             String manifestError = ManifestValidation.validate(content);
             if (manifestError != null) {
                 throw new IOException("Manifest validation failed: " + manifestError);
@@ -186,6 +189,7 @@ public final class FluxMcpWorkspace {
         File temporary = new File(parent, ".flux-mcp-" + UUID.randomUUID() + ".tmp");
         File backup = new File(parent, ".flux-mcp-" + UUID.randomUUID() + ".bak");
         boolean backedUp = false;
+        boolean installed = false;
         try {
             try (FileOutputStream stream = new FileOutputStream(temporary)) {
                 stream.write(bytes);
@@ -199,12 +203,18 @@ public final class FluxMcpWorkspace {
                 backedUp = true;
             }
             if (!temporary.renameTo(destination)) {
-                if (backedUp) backup.renameTo(destination);
+                if (backedUp && !backup.renameTo(destination)) {
+                    throw new IOException("Could not install the new file or restore the previous file. Backup preserved at "
+                            + backup.getAbsolutePath());
+                }
+                backedUp = false;
                 throw new IOException("Could not install the new file.");
             }
+            installed = true;
         } finally {
             if (temporary.exists()) temporary.delete();
-            if (backup.exists()) backup.delete();
+            // Never delete the only remaining copy if rollback itself failed.
+            if (installed && backup.exists()) backup.delete();
         }
 
         JsonObject result = new JsonObject();
