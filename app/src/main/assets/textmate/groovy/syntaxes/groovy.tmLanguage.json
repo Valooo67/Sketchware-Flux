@@ -1,0 +1,15 @@
+{
+  "name": "Groovy / Gradle", "scopeName": "source.groovy",
+  "patterns": [
+    {"begin": "/\\*", "end": "\\*/", "name": "comment.block.groovy"},
+    {"match": "//.*$", "name": "comment.line.double-slash.groovy"},
+    {"begin": "\"\"\"", "end": "\"\"\"", "name": "string.quoted.triple.double.groovy"},
+    {"begin": "'''", "end": "'''", "name": "string.quoted.triple.single.groovy"},
+    {"begin": "\"", "end": "\"", "name": "string.quoted.double.groovy"},
+    {"begin": "'", "end": "'", "name": "string.quoted.single.groovy"},
+    {"match": "\\b(as|assert|break|case|catch|class|const|continue|def|default|do|else|enum|extends|final|finally|for|if|implements|import|in|instanceof|interface|new|package|return|static|super|switch|this|throw|throws|trait|try|while)\\b", "name": "keyword.control.groovy"},
+    {"match": "\\b(true|false|null)\\b", "name": "constant.language.groovy"},
+    {"match": "\\b\\d+(?:\\.\\d+)?\\b", "name": "constant.numeric.groovy"},
+    {"match": "[{}()\\[\\].,:;]", "name": "punctuation.separator.groovy"}
+  ]
+}
