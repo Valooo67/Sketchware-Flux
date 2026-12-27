@@ -40,7 +40,8 @@ public final class FluxAiSettings {
             this.endpoint = endpoint == null ? "" : endpoint.trim();
             this.model = model == null ? "" : model.trim();
             this.apiKey = apiKey == null ? "" : apiKey;
-            this.temperature = Math.max(0f, Math.min(2f, temperature));
+            this.temperature = Float.isNaN(temperature) || Float.isInfinite(temperature)
+                    ? 0.7f : Math.max(0f, Math.min(2f, temperature));
             this.maxTokens = Math.max(1, Math.min(32768, maxTokens));
         }
 
