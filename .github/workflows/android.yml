@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - main
+      - feature/project-freedom
   pull_request:
     branches:
       - main
+      - feature/native-toolchain-foundation
   workflow_dispatch:
 
 permissions:
