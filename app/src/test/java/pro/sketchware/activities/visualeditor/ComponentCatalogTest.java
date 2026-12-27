@@ -74,6 +74,17 @@ public class ComponentCatalogTest {
     }
 
     @Test
+    public void liquidGlassPaletteContainsItsImplementedInteractiveControls() {
+        for (String type : new String[] {
+                "Button", "Icon Button", "Floating Action Button", "Card",
+                "Text Field", "Search Field", "Switch", "Slider", "Tabs",
+                "Segmented Control", "Bottom Navigation"
+        }) {
+            assertTrue(type, FluxPalette.isCanvasComponent("Apple Liquid Glass · iOS 27", type));
+        }
+    }
+
+    @Test
     public void nativeComponentVariantsResolveToGeneratedProjectStyles() {
         assertEquals("@style/Widget.Flux.FrostedGlass.Button.ClearFrost",
                 FluxPalette.getStyleResourceFor("Frosted Glass", "Button", "Clear Frost"));
