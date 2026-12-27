@@ -255,7 +255,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     }
 
     private void openEntry(File file) {
-        if (!isInsideRoot(file, activeRoot)) {
+        if (!isSafeTreeEntry(file, activeRoot)) {
             showMessage(getString(R.string.project_explorer_path_invalid));
             return;
         }
@@ -284,6 +284,27 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
             return;
         }
 
+        if (androidView && "AndroidManifest.xml".equals(file.getName())) {
+            new MaterialAlertDialogBuilder(this)
+                    .setMessage(R.string.project_explorer_manifest_use_manager)
+                    .setNegativeButton(R.string.common_word_cancel, null)
+                    .setPositiveButton(R.string.project_explorer_open, (dialog, which) -> openManifestManager())
+                    .show();
+            return;
+        }
+        if (androidView) {
+            new MaterialAlertDialogBuilder(this)
+                    .setMessage(R.string.project_explorer_generated_warning)
+                    .setNegativeButton(R.string.common_word_cancel, null)
+                    .setPositiveButton(R.string.project_explorer_open_anyway,
+                            (dialog, which) -> openTextFile(file))
+                    .show();
+            return;
+        }
+        openTextFile(file);
+    }
+
+    private void openTextFile(File file) {
         Intent intent = new Intent(this, SrcCodeEditor.class);
         intent.putExtra("sc_id", projectId);
         intent.putExtra("title", file.getName());
@@ -501,12 +522,12 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     }
 
     private void findMatches(File directory, String query, List<File> matches, int limit, File searchRoot) {
-        if (directory == null || matches.size() >= limit || !isInsideRoot(directory, searchRoot)) return;
+        if (directory == null || matches.size() >= limit || !isSafeTreeEntry(directory, searchRoot)) return;
         File[] children = directory.listFiles();
         if (children == null) return;
         for (File child : children) {
             if (matches.size() >= limit) return;
-            if (!isInsideRoot(child, searchRoot)) continue;
+            if (!isSafeTreeEntry(child, searchRoot)) continue;
             if (child.getName().toLowerCase(Locale.ROOT).contains(query)) {
                 matches.add(child);
             } else if (child.isFile() && isSearchableText(child) && containsText(child, query)) {
