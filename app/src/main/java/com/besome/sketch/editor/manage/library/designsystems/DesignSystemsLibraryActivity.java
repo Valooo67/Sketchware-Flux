@@ -34,10 +34,7 @@ import com.google.gson.Gson;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-import dev.aldi.sayuti.editor.manage.LibraryDownloaderDialogFragment;
 import dev.aldi.sayuti.editor.manage.LocalLibrariesUtil;
-import mod.hey.studios.build.BuildSettings;
-import mod.hey.studios.project.ProjectSettings;
 import pro.sketchware.R;
 import pro.sketchware.utility.ThemeUtils;
 
@@ -46,7 +43,6 @@ import pro.sketchware.utility.ThemeUtils;
  * dependencies or generated Android resources required by that system.
  */
 public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
-    private static final String FRAGMENT_TAG = "design_system_library_downloader";
     private static final int GROUP_ANDROID_VIEWS = 0;
     private static final int GROUP_COMPOSE = 1;
     private static final int GROUP_NATIVE_TOKENS = 2;
@@ -601,89 +597,97 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
     }
 
     private void openDependencyDownloader(DesignSystemDefinition definition) {
-        if (getSupportFragmentManager().findFragmentByTag(FRAGMENT_TAG) != null) return;
+        Snackbar.make(itemsContainer,
+                getString(definition.titleResource) + " — installing bundled library",
+                Snackbar.LENGTH_LONG).show();
 
-        Bundle arguments = new Bundle();
-        arguments.putBoolean("notAssociatedWithProject", false);
-        arguments.putSerializable("buildSettings", new BuildSettings(scId));
-        arguments.putString("localLibFile",
-                LocalLibrariesUtil.getLocalLibFile(scId).getAbsolutePath());
-        arguments.putInt("minSdk", new ProjectSettings(scId).getMinSdkVersion());
-        arguments.putString("presetDependency", definition.coordinate);
-        arguments.putBoolean("skipSubdependencies", false);
-
-        LibraryDownloaderDialogFragment fragment = new LibraryDownloaderDialogFragment();
-        fragment.setArguments(arguments);
-        fragment.setOnLibraryDownloadedTask(() -> {
-            boolean resourcesReady = true;
-            if (DesignSystemProjectConfig.MATERIAL3_EXPRESSIVE.equals(definition.id)) {
-                resourcesReady = DesignSystemResources.installMaterial3Expressive(scId);
-            } else if (isPhaseTwoBlurStyle(definition.id)) {
-                resourcesReady = DesignSystemResources.installStylePack(scId, definition.id);
-            } else if (DesignSystemProjectConfig.LIQUID_GLASS.equals(definition.id)) {
-                resourcesReady = DesignSystemResources.installLiquidGlass(scId);
-            }
-            if (!resourcesReady) {
-                if (isPhaseTwoBlurStyle(definition.id)) {
-                    removeBlurDependencyIfUnused(definition.id, definition.coordinate);
-                    DesignSystemResources.removeStylePack(scId, definition.id);
-                } else {
-                    if (DesignSystemProjectConfig.LIQUID_GLASS.equals(definition.id)) {
-                        DesignSystemResources.removeLiquidGlass(scId);
+        BundledDesignSystemInstaller.install(this, scId, definition.id, definition.coordinate,
+                new BundledDesignSystemInstaller.Callback() {
+                    @Override
+                    public void onInstalled() {
+                        finishBundledInstall(definition);
                     }
-                    removeDependencyGroup(definition.coordinate);
-                }
-                showError(getString(R.string.design_systems_resource_install_failed));
-                rebuildRows();
-                return;
-            }
-            if (definition.requiresComposeCompiler
-                    && !ComposeCompilerPluginInstaller.activate(scId)) {
+
+                    @Override
+                    public void onError(Exception error) {
+                        showError("Bundled library installation failed: " + error.getMessage());
+                        rebuildRows();
+                    }
+                });
+    }
+
+    private void finishBundledInstall(DesignSystemDefinition definition) {
+        boolean resourcesReady = true;
+        if (DesignSystemProjectConfig.MATERIAL3_EXPRESSIVE.equals(definition.id)) {
+            resourcesReady = DesignSystemResources.installMaterial3Expressive(scId);
+        } else if (isPhaseTwoBlurStyle(definition.id)) {
+            resourcesReady = DesignSystemResources.installStylePack(scId, definition.id);
+        } else if (DesignSystemProjectConfig.LIQUID_GLASS.equals(definition.id)) {
+            resourcesReady = DesignSystemResources.installLiquidGlass(scId);
+        }
+
+        if (!resourcesReady) {
+            if (isPhaseTwoBlurStyle(definition.id)) {
+                removeBlurDependencyIfUnused(definition.id, definition.coordinate);
+                DesignSystemResources.removeStylePack(scId, definition.id);
+            } else {
                 if (DesignSystemProjectConfig.LIQUID_GLASS.equals(definition.id)) {
                     DesignSystemResources.removeLiquidGlass(scId);
                 }
                 removeDependencyGroup(definition.coordinate);
-                showError(getString(R.string.design_systems_compiler_activate_failed));
-                rebuildRows();
-                return;
             }
-            if (!DesignSystemProjectConfig.setEnabled(scId, definition.id, true)) {
-                if (isPhaseTwoBlurStyle(definition.id)) {
-                    removeBlurDependencyIfUnused(definition.id, definition.coordinate);
-                } else {
-                    removeDependencyGroup(definition.coordinate);
-                }
-                if (DesignSystemProjectConfig.MATERIAL3_EXPRESSIVE.equals(definition.id)) {
-                    DesignSystemResources.removeMaterial3Expressive(scId);
-                }
-                if (isPhaseTwoBlurStyle(definition.id)) {
-                    DesignSystemResources.removeStylePack(scId, definition.id);
-                }
-                if (DesignSystemProjectConfig.LIQUID_GLASS.equals(definition.id)) {
-                    DesignSystemResources.removeLiquidGlass(scId);
-                }
-                if (!DesignSystemProjectConfig.hasAnyComposeSystem(scId)) {
-                    ComposeCompilerPluginInstaller.deactivate(scId);
-                }
-                showError(getString(R.string.design_systems_state_save_failed));
-                rebuildRows();
-                return;
-            }
-            if (definition.requiresComposeCompiler
-                    && !DesignSystemResources.updateComposeComponentHost(scId)) {
-                DesignSystemProjectConfig.setEnabled(scId, definition.id, false);
-                if (DesignSystemProjectConfig.LIQUID_GLASS.equals(definition.id)) {
-                    DesignSystemResources.removeLiquidGlass(scId);
-                }
-                removeDependencyGroup(definition.coordinate);
-                if (!DesignSystemProjectConfig.hasAnyComposeSystem(scId)) {
-                    ComposeCompilerPluginInstaller.deactivate(scId);
-                }
-                showError(getString(R.string.design_systems_resource_install_failed));
-            }
+            showError(getString(R.string.design_systems_resource_install_failed));
             rebuildRows();
-        });
-        fragment.show(getSupportFragmentManager(), FRAGMENT_TAG);
+            return;
+        }
+
+        if (definition.requiresComposeCompiler
+                && !ComposeCompilerPluginInstaller.activate(scId)) {
+            if (DesignSystemProjectConfig.LIQUID_GLASS.equals(definition.id)) {
+                DesignSystemResources.removeLiquidGlass(scId);
+            }
+            removeDependencyGroup(definition.coordinate);
+            showError(getString(R.string.design_systems_compiler_activate_failed));
+            rebuildRows();
+            return;
+        }
+
+        if (!DesignSystemProjectConfig.setEnabled(scId, definition.id, true)) {
+            if (isPhaseTwoBlurStyle(definition.id)) {
+                removeBlurDependencyIfUnused(definition.id, definition.coordinate);
+            } else {
+                removeDependencyGroup(definition.coordinate);
+            }
+            if (DesignSystemProjectConfig.MATERIAL3_EXPRESSIVE.equals(definition.id)) {
+                DesignSystemResources.removeMaterial3Expressive(scId);
+            }
+            if (isPhaseTwoBlurStyle(definition.id)) {
+                DesignSystemResources.removeStylePack(scId, definition.id);
+            }
+            if (DesignSystemProjectConfig.LIQUID_GLASS.equals(definition.id)) {
+                DesignSystemResources.removeLiquidGlass(scId);
+            }
+            if (!DesignSystemProjectConfig.hasAnyComposeSystem(scId)) {
+                ComposeCompilerPluginInstaller.deactivate(scId);
+            }
+            showError(getString(R.string.design_systems_state_save_failed));
+            rebuildRows();
+            return;
+        }
+
+        if (definition.requiresComposeCompiler
+                && !DesignSystemResources.updateComposeComponentHost(scId)) {
+            DesignSystemProjectConfig.setEnabled(scId, definition.id, false);
+            if (DesignSystemProjectConfig.LIQUID_GLASS.equals(definition.id)) {
+                DesignSystemResources.removeLiquidGlass(scId);
+            }
+            removeDependencyGroup(definition.coordinate);
+            if (!DesignSystemProjectConfig.hasAnyComposeSystem(scId)) {
+                ComposeCompilerPluginInstaller.deactivate(scId);
+            }
+            showError(getString(R.string.design_systems_resource_install_failed));
+        }
+        rebuildRows();
     }
 
     private void confirmDisable(DesignSystemDefinition definition) {
