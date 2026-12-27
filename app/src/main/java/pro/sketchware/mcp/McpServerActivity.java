@@ -191,7 +191,7 @@ public class McpServerActivity extends BaseAppCompatActivity {
             statusView.setText(R.string.mcp_invalid_port);
             return;
         }
-        if (FluxMcpServerService.isRunning
+        if (FluxMcpServerService.activeProjectId != null
                 && !projectId.equals(FluxMcpServerService.activeProjectId)) {
             statusView.setText(R.string.mcp_another_project_running);
             return;
@@ -239,9 +239,11 @@ public class McpServerActivity extends BaseAppCompatActivity {
             statusView.setText(getString(R.string.mcp_running, currentEndpoint()));
         } else if (activeForProject) {
             statusView.setText(R.string.mcp_starting);
-        } else if (FluxMcpServerService.lastError != null) {
+        } else if (FluxMcpServerService.lastError != null
+                && (FluxMcpServerService.lastErrorProjectId == null
+                || projectId.equals(FluxMcpServerService.lastErrorProjectId))) {
             statusView.setText(getString(R.string.mcp_start_failed, FluxMcpServerService.lastError));
-        } else if (FluxMcpServerService.isRunning) {
+        } else if (FluxMcpServerService.isRunning || FluxMcpServerService.activeProjectId != null) {
             statusView.setText(R.string.mcp_another_project_running);
         } else {
             statusView.setText(R.string.mcp_stopped);
@@ -249,7 +251,8 @@ public class McpServerActivity extends BaseAppCompatActivity {
 
         boolean canStop = activeForProject || FluxMcpServerService.isRunning;
         stopButton.setEnabled(canStop);
-        startButton.setEnabled(!activeForProject && !FluxMcpServerService.isRunning);
+        startButton.setEnabled(!activeForProject && !FluxMcpServerService.isRunning
+                && FluxMcpServerService.activeProjectId == null);
         portInput.setEnabled(!FluxMcpServerService.isRunning);
         lanSwitch.setEnabled(!FluxMcpServerService.isRunning);
         copyEndpointButton.setEnabled(true);
