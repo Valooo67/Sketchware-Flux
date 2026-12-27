@@ -1,6 +1,7 @@
 package mod.hey.studios.activity.managers.nativelib;
 
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
@@ -12,6 +13,7 @@ import android.view.WindowManager;
 import android.view.animation.OvershootInterpolator;
 import android.widget.Button;
 import android.widget.PopupMenu;
+import android.view.MenuItem;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -38,6 +40,8 @@ import dev.pranav.filepicker.FilePickerOptions;
 import mod.hey.studios.util.Helper;
 import mod.jbk.util.AddMarginOnApplyWindowInsetsListener;
 import pro.sketchware.R;
+import pro.sketchware.nativebuild.NativeBuildActivity;
+import pro.sketchware.nativebuild.NativeLibraryInspector;
 import pro.sketchware.databinding.DialogCreateNewFileLayoutBinding;
 import pro.sketchware.databinding.DialogInputLayoutBinding;
 import pro.sketchware.databinding.ManageFileBinding;
@@ -88,14 +92,12 @@ public class ManageNativelibsActivity extends BaseAppCompatActivity implements V
 
 
     private void checkDir() {
-        if (!FileUtil.isExistFile(fpu.getPathNativelibs(numProj))) {
-            FileUtil.makeDir(fpu.getPathNativelibs(numProj));
-            FileUtil.makeDir(fpu.getPathNativelibs(numProj) + "/armeabi");
-            FileUtil.makeDir(fpu.getPathNativelibs(numProj) + "/armeabi-v7a");
-            FileUtil.makeDir(fpu.getPathNativelibs(numProj) + "/arm64-v8a");
-            FileUtil.makeDir(fpu.getPathNativelibs(numProj) + "/x86");
-        }
         nativeLibrariesPath = fpu.getPathNativelibs(numProj);
+        try {
+            NativeLibraryInspector.ensureAbiDirectories(new File(nativeLibrariesPath));
+        } catch (IOException e) {
+            SketchwareUtil.toastError("Could not prepare native library folders: " + e.getMessage());
+        }
         handleAdapter(nativeLibrariesPath);
         handleFab();
     }
@@ -124,6 +126,18 @@ public class ManageNativelibsActivity extends BaseAppCompatActivity implements V
     private void setupUI() {
         binding.topAppBar.setNavigationOnClickListener(Helper.getBackPressedClickListener(this));
         binding.topAppBar.setTitle(R.string.design_drawer_menu_nativelibs);
+        binding.topAppBar.getMenu()
+                .add(0, 7001, 0, R.string.native_build_title)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        binding.topAppBar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == 7001) {
+                Intent intent = new Intent(this, NativeBuildActivity.class);
+                intent.putExtra("sc_id", numProj);
+                startActivity(intent);
+                return true;
+            }
+            return false;
+        });
 
         binding.showOptionsButton.setOnClickListener(view -> hideShowOptionsButton(false));
         binding.closeButton.setOnClickListener(view -> hideShowOptionsButton(true));
@@ -205,7 +219,7 @@ public class ManageNativelibsActivity extends BaseAppCompatActivity implements V
                 }
                 textInputLayout.setError(null);
 
-                String path = fpu.getPathNativelibs(numProj) + "/" + name;
+                String path = nativeLibrariesPath + File.separator + name;
 
                 if (FileUtil.isExistFile(path)) {
                     textInputLayout.setError(Helper.getResString(R.string.manage_java_folder_already_exists));
@@ -239,13 +253,25 @@ public class ManageNativelibsActivity extends BaseAppCompatActivity implements V
         FilePickerCallback callback = new FilePickerCallback() {
             @Override
             public void onFilesSelected(@NotNull List<? extends File> files) {
+                final String targetAbi = getCurrentTargetAbi();
+                if (targetAbi == null) {
+                    SketchwareUtil.toastError("Open an ABI folder (for example arm64-v8a) before importing .so files.");
+                    return;
+                }
                 ExecutorService executor = Executors.newSingleThreadExecutor();
                 executor.execute(() -> {
                     for (File file : files) {
                         try {
-                            FileUtil.copyDirectory(file, new File(nativeLibrariesPath + File.separator + Uri.fromFile(file).getLastPathSegment()));
+                            NativeLibraryInspector.LibraryInfo info = NativeLibraryInspector.inspect(file);
+                            if (!NativeLibraryInspector.isCompatibleWithAbi(info, targetAbi)) {
+                                throw new IOException(file.getName() + " is " + info.getArchitecture()
+                                        + " and cannot be installed into " + targetAbi + ".");
+                            }
+                            File destination = new File(nativeLibrariesPath, file.getName());
+                            FileUtil.copyDirectory(file, destination);
                         } catch (IOException e) {
-                            runOnUiThread(() -> SketchwareUtil.toastError(Helper.getResString(R.string.manage_nativelibs_import_library_failed, e.getMessage())));
+                            runOnUiThread(() -> SketchwareUtil.toastError(
+                                    Helper.getResString(R.string.manage_nativelibs_import_library_failed, e.getMessage())));
                         }
                     }
                     runOnUiThread(() -> {
@@ -258,6 +284,22 @@ public class ManageNativelibsActivity extends BaseAppCompatActivity implements V
         };
 
         filePicker = new FilePickerDialogFragment(options, callback);
+    }
+
+    private String getCurrentTargetAbi() {
+        try {
+            File root = new File(fpu.getPathNativelibs(numProj)).getCanonicalFile();
+            File current = new File(nativeLibrariesPath).getCanonicalFile();
+            String rootPath = root.getAbsolutePath() + File.separator;
+            String currentPath = current.getAbsolutePath();
+            if (!currentPath.startsWith(rootPath)) return null;
+            String relative = currentPath.substring(rootPath.length());
+            if (relative.isEmpty()) return null;
+            String abi = relative.split(java.util.regex.Pattern.quote(File.separator))[0];
+            return NativeLibraryInspector.isSupportedAbi(abi) ? abi : null;
+        } catch (IOException e) {
+            return null;
+        }
     }
 
     private void showRenameDialog(String path) {
