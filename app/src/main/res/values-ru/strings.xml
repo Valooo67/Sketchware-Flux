@@ -61,4 +61,8 @@
     <string name="project_explorer_delete_selected_confirm">Удалить %1$d выбранных элементов вместе с их содержимым?</string>
     <string name="project_explorer_queue_count">%1$d элементов добавлено в очередь: %2$s. Перейдите в папку назначения и нажмите «Вставить».</string>
 
+
+    <string name="project_explorer_recovery_failed">Автоматическое восстановление не удалось завершить. Сохранённый элемент находится здесь: %1$s</string>
+    <string name="project_explorer_cleanup_warning">Файловая операция завершена, но временную резервную копию не удалось удалить. Проверьте пути: %1$s и %2$s</string>
+
 </resources>
