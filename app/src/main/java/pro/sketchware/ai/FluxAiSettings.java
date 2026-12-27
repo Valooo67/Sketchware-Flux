@@ -22,6 +22,8 @@ public final class FluxAiSettings {
     private static final String KEY_API_KEY = "api_key";
     private static final String KEY_TEMPERATURE = "temperature";
     private static final String KEY_MAX_TOKENS = "max_tokens";
+    private static final String KEY_MCP_ENDPOINT = "mcp_endpoint";
+    private static final String KEY_MCP_TOKEN = "mcp_token";
 
     private FluxAiSettings() {
     }
@@ -72,6 +74,35 @@ public final class FluxAiSettings {
             // A missing/invalidated Keystore key must never cause plaintext fallback.
             values.edit().remove(KEY_ENDPOINT).remove(KEY_MODEL).remove(KEY_API_KEY).apply();
             return new Config("", "", "", 0.7f, 2048);
+        }
+    }
+
+    public static final class McpConfig {
+        public final String endpoint;
+        public final String token;
+
+        public McpConfig(String endpoint, String token) {
+            this.endpoint = endpoint == null ? "" : endpoint.trim();
+            this.token = token == null ? "" : token;
+        }
+    }
+
+    public static void saveMcp(Context context, McpConfig config) throws Exception {
+        prefs(context).edit()
+                .putString(KEY_MCP_ENDPOINT, encrypt(config.endpoint))
+                .putString(KEY_MCP_TOKEN, encrypt(config.token))
+                .apply();
+    }
+
+    public static McpConfig loadMcp(Context context) {
+        SharedPreferences values = prefs(context);
+        try {
+            return new McpConfig(
+                    decrypt(values.getString(KEY_MCP_ENDPOINT, null)),
+                    decrypt(values.getString(KEY_MCP_TOKEN, null)));
+        } catch (Exception e) {
+            values.edit().remove(KEY_MCP_ENDPOINT).remove(KEY_MCP_TOKEN).apply();
+            return new McpConfig("", "");
         }
     }
 
