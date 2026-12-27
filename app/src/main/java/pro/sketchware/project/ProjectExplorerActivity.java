@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.besome.sketch.lib.base.BaseAppCompatActivity;
+import com.besome.sketch.beans.ProjectFileBean;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
@@ -760,7 +761,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     private void openManifestManager() {
         Intent intent = new Intent(this, AndroidManifestInjection.class);
         intent.putExtra("sc_id", projectId);
-        intent.putExtra("file_name", "main.java");
+        intent.putExtra("file_name", ProjectFileBean.DEFAULT_JAVA_NAME);
         startActivity(intent);
     }
 
