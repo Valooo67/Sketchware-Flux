@@ -61,11 +61,48 @@ public final class NativeLibraryInspector {
         if (!name.startsWith("lib") || !name.endsWith(".so")) {
             throw new IOException("Android shared-library filename must use the lib*.so form: " + name);
         }
-        if (file.length() < 20) {
-            throw new IOException("File is too small to contain an ELF header: " + name);
+        if (file.length() < 16) {
+            throw new IOException("File is too small to contain an ELF identification header: " + name);
         }
 
-        byte[] header = new byte[20];
+        byte[] identification = new byte[16];
+        try (FileInputStream input = new FileInputStream(file)) {
+            int offset = 0;
+            while (offset < identification.length) {
+                int count = input.read(identification, offset, identification.length - offset);
+                if (count < 0) break;
+                offset += count;
+            }
+            if (offset != identification.length) {
+                throw new IOException("Incomplete ELF identification header: " + name);
+            }
+        }
+
+        if ((identification[0] & 0xff) != 0x7f || identification[1] != 'E'
+                || identification[2] != 'L' || identification[3] != 'F') {
+            throw new IOException("Not an ELF shared library: " + name);
+        }
+
+        int elfClass = identification[4] & 0xff;
+        if (elfClass != 1 && elfClass != 2) {
+            throw new IOException("Unsupported ELF class in " + name + ": " + elfClass);
+        }
+
+        int dataEncoding = identification[5] & 0xff;
+        if (dataEncoding != 1) {
+            throw new IOException("Android native libraries must use little-endian ELF encoding: " + name);
+        }
+        if ((identification[6] & 0xff) != 1) {
+            throw new IOException("Unsupported ELF identification version in " + name);
+        }
+
+        int requiredHeaderSize = elfClass == 1 ? 52 : 64;
+        if (file.length() < requiredHeaderSize) {
+            throw new IOException("Truncated ELF header in " + name
+                    + ": expected at least " + requiredHeaderSize + " bytes.");
+        }
+
+        byte[] header = new byte[requiredHeaderSize];
         try (FileInputStream input = new FileInputStream(file)) {
             int offset = 0;
             while (offset < header.length) {
@@ -78,27 +115,22 @@ public final class NativeLibraryInspector {
             }
         }
 
-        if ((header[0] & 0xff) != 0x7f || header[1] != 'E'
-                || header[2] != 'L' || header[3] != 'F') {
-            throw new IOException("Not an ELF shared library: " + name);
+        ByteBuffer fields = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN);
+        int objectType = fields.getShort(16) & 0xffff;
+        if (objectType != 3) {
+            throw new IOException("ELF file is not a shared object (ET_DYN): " + name);
         }
 
-        int elfClass = header[4] & 0xff;
-        if (elfClass != 1 && elfClass != 2) {
-            throw new IOException("Unsupported ELF class in " + name + ": " + elfClass);
+        int machine = fields.getShort(18) & 0xffff;
+        long elfVersion = fields.getInt(20) & 0xffffffffL;
+        if (elfVersion != 1) {
+            throw new IOException("Unsupported ELF header version in " + name);
         }
 
-        int dataEncoding = header[5] & 0xff;
-        ByteOrder byteOrder;
-        if (dataEncoding == 1) {
-            byteOrder = ByteOrder.LITTLE_ENDIAN;
-        } else if (dataEncoding == 2) {
-            byteOrder = ByteOrder.BIG_ENDIAN;
-        } else {
-            throw new IOException("Unsupported ELF byte order in " + name + ": " + dataEncoding);
+        int declaredHeaderSize = fields.getShort(elfClass == 1 ? 40 : 52) & 0xffff;
+        if (declaredHeaderSize < requiredHeaderSize) {
+            throw new IOException("Invalid ELF header size in " + name + ": " + declaredHeaderSize);
         }
-
-        int machine = ByteBuffer.wrap(header).order(byteOrder).getShort(18) & 0xffff;
         return new LibraryInfo(file, elfClass, machine, file.length());
     }
 
