@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/project-freedom
+      - feature/flux-mcp-server
   pull_request:
     branches:
       - main
