@@ -390,7 +390,8 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                         return;
                     }
                     File target = new File(currentDirectory, name);
-                    if (!isInsideRoot(target, activeRoot) || target.exists()) {
+                    if (!isSafeTreeEntry(currentDirectory, activeRoot)
+                            || !isInsideRoot(target, activeRoot) || target.exists()) {
                         showMessage(getString(R.string.project_explorer_file_create_failed));
                         return;
                     }
@@ -421,6 +422,10 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                 .setView(input)
                 .setNegativeButton(R.string.common_word_cancel, null)
                 .setPositiveButton(R.string.common_word_save, (dialog, which) -> {
+                    if (!isSafeTreeEntry(source, activeRoot)) {
+                        showMessage(getString(R.string.project_explorer_path_invalid));
+                        return;
+                    }
                     String name = input.getText() == null ? "" : input.getText().toString().trim();
                     if (!isSafeName(name)) {
                         showMessage(getString(R.string.project_explorer_invalid_name));
@@ -514,6 +519,10 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     }
 
     private void queueFileOperation(File source, boolean move) {
+        if (!isSafeTreeEntry(source, activeRoot)) {
+            showMessage(getString(R.string.project_explorer_path_invalid));
+            return;
+        }
         pendingFiles.add(new PendingFile(source, move, activeRoot));
         createToolbarMenu();
         updateToolbar();
