@@ -35,4 +35,12 @@
     <string name="native_build_completed">Сборка завершена. Установлено библиотек: %1$d.</string>
     <string name="native_build_failed">Ошибка нативной сборки: %1$s</string>
 
+
+    <string name="native_build_import_static">Импортировать статическую библиотеку (.a)</string>
+    <string name="native_build_select_static_abi">Выбери ABI для этого архива</string>
+    <string name="native_build_static_invalid">Выбранный файл не является корректным статическим архивом .a.</string>
+    <string name="native_build_static_exists">Статическая библиотека с таким именем уже существует: %1$s</string>
+    <string name="native_build_static_imported">Импортирована %1$s для %2$s. Build-шаблоны автоматически подключат архив нужной ABI.</string>
+    <string name="native_build_static_failed">Не удалось импортировать статическую библиотеку: %1$s</string>
+
 </resources>
