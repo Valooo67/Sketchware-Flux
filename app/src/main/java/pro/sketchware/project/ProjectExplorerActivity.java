@@ -471,7 +471,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
         final File searchRoot = activeRoot;
         ioExecutor.execute(() -> {
             List<File> matches = new ArrayList<>();
-            findMatches(searchRoot, query.toLowerCase(Locale.ROOT), matches, 150);
+            findMatches(searchRoot, query.toLowerCase(Locale.ROOT), matches, 150, searchRoot);
             runOnUiThread(() -> {
                 if (isFinishing()) return;
                 if (matches.isEmpty()) {
@@ -500,18 +500,19 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
         });
     }
 
-    private void findMatches(File directory, String query, List<File> matches, int limit) {
-        if (directory == null || matches.size() >= limit) return;
+    private void findMatches(File directory, String query, List<File> matches, int limit, File searchRoot) {
+        if (directory == null || matches.size() >= limit || !isInsideRoot(directory, searchRoot)) return;
         File[] children = directory.listFiles();
         if (children == null) return;
         for (File child : children) {
             if (matches.size() >= limit) return;
+            if (!isInsideRoot(child, searchRoot)) continue;
             if (child.getName().toLowerCase(Locale.ROOT).contains(query)) {
                 matches.add(child);
             } else if (child.isFile() && isSearchableText(child) && containsText(child, query)) {
                 matches.add(child);
             }
-            if (child.isDirectory()) findMatches(child, query, matches, limit);
+            if (child.isDirectory()) findMatches(child, query, matches, limit, searchRoot);
         }
     }
 
@@ -702,6 +703,10 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     }
 
     private void showContextMenu(View anchor, File file) {
+        if (!isSafeTreeEntry(file, activeRoot)) {
+            showMessage(getString(R.string.project_explorer_path_invalid));
+            return;
+        }
         PopupMenu popup = new PopupMenu(this, anchor);
         popup.getMenu().add(Menu.NONE, 1, Menu.NONE, R.string.project_explorer_rename);
         popup.getMenu().add(Menu.NONE, 2, Menu.NONE, R.string.project_explorer_copy);
