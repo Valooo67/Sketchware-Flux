@@ -557,7 +557,11 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
             }
         } else FileUtil.writeFile(getIntent().getStringExtra("content"), beforeContent);
 
-        SketchwareUtil.toast(Helper.getResString(R.string.common_word_saved));
+        if (rawManifestOverride) {
+            SketchwareUtil.toast(Helper.getResString(R.string.manifest_editor_raw_saved));
+        } else {
+            SketchwareUtil.toast(Helper.getResString(R.string.common_word_saved));
+        }
     }
 
     private void loadToolbar() {
