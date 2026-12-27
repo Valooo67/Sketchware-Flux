@@ -48,10 +48,10 @@ public final class FluxPalette {
         java.util.ArrayList<String> sources = new java.util.ArrayList<>();
         // Ant Design has no official Android widget SDK. Generate its documented
         // component-token preset into this project before exposing its controls.
-        if (projectId != null && !projectId.trim().isEmpty()) {
-            DesignSystemResources.installAntDesign(projectId);
+        if (projectId != null && !projectId.trim().isEmpty()
+                && DesignSystemResources.installAntDesign(projectId)) {
+            sources.add("Ant Design");
         }
-        sources.add("Ant Design");
 
         if (DesignSystemProjectConfig.isEnabled(projectId, DesignSystemProjectConfig.MATERIAL3_EXPRESSIVE)) {
             sources.add("Material 3 Expressive");
