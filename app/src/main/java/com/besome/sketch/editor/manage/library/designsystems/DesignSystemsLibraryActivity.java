@@ -605,11 +605,13 @@ public class DesignSystemsLibraryActivity extends BaseAppCompatActivity {
                 new BundledDesignSystemInstaller.Callback() {
                     @Override
                     public void onInstalled() {
+                        if (isFinishing() || isDestroyed()) return;
                         finishBundledInstall(definition);
                     }
 
                     @Override
                     public void onError(Exception error) {
+                        if (isFinishing() || isDestroyed()) return;
                         showError("Bundled library installation failed: " + error.getMessage());
                         rebuildRows();
                     }
