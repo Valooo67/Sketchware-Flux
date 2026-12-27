@@ -361,7 +361,6 @@ public class NativeBuildActivity extends BaseAppCompatActivity {
             }
             byte[] archiveMagic = new byte[] {'!', '<', 'a', 'r', 'c', 'h', '>', '\n'};
             if (offset != magic.length || !Arrays.equals(magic, archiveMagic)) {
-                    && !Arrays.equals(magic, thinMagic))) {
                 throw new IOException("The selected file is not a valid .a archive.");
             }
             File parent = destination.getParentFile();
