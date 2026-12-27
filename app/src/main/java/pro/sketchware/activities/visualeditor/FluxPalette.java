@@ -170,8 +170,9 @@ public final class FluxPalette {
                     "Progress", "Circular Progress", "Spinner");
         }
         if ("Apple Liquid Glass · iOS 27".equals(source)) {
-            return isOneOf(type, "Button", "Icon Button", "Card", "Switch", "Slider",
-                    "Bottom Navigation");
+            return isOneOf(type, "Button", "Icon Button", "Floating Action Button", "Card",
+                    "Text Field", "Search Field", "Switch", "Slider", "Tabs",
+                    "Segmented Control", "Bottom Navigation");
         }
         return true;
     }
