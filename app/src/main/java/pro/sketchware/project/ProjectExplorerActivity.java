@@ -888,7 +888,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     }
 
     @Override
-    protected void onDestroy() {
+    public void onDestroy() {
         ioExecutor.shutdownNow();
         super.onDestroy();
     }
