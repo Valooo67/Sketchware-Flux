@@ -64,7 +64,6 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     private static final int MENU_MOVE_SELECTED = 10;
     private static final int MENU_DELETE_SELECTED = 11;
     private static final int MENU_CLEAR_SELECTION = 12;
-    private static final int MENU_BUILD_OVERRIDES = 13;
 
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
     private final List<File> entries = new ArrayList<>();
@@ -171,7 +170,6 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
         menu.add(Menu.NONE, MENU_PASTE, Menu.NONE, R.string.project_explorer_paste)
                 .setEnabled(!pendingFiles.isEmpty());
         menu.add(Menu.NONE, MENU_MANIFEST, Menu.NONE, R.string.project_explorer_manifest);
-        menu.add(Menu.NONE, MENU_BUILD_OVERRIDES, Menu.NONE, R.string.project_explorer_build_overrides);
         if (selectionMode) {
             menu.add(Menu.NONE, MENU_SELECT_ALL, Menu.NONE, R.string.project_explorer_select_all);
             menu.add(Menu.NONE, MENU_COPY_SELECTED, Menu.NONE, R.string.project_explorer_copy_selected);
@@ -206,9 +204,6 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                     return true;
                 case MENU_MANIFEST:
                     openManifestManager();
-                    return true;
-                case MENU_BUILD_OVERRIDES:
-                    openBuildOverrides();
                     return true;
                 case MENU_SELECT_ALL:
                     selectAllVisible();
@@ -779,36 +774,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
         startActivity(intent);
     }
 
-    private void openBuildOverrides() {
-        File overrideRoot = ProjectBuildOverrides.getOverrideRoot(projectId);
-        if (!overrideRoot.isDirectory() && !overrideRoot.mkdirs()) {
-            showMessage(getString(R.string.project_explorer_file_create_failed));
-            return;
-        }
 
-        File readme = new File(overrideRoot, "README.md");
-        if (!readme.exists()) {
-            String guide = getString(R.string.project_explorer_build_overrides_readme);
-            try {
-                FileUtil.writeFile(readme.getAbsolutePath(), guide);
-            } catch (Exception e) {
-                showMessage(getString(R.string.project_explorer_file_operation_failed, e.getMessage()));
-                return;
-            }
-        }
-
-        clearSelection();
-        androidView = false;
-        activeRoot = projectRoot;
-        currentDirectory = overrideRoot;
-        updateToolbar();
-        refreshDirectory();
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.project_explorer_build_overrides)
-                .setMessage(R.string.project_explorer_build_overrides_info)
-                .setPositiveButton(R.string.common_word_ok, null)
-                .show();
-    }
 
     private boolean isSafeName(String name) {
         return name != null && !name.isEmpty() && !name.equals(".") && !name.equals("..")
