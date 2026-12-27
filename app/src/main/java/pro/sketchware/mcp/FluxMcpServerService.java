@@ -25,6 +25,7 @@ public class FluxMcpServerService extends Service {
     private static final int NOTIFICATION_ID = 8703;
     public static volatile boolean isRunning;
     public static volatile String lastError;
+    public static volatile String lastErrorProjectId;
     public static volatile String activeProjectId;
     public static volatile int activePort;
     public static volatile boolean activeLanEnabled;
@@ -56,7 +57,7 @@ public class FluxMcpServerService extends Service {
         if (serverThread != null && serverThread.isAlive()) {
             if (projectId != null && projectId.equals(activeProjectId)) return START_NOT_STICKY;
             lastError = "Another Sketchware project already owns the MCP server. Stop it first.";
-            stopSelf(startId);
+            lastErrorProjectId = projectId;
             return START_NOT_STICKY;
         }
 
@@ -72,6 +73,7 @@ public class FluxMcpServerService extends Service {
 
         startForeground(NOTIFICATION_ID, buildNotification());
         lastError = null;
+        lastErrorProjectId = null;
         isRunning = false;
         activeProjectId = projectId;
         activePort = port;
@@ -88,6 +90,7 @@ public class FluxMcpServerService extends Service {
                 server = instance;
                 instance.run();
             } catch (Throwable error) {
+                lastErrorProjectId = projectId;
                 lastError = error.getCause() != null && error.getMessage() == null
                         ? error.getCause().getMessage() : error.getMessage();
             } finally {
