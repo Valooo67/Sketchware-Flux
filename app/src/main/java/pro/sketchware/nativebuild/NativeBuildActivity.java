@@ -206,7 +206,7 @@ public class NativeBuildActivity extends BaseAppCompatActivity {
 
     private TextInputEditText addPathField(LinearLayout parent, int hintResource) {
         TextInputLayout layout = new TextInputLayout(this);
-        layout.setHint(hintResource);
+        layout.setHint(getString(hintResource));
         layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
         TextInputEditText input = new TextInputEditText(layout.getContext());
         input.setSingleLine(true);
