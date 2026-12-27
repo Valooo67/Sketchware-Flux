@@ -192,10 +192,10 @@ public final class NativeBuildRunner {
             String abi, int minimumSdk, NativeToolchainLocator.Result toolchain, LogListener listener
     ) throws IOException, InterruptedException {
         File cmakeInclude = new File(buildDirectory, "flux-jni-headers.cmake");
-        String escapedHeaderPath = headerDirectory.getAbsolutePath().replace("\\", "/").replace(""", "\\"");
-        Files.writeString(cmakeInclude.toPath(),
-                "add_compile_options(\"-I" + escapedHeaderPath + "\")\n",
-                StandardCharsets.UTF_8);
+        String escapedHeaderPath = headerDirectory.getAbsolutePath().replace(File.separatorChar, '/');
+        Files.write(cmakeInclude.toPath(),
+                ("add_compile_options(\\\"" + "-I" + escapedHeaderPath + "\\")\\n")
+                        .getBytes(StandardCharsets.UTF_8));
 
         List<String> configure = new ArrayList<>();
         configure.add(toolchain.getCmake().getAbsolutePath());
@@ -269,20 +269,33 @@ public final class NativeBuildRunner {
                     + e.getMessage(), e);
         }
 
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = reader.readLine()) != null) log(listener, line);
-        } catch (IOException e) {
-            process.destroyForcibly();
-            throw e;
-        }
+        final IOException[] outputError = new IOException[1];
+        Thread outputReader = new Thread(() -> {
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    log(listener, line);
+                }
+            } catch (IOException e) {
+                outputError[0] = e;
+            }
+        }, "Flux-NativeBuild-Output");
+        outputReader.setDaemon(true);
+        outputReader.start();
 
         boolean finished = process.waitFor(30, TimeUnit.MINUTES);
         if (!finished) {
             process.destroyForcibly();
+            process.waitFor();
+            outputReader.join();
             throw new IOException("Native build timed out after 30 minutes.");
         }
+        outputReader.join();
+        if (outputError[0] != null) {
+            throw new IOException("Failed while reading native build output.", outputError[0]);
+        }
+
         int exitCode = process.exitValue();
         if (exitCode != 0) {
             throw new IOException("Native build command failed with exit code " + exitCode + ".");
