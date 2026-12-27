@@ -74,6 +74,12 @@ public class NativeBuildActivity extends BaseAppCompatActivity {
     private boolean building;
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (sourceFilesContainer != null) refreshSourceFiles();
+    }
+
+    @Override
     public void onCreate(Bundle savedInstanceState) {
         enableEdgeToEdgeNoContrast();
         super.onCreate(savedInstanceState);
