@@ -359,9 +359,8 @@ public class NativeBuildActivity extends BaseAppCompatActivity {
                 if (count < 0) break;
                 offset += count;
             }
-            byte[] archiveMagic = new byte[] {'!', '<', 'a', 'r', 'c', 'h', '>', '\\n'};
-            byte[] thinMagic = new byte[] {'!', '<', 't', 'h', 'i', 'n', '>', '\\n'};
-            if (offset != magic.length || (!Arrays.equals(magic, archiveMagic)
+            byte[] archiveMagic = new byte[] {'!', '<', 'a', 'r', 'c', 'h', '>', '\n'};
+            if (offset != magic.length || !Arrays.equals(magic, archiveMagic)) {
                     && !Arrays.equals(magic, thinMagic))) {
                 throw new IOException("The selected file is not a valid .a archive.");
             }
@@ -463,9 +462,9 @@ public class NativeBuildActivity extends BaseAppCompatActivity {
                     + "target_compile_features(flux_native PRIVATE cxx_std_17)\n"
                     + "find_library(log-lib log)\n"
                     + "target_link_libraries(flux_native PRIVATE ${log-lib})\n"
-                    + "file(GLOB FLUX_PREBUILT_STATIC_LIBS \"\${CMAKE_CURRENT_SOURCE_DIR}/prebuilt/\${ANDROID_ABI}/*.a\")\n"
+                    + "file(GLOB FLUX_PREBUILT_STATIC_LIBS \"${CMAKE_CURRENT_SOURCE_DIR}/prebuilt/${ANDROID_ABI}/*.a\")\n"
                     + "if(FLUX_PREBUILT_STATIC_LIBS)\n"
-                    + "    target_link_libraries(flux_native PRIVATE \${FLUX_PREBUILT_STATIC_LIBS})\n"
+                    + "    target_link_libraries(flux_native PRIVATE ${FLUX_PREBUILT_STATIC_LIBS})\n"
                     + "endif()\n");
 
             writeIfMissing(new File(jniDirectory, "Android.mk"),
