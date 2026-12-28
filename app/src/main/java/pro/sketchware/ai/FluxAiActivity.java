@@ -146,8 +146,9 @@ public class FluxAiActivity extends BaseAppCompatActivity {
                 + "Sketchware projects use their native .sketchware/data/<project-id>/files structure; "
                 + "they are not Gradle projects. Do not invent files or claim that you changed a project. "
                 + "When MCP tools are supplied, use them to inspect or edit this project instead of pretending. "
-                + "Only explicitly read-only tools may run without confirmation; every write or unknown tool "
-                + "requires the user's approval. Never attempt deletion without explicit confirmation.");
+                + "Only metadata/tree reads may run without confirmation. Source-content reads, writes and "
+                + "unknown tools require the user's approval because results are sent to the configured provider. "
+                + "Never attempt deletion without explicit confirmation.");
         if (!projectId.isEmpty()) {
             try {
                 FluxMcpWorkspace workspace = new FluxMcpWorkspace(projectId);
@@ -221,9 +222,9 @@ public class FluxAiActivity extends BaseAppCompatActivity {
                     if (result.warning != null) {
                         addMessage(getString(R.string.flux_ai_mcp_warning), result.warning);
                     }
-                    if (result.answer.isEmpty() && currentStreamBubble == null) {
-                        addMessage(getString(R.string.flux_ai_name),
-                                getString(R.string.flux_ai_empty_answer));
+                    if (currentStreamBubble == null) {
+                        addMessage(getString(R.string.flux_ai_name), result.answer.isEmpty()
+                                ? getString(R.string.flux_ai_empty_answer) : result.answer);
                     }
                     statusView.setText(R.string.flux_ai_ready);
                     finishSending();
