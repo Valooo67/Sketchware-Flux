@@ -19,7 +19,7 @@ import pro.sketchware.utility.FilePathUtil;
 public final class LegacyDesignStyleCleanup {
     private static final String TAG = "LegacyDesignCleanup";
     private static final Pattern STYLE_ATTRIBUTE = Pattern.compile(
-            "\\s+style\\s*=\\s*([\"'])@style/(?:Widget|TextAppearance)\\.Flux[^\"']*\\1");
+            "\\s+[A-Za-z0-9_:.-]+\\s*=\\s*([\"'])@style/(?:Widget|TextAppearance)\\.Flux[^\"']*\\1");
     private static final Pattern THEME_ATTRIBUTE = Pattern.compile(
             "\\s+android:theme\\s*=\\s*([\"'])@style/Theme\\.Flux[^\"']*\\1");
     private static final Pattern FLUX_STYLE_BLOCK = Pattern.compile(
