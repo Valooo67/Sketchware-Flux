@@ -66,8 +66,6 @@ import java.util.zip.ZipFile;
 
 import mod.agus.jcoderz.editor.library.ExtLibSelected;
 import mod.agus.jcoderz.editor.manage.library.locallibrary.ManageLocalLibrary;
-import com.besome.sketch.editor.manage.library.designsystems.DesignSystemProjectConfig;
-import com.besome.sketch.editor.manage.library.designsystems.DesignSystemResources;
 import mod.hey.studios.build.BuildSettings;
 import mod.hey.studios.compiler.kotlin.KotlinCompilerBridge;
 import mod.hey.studios.project.ProjectSettings;
@@ -484,23 +482,6 @@ public class ProjectBuilder {
             }
         }
 
-        // Recreate the generated Compose bridge for older projects that had a
-        // design library enabled before the bridge was introduced. This must run
-        // before Kotlin source discovery, otherwise FluxDesignComposeView is absent.
-        if (DesignSystemProjectConfig.hasAnyComposeSystem(yq.sc_id)
-                && !DesignSystemResources.updateComposeComponentHost(yq.sc_id)) {
-            throw new IOException("Failed to generate the project's Compose design component host");
-        }
-
-        // Kotlin must run before ECJ so Java can resolve Kotlin declarations and
-        // Compose compiler plug-ins can process @Composable sources.
-        try {
-            KotlinCompilerBridge.compileKotlinCodeIfPossible(progressReceiver, this);
-        } catch (Throwable error) {
-            if (error instanceof Error) throw (Error) error;
-            throw new IOException("Failed to compile Kotlin source files", error);
-        }
-
         class EclipseOutOutputStream extends OutputStream {
 
             private final StringBuffer mBuffer = new StringBuffer();
@@ -772,12 +753,7 @@ public class ProjectBuilder {
         if (yq.N.g) {
             builtInLibraryManager.addLibrary(BuiltInLibraries.ANDROIDX_APPCOMPAT);
             builtInLibraryManager.addLibrary(BuiltInLibraries.ANDROIDX_COORDINATORLAYOUT);
-            // Material Components 1.14.0 is a project-local AAR when Expressive
-            // is enabled. Avoid injecting the older built-in Material 1.13.0 copy.
-            if (!DesignSystemProjectConfig.isEnabled(
-                    yq.sc_id, DesignSystemProjectConfig.MATERIAL3_EXPRESSIVE)) {
-                builtInLibraryManager.addLibrary(BuiltInLibraries.MATERIAL);
-            }
+            builtInLibraryManager.addLibrary(BuiltInLibraries.MATERIAL);
         }
         if (yq.N.isFirebaseEnabled) {
             builtInLibraryManager.addLibrary(BuiltInLibraries.FIREBASE_COMMON);
