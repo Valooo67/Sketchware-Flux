@@ -74,4 +74,25 @@ public class FluxAiClientTest {
         assertEquals("project details", restoredTool.content);
     }
 
+    @Test
+    public void parsesServerSentEventsAndIncrementalToolCalls() throws Exception {
+        String events = "data: {\\\"choices\\\":[{\\\"index\\\":0,\\\"delta\\\":{\\\"content\\\":\\\"Hi\\\"}}]}\\n\\n"
+                + "data: {\\\"choices\\\":[{\\\"index\\\":0,\\\"delta\\\":{\\\"tool_calls\\\":[{\\\"index\\\":0,"
+                + "\\\"id\\\":\\\"call_stream\\\",\\\"type\\\":\\\"function\\\",\\\"function\\\":{"
+                + "\\\"name\\\":\\\"flux_project_info\\\",\\\"arguments\\\":\\\"{}\\\"}}]}}]}\\n\\n"
+                + "data: [DONE]\\n";
+        StringBuilder streamed = new StringBuilder();
+        FluxAiClient.StreamListener listener = new FluxAiClient.StreamListener() {
+            @Override public void onRoundStart() { }
+            @Override public void onText(String delta) { streamed.append(delta); }
+        };
+        FluxAiClient.Completion completion = FluxAiClient.readEventStream(
+                new java.io.ByteArrayInputStream(events.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                listener);
+        assertEquals("Hi", streamed.toString());
+        assertEquals(1, completion.toolCalls.size());
+        assertEquals("call_stream", completion.toolCalls.get(0).id);
+        assertEquals("flux_project_info", completion.toolCalls.get(0).name);
+    }
+
 }
