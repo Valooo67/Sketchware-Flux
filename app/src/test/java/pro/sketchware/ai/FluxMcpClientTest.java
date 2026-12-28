@@ -12,7 +12,7 @@ public class FluxMcpClientTest {
     @Test
     public void explicitlyReadOnlyToolDoesNotRequireConfirmation() {
         JsonObject value = new JsonObject();
-        value.addProperty("name", "flux_file_read");
+        value.addProperty("name", "flux_project_tree");
         JsonObject annotations = new JsonObject();
         annotations.addProperty("readOnlyHint", true);
         annotations.addProperty("destructiveHint", false);
@@ -46,4 +46,18 @@ public class FluxMcpClientTest {
         assertFalse(tool.readOnly);
         assertTrue(tool.requiresConfirmation);
     }
+    @Test
+    public void fileReadRequiresApprovalBecauseContentsGoToProvider() {
+        JsonObject value = new JsonObject();
+        value.addProperty("name", "flux_file_read");
+        JsonObject annotations = new JsonObject();
+        annotations.addProperty("readOnlyHint", true);
+        annotations.addProperty("destructiveHint", false);
+        value.add("annotations", annotations);
+
+        FluxMcpClient.Tool tool = new FluxMcpClient.Tool(value);
+        assertTrue(tool.readOnly);
+        assertTrue(tool.requiresConfirmation);
+    }
+
 }
