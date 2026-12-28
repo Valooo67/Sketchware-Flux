@@ -240,7 +240,7 @@ public final class FluxAiClient {
         return new Completion(content, parseToolCalls(rawCalls), rawCalls);
     }
 
-    private static Completion readEventStream(InputStream input, StreamListener listener)
+    static Completion readEventStream(InputStream input, StreamListener listener)
             throws Exception {
         StringBuilder content = new StringBuilder();
         Map<Integer, PartialToolCall> partialCalls = new TreeMap<>();
