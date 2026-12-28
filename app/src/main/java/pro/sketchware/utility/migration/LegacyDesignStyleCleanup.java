@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 
 import pro.sketchware.utility.FilePathUtil;
+import dev.aldi.sayuti.editor.manage.LocalLibrariesUtil;
 
 /**
  * Removes stale project-level references created by the retired optional Flux
@@ -36,9 +37,6 @@ public final class LegacyDesignStyleCleanup {
         if (projectId == null || projectId.trim().isEmpty()) return;
         try {
             File resourceRoot = new File(new FilePathUtil().getPathResource(projectId));
-            if (!resourceRoot.isDirectory()) return;
-            cleanDirectory(resourceRoot);
-
             File projectRoot = resourceRoot.getParentFile() == null
                     ? null : resourceRoot.getParentFile().getParentFile();
             if (projectRoot != null) {
@@ -47,6 +45,21 @@ public final class LegacyDesignStyleCleanup {
                     Log.w(TAG, "Could not remove retired design-system config for " + projectId);
                 }
             }
+
+            // Remove only the retired packs' project-level dependency ownership.
+            // Shared artifacts remain in the common cache and other projects are untouched.
+            for (String dependency : new String[] {
+                    "com.google.android.material:material:1.14.0",
+                    "androidx.compose.material3:material3-android:1.4.0",
+                    "io.github.compose-fluent:fluent-android:v0.1.0",
+                    "io.github.alexzhirkevich:cupertino-android:0.1.0-alpha04",
+                    "io.github.kyant0:backdrop-android:2.0.0",
+                    "com.github.Dimezis:BlurView:version-4.0.0"
+            }) {
+                LocalLibrariesUtil.removeDependencyGroup(projectId, dependency);
+            }
+
+            if (resourceRoot.isDirectory()) cleanDirectory(resourceRoot);
         } catch (Exception error) {
             // Cleanup is best-effort. Never make an otherwise valid project unbuildable.
             Log.w(TAG, "Could not clean stale Flux design styles for " + projectId, error);
