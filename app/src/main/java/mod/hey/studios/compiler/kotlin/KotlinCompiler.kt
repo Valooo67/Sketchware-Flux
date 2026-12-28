@@ -4,7 +4,6 @@ import a.a.a.ProjectBuilder
 import mod.hey.studios.build.BuildSettings
 import mod.hey.studios.compiler.kotlin.KotlinCompilerUtil.*
 import mod.jbk.util.LogUtil
-import org.jetbrains.kotlin.cli.common.ExitCode
 import org.jetbrains.kotlin.cli.common.arguments.K2JVMCompilerArguments
 import org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
 import org.jetbrains.kotlin.config.Services
@@ -61,7 +60,7 @@ class KotlinCompiler(
         LogUtil.d(TAG, "Running kotlinc with these arguments: $arguments")
 
         compiler.parseArguments(arguments.toTypedArray(), args)
-        val exitCode = compiler.exec(collector, Services.EMPTY, args)
+        compiler.exec(collector, Services.EMPTY, args)
 
         // Log all diagnostics
         LogUtil.d(TAG, "kotlinc MessageCollector: $collector")
@@ -70,12 +69,9 @@ class KotlinCompiler(
         // delete them for now (?) TODO
         File(mClassOutput, "META-INF").deleteRecursively()
 
-        if (exitCode != ExitCode.OK || collector.hasErrors()) {
-            LogUtil.e(TAG, "Failed to compile Kotlin files (exit code: $exitCode)")
-            val diagnostics = collector.getDiagnostics(areWarningsEnabled())
-            throw Exception(
-                if (diagnostics.isBlank()) "Kotlin compiler exited with $exitCode" else diagnostics
-            )
+        if (collector.hasErrors()) {
+            LogUtil.e(TAG, "Failed to compile Kotlin files")
+            throw Exception(collector.getDiagnostics(areWarningsEnabled()))
         } else {
             LogUtil.d(
                 TAG,
