@@ -5,32 +5,15 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <eightbitlab.com.blurview.BlurTarget
+        android:id="@+id/flux_blur_target"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
     <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:id="@+id/layout_coordinator"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
-
-        <!-- Only scrolling page content is sampled. The toolbar blur is a
-             sibling overlay below AppBarLayout, never a child of its target. -->
-        <eightbitlab.com.blurview.BlurTarget
-            android:id="@+id/flux_blur_target"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            app:layout_behavior="@string/appbar_scrolling_view_behavior">
-
-            <androidx.fragment.app.FragmentContainerView
-                android:id="@+id/container"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent" />
-        </eightbitlab.com.blurview.BlurTarget>
-
-        <eightbitlab.com.blurview.BlurView
-            android:id="@+id/flux_toolbar_blur"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_gravity="top"
-            android:background="@android:color/transparent"
-            android:visibility="gone" />
 
         <com.google.android.material.appbar.AppBarLayout
             android:id="@+id/appbar"
@@ -56,6 +39,13 @@
                 app:cardCornerRadius="50dp"
                 app:layout_scrollFlags="scroll|enterAlways|snap">
 
+                <eightbitlab.com.blurview.BlurView
+                    android:id="@+id/flux_toolbar_blur"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:background="@android:color/transparent"
+                    android:visibility="gone" />
+
                 <com.google.android.material.appbar.MaterialToolbar
                     android:id="@+id/toolbar"
                     android:layout_width="match_parent"
@@ -73,6 +63,12 @@
             </com.google.android.material.card.MaterialCardView>
         </com.google.android.material.appbar.AppBarLayout>
 
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+
         <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
             android:id="@+id/create_new_project"
             android:layout_width="wrap_content"
@@ -85,7 +81,9 @@
             app:layout_behavior="com.google.android.material.behavior.HideViewOnScrollBehavior"
             tools:ignore="ContentDescription" />
 
+    
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
+    </eightbitlab.com.blurview.BlurTarget>
 
     <com.besome.sketch.MainDrawer
         android:id="@+id/left_drawer"
