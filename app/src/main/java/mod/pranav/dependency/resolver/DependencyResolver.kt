@@ -37,12 +37,10 @@ class DependencyResolver(
 ) {
     companion object {
         private const val GOOGLE_MAVEN_URL = "https://dl.google.com/dl/android/maven2"
-        private const val JITPACK_URL = "https://jitpack.io"
 
         private val DEFAULT_REPOS = """
           |[
           |    {"url": "$GOOGLE_MAVEN_URL", "name": "Google Maven"},
-          |    {"url": "$JITPACK_URL", "name": "JitPack"},
           |    {"url": "https://repo.hortonworks.com/content/repositories/releases", "name": "HortanWorks"},
           |    {"url": "https://maven.atlassian.com/content/repositories/atlassian-public", "name": "Atlassian"},
           |    {"url": "https://jcenter.bintray.com", "name": "JCenter"},
@@ -70,50 +68,30 @@ class DependencyResolver(
             repositoriesJson.writeText(DEFAULT_REPOS)
         }
         val configuredRepositories: ArrayList<HashMap<String, Any>> =
-            try {
-                Gson().fromJson<ArrayList<HashMap<String, Any>>>(
-                    repositoriesJson.readText(), Helper.TYPE_MAP_LIST
-                ) ?: arrayListOf()
-            } catch (_: Exception) {
-                // A damaged optional repository list must not crash the library manager.
-                arrayListOf()
-            }
-
-        var repositoriesUpdated = false
-        if (configuredRepositories.none { (it["url"] as? String)?.trimEnd('/') == GOOGLE_MAVEN_URL }) {
+            Gson().fromJson(repositoriesJson.readText(), Helper.TYPE_MAP_LIST)
+        if (configuredRepositories.none { it["url"] == GOOGLE_MAVEN_URL }) {
             configuredRepositories.add(
                 hashMapOf("url" to GOOGLE_MAVEN_URL, "name" to "Google Maven")
             )
-            repositoriesUpdated = true
+            repositoriesJson.writeText(Gson().toJson(configuredRepositories))
         }
-        if (configuredRepositories.none { (it["url"] as? String)?.trimEnd('/') == JITPACK_URL }) {
-            configuredRepositories.add(
-                hashMapOf("url" to JITPACK_URL, "name" to "JitPack")
-            )
-            repositoriesUpdated = true
-        }
-        if (repositoriesUpdated) {
-            try {
-                repositoriesJson.writeText(Gson().toJson(configuredRepositories))
-            } catch (_: Exception) {
-                // The in-memory defaults still allow this dependency resolution attempt.
-            }
-        }
+        configuredRepositories.forEach {
+            val url: String? = it["url"] as String?
+            if (url != null) {
+                repositories.add(object : Repository {
+                    override fun getName(): String {
+                        return it["name"] as String
+                    }
 
-        configuredRepositories.forEach { repository ->
-            val configuredUrl = repository["url"] as? String ?: return@forEach
-            val normalizedUrl = configuredUrl.trim().trimEnd('/')
-            if (normalizedUrl.isEmpty()
-                || repositories.any { it.getURL().trimEnd('/') == normalizedUrl }) {
-                return@forEach
+                    override fun getURL(): String {
+                        return if (url.endsWith("/")) {
+                            url.substringBeforeLast("/")
+                        } else {
+                            url
+                        }
+                    }
+                })
             }
-            repositories.add(object : Repository {
-                override fun getName(): String {
-                    return repository["name"] as? String ?: normalizedUrl
-                }
-
-                override fun getURL(): String = normalizedUrl
-            })
         }
     }
 
@@ -135,9 +113,6 @@ class DependencyResolver(
         open fun unzipping(artifact: Artifact) {}
         open fun dexing(artifact: Artifact) {}
         open fun onTaskCompleted(artifacts: List<String>) {}
-        open fun onTaskCompleted(artifacts: List<String>, resolvedArtifacts: List<Artifact>) {
-            onTaskCompleted(artifacts)
-        }
         open fun dexingFailed(artifact: Artifact, e: Exception) {}
         open fun invalidPackaging(artifact: Artifact) {}
         open fun onResolutionError(error: Exception) {}
@@ -145,31 +120,18 @@ class DependencyResolver(
 
     fun resolveDependency(callback: DependencyResolverCallback) = runBlocking {
         var downloadFailed = false
-        var resolutionFailed = false
         eventReciever = object : EventReciever() {
             override fun artifactFound(artifact: Artifact) = callback.artifactFound(artifact)
-            override fun onArtifactNotFound(artifact: Artifact) {
-                resolutionFailed = true
-                callback.onArtifactNotFound(artifact)
-            }
+            override fun onArtifactNotFound(artifact: Artifact) = callback.onArtifactNotFound(artifact)
             override fun onFetchingLatestVersion(artifact: Artifact) = callback.onFetchingLatestVersion(artifact)
             override fun onFetchedLatestVersion(artifact: Artifact, version: String) = callback.onFetchedLatestVersion(artifact, version)
             override fun onResolving(artifact: Artifact, dependency: Artifact) = callback.onResolving(artifact, dependency)
             override fun onResolutionComplete(artifact: Artifact) = callback.onResolutionComplete(artifact)
             override fun onSkippingResolution(artifact: Artifact) = callback.onSkippingResolution(artifact)
-            override fun onVersionNotFound(artifact: Artifact) {
-                resolutionFailed = true
-                callback.onVersionNotFound(artifact)
-            }
-            override fun onDependenciesNotFound(artifact: Artifact) {
-                resolutionFailed = true
-                callback.onDependenciesNotFound(artifact)
-            }
+            override fun onVersionNotFound(artifact: Artifact) = callback.onVersionNotFound(artifact)
+            override fun onDependenciesNotFound(artifact: Artifact) = callback.onDependenciesNotFound(artifact)
             override fun onInvalidScope(artifact: Artifact, scope: String) = callback.onInvalidScope(artifact, scope)
-            override fun onInvalidPOM(artifact: Artifact) {
-                resolutionFailed = true
-                callback.onInvalidPOM(artifact)
-            }
+            override fun onInvalidPOM(artifact: Artifact) = callback.onInvalidPOM(artifact)
             override fun onDownloadStart(artifact: Artifact) = callback.onDownloadStart(artifact)
             override fun onDownloadEnd(artifact: Artifact) = callback.onDownloadEnd(artifact)
             override fun onDownloadError(artifact: Artifact, error: Throwable) {
@@ -186,9 +148,6 @@ class DependencyResolver(
 
         if (dependency.extension != "jar" && dependency.extension != "aar") {
             callback.invalidPackaging(dependency)
-            callback.onResolutionError(
-                IllegalArgumentException("Only JAR and AAR artifacts can be installed: $dependency")
-            )
             return@runBlocking
         }
 
@@ -222,19 +181,27 @@ class DependencyResolver(
 
         if (dependency.extension == "aar") {
             callback.unzipping(dependency)
-            val archive = Paths.get(downloadPath, dirName(dependency), "classes.aar")
-            try {
-                clearExtractedFiles(archive)
-                unzip(archive)
-                Files.deleteIfExists(archive)
-                val packageName = findPackageName(
-                    archive.parent.toAbsolutePath().toString(), dependency.groupId
+            unzip(
+                Paths.get(
+                    downloadPath,
+                    "${dirName(dependency)}",
+                    "classes.aar"
                 )
-                archive.parent.resolve("config").writeText(packageName)
-            } catch (e: Exception) {
-                callback.onResolutionError(e)
-                return@runBlocking
-            }
+            )
+            Files.delete(
+                Paths.get(
+                    downloadPath,
+                    "${dirName(dependency)}",
+                    "classes.aar"
+                )
+            )
+            val packageName = findPackageName(
+                Paths.get(downloadPath, "${dirName(dependency)}")
+                    .toAbsolutePath().toString(),
+                dependency.groupId
+            )
+            Paths.get(downloadPath, "${dirName(dependency)}", "config")
+                .writeText(packageName)
         }
 
         val jar = Paths.get(
@@ -249,37 +216,25 @@ class DependencyResolver(
             callback.onResolutionComplete(dependency)
         } catch (e: Exception) {
             callback.dexingFailed(dependency, e)
-            return@runBlocking
         }
 
         if (skipDependencies) {
             callback.onSkippingResolution(dependency)
-            callback.onTaskCompleted(listOf(dirName(dependency)), listOf(dependency))
+            callback.onTaskCompleted(listOf("${dirName(dependency)}"))
             return@runBlocking
         }
-        if (downloadFailed || resolutionFailed) return@runBlocking
-
-        try {
-            dependency.resolveDependencyTree()
-        } catch (e: Exception) {
-            callback.onResolutionError(e)
-            return@runBlocking
-        }
-        if (downloadFailed || resolutionFailed) return@runBlocking
+        dependency.resolveDependencyTree()
 
         dependency.getAllDependencies().forEach { dep ->
             println("Resolving dependency: ${dep.artifactId} v${dep.version}")
             if (dep.extension != "jar" && dep.extension != "aar") {
                 callback.invalidPackaging(dep)
-                callback.onResolutionError(
-                    IllegalArgumentException("Unsupported transitive dependency packaging: $dep")
-                )
-                return@runBlocking
+                return@forEach
             }
 
             if (dep.version.isEmpty()) {
                 callback.onVersionNotFound(dep)
-                return@runBlocking
+                return@forEach
             }
 
             val path = Paths.get(
@@ -299,18 +254,11 @@ class DependencyResolver(
 
             if (dep.extension == "aar") {
                 callback.unzipping(dep)
-                try {
-                    clearExtractedFiles(path)
-                    unzip(path)
-                    Files.deleteIfExists(path)
-                    val packageName = findPackageName(
-                        path.parent.toAbsolutePath().toString(), dep.groupId
-                    )
-                    path.parent.resolve("config").writeText(packageName)
-                } catch (e: Exception) {
-                    callback.onResolutionError(e)
-                    return@runBlocking
-                }
+                unzip(path)
+                Files.delete(path)
+                val packageName =
+                    findPackageName(path.parent.toAbsolutePath().toString(), dep.groupId)
+                path.parent.resolve("config").writeText(packageName)
             }
 
             val jar = if (dep.extension == "jar") path else Paths.get(
@@ -318,13 +266,11 @@ class DependencyResolver(
             )
             if (Files.notExists(jar)) {
                 callback.onDependenciesNotFound(dep)
-                return@runBlocking
+                return@forEach
             }
 
             dependencyClasspath.add(jar)
         }
-
-        if (downloadFailed || resolutionFailed) return@runBlocking
 
         dependency.getAllDependencies().forEach { dep ->
             val jar = Paths.get(downloadPath, "${dirName(dep)}", "classes.jar")
@@ -337,16 +283,14 @@ class DependencyResolver(
                 callback.onResolutionComplete(dep)
             } catch (e: Exception) {
                 callback.dexingFailed(dep, e)
-                return@runBlocking
+                return@forEach
             }
         }
 
-        if (downloadFailed || resolutionFailed) return@runBlocking
-
         callback.onTaskCompleted(
-            // Include the requested root and all transitive artifacts. Names must match
-            // the -api<min> directories where the resolver downloads and D8-compiles them.
-            listOf(dirName(dependency)) + dependency.getAllDependencies().map { dirName(it) })
+            // dirName, not the bare name: downloads/compilation write into -api<min> dirs
+            // since the DEX cache split; the completion callback must name the same dirs.
+            dependency.getAllDependencies().map { dirName(it) })
     }
 
     private fun findPackageName(path: String, defaultValue: String): String {
@@ -369,28 +313,13 @@ class DependencyResolver(
      * DEX a lower-minSdk project still builds against (stale output = runtime crashes
      * on old devices).
      */
-    private fun dirName(dep: Artifact) =
-        "${dep.groupId}-${dep.artifactId}-v${dep.version}-api$minApiLevel"
-
-    private fun clearExtractedFiles(archive: Path) {
-        val directory = archive.parent ?: return
-        if (Files.notExists(directory)) return
-        Files.list(directory).use { children ->
-            children.filter { it != archive }.forEach { child ->
-                child.toFile().deleteRecursively()
-            }
-        }
-    }
+    private fun dirName(dep: Artifact) = "${dep.artifactId}-v${dep.version}-api$minApiLevel"
 
     private fun unzip(path: Path) {
-        val root = path.parent?.normalize()
-            ?: throw IllegalArgumentException("Archive has no parent directory: $path")
-        ZipFile(path.toFile()).use { zip ->
+        val zipFile = ZipFile(path.toFile())
+        zipFile.use { zip ->
             zip.entries().asSequence().forEach { entry ->
-                val entryDestination = root.resolve(entry.name).normalize()
-                if (!entryDestination.startsWith(root)) {
-                    throw IllegalArgumentException("Unsafe archive entry: ${entry.name}")
-                }
+                val entryDestination = path.parent.resolve(entry.name)
                 if (entry.isDirectory) {
                     Files.createDirectories(entryDestination)
                 } else {
