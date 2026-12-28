@@ -56,7 +56,11 @@ public final class LegacyDesignStyleCleanup {
                     "io.github.kyant0:backdrop-android:2.0.0",
                     "com.github.Dimezis:BlurView:version-4.0.0"
             }) {
-                LocalLibrariesUtil.removeDependencyGroup(projectId, dependency);
+                try {
+                    LocalLibrariesUtil.removeDependencyGroup(projectId, dependency);
+                } catch (RuntimeException error) {
+                    Log.w(TAG, "Could not remove retired dependency " + dependency, error);
+                }
             }
 
             if (resourceRoot.isDirectory()) cleanDirectory(resourceRoot);
