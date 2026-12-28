@@ -178,6 +178,7 @@ public class FluxAiActivity extends BaseAppCompatActivity {
         addMessage(getString(R.string.flux_ai_you), prompt);
         history.add(new FluxAiClient.Message("user", prompt));
         trimHistory();
+        persistHistory();
         sending = true;
         sendButton.setEnabled(false);
         statusView.setText(R.string.flux_ai_sending);
@@ -303,6 +304,7 @@ public class FluxAiActivity extends BaseAppCompatActivity {
                 } else if (executedCalls >= 12) {
                     toolResult = "The per-message MCP tool-call limit (12) was reached.";
                 } else {
+                    executedCalls++;
                     boolean approved = !tool.requiresConfirmation
                             || requestToolConfirmation(tool, call.arguments);
                     if (!approved) {
@@ -315,7 +317,6 @@ public class FluxAiActivity extends BaseAppCompatActivity {
                         try {
                             toolResult = FluxMcpClient.callTool(
                                     mcpConfig.endpoint, mcpConfig.token, tool.name, arguments);
-                            executedCalls++;
                         } catch (Exception error) {
                             toolResult = "Tool error: " + safeError(error);
                         }
