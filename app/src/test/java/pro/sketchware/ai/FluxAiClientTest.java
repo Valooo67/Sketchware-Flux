@@ -36,4 +36,42 @@ public class FluxAiClientTest {
         assertEquals(2f, config.temperature, 0f);
         assertEquals(32768, config.maxTokens);
     }
+    @Test
+    public void parsesFunctionToolCallsFromNonStreamingResponse() {
+        String response = "{\"choices\":[{\"message\":{\"role\":\"assistant\","
+                + "\"content\":null,\"tool_calls\":[{\"id\":\"call_1\","
+                + "\"type\":\"function\",\"function\":{\"name\":\"flux_file_read\","
+                + "\"arguments\":\"{\\\"path\\\":\\\"java/MainActivity.java\\\"}\"}}]}}]}";
+        FluxAiClient.Completion completion = FluxAiClient.parseCompletion(response);
+        assertEquals(1, completion.toolCalls.size());
+        assertEquals("flux_file_read", completion.toolCalls.get(0).name);
+        assertEquals("java/MainActivity.java",
+                completion.toolCalls.get(0).arguments.get("path").getAsString());
+    }
+
+    @Test
+    public void preservesToolCallAndToolResultMessages() {
+        com.google.gson.JsonArray calls = new com.google.gson.JsonArray();
+        com.google.gson.JsonObject function = new com.google.gson.JsonObject();
+        function.addProperty("name", "flux_project_info");
+        function.addProperty("arguments", "{}");
+        com.google.gson.JsonObject call = new com.google.gson.JsonObject();
+        call.addProperty("id", "call_42");
+        call.addProperty("type", "function");
+        call.add("function", function);
+        calls.add(call);
+
+        FluxAiClient.Message assistant = FluxAiClient.Message.assistantToolCalls("", calls);
+        FluxAiClient.Message restored = FluxAiClient.Message.fromJson(assistant.toJson());
+        assertEquals("assistant", restored.role);
+        assertEquals("call_42",
+                restored.toolCalls.get(0).getAsJsonObject().get("id").getAsString());
+
+        FluxAiClient.Message tool = FluxAiClient.Message.toolResult("call_42", "project details");
+        FluxAiClient.Message restoredTool = FluxAiClient.Message.fromJson(tool.toJson());
+        assertEquals("tool", restoredTool.role);
+        assertEquals("call_42", restoredTool.toolCallId);
+        assertEquals("project details", restoredTool.content);
+    }
+
 }
