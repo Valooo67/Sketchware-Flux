@@ -1100,5 +1100,15 @@ ACTION_VIEW
     <string name="flux_ai_cancel">Cancel</string>
     <string name="flux_ai_save">Save</string>
     <string name="flux_ai_ok">OK</string>
-    <string name="flux_ai_privacy_notice">Prompts, project ID, metadata and up to 80 file paths are sent to the API endpoint you configure. Project file contents are not sent automatically.</string>
+    <string name="flux_ai_privacy_notice">Prompts, project ID, metadata and up to 80 file paths are sent to the API endpoint you configure. Project file contents are not sent automatically. Chat history is stored encrypted on this device.</string>
+
+    <string name="flux_ai_mcp_warning">MCP is not ready: %1$s. Chat will continue without tools.</string>
+    <string name="flux_ai_mcp_config_incomplete">Both the MCP endpoint and bearer token are required. Configure both in MCP client settings.</string>
+    <string name="flux_ai_agent_confirm_message">Flux AI wants to run a tool that can change project data. Review the tool and arguments before approving.\n\nTool: %1$s\nArguments: %2$s</string>
+    <string name="flux_ai_empty_answer">The provider returned an empty response.</string>
+    <string name="flux_ai_tool_limit_reached">The MCP call limit for this message was reached. The operation was stopped safely.</string>
+    <string name="flux_ai_welcome">Flux AI is ready. Configure an API provider to start. Project: %1$s</string>
+    <string name="flux_ai_no_project">no project selected</string>
+    <string name="flux_ai_history_reset">The saved chat could not be read and was reset.</string>
+    <string name="flux_ai_history_save_failed">Could not save encrypted chat history: %1$s</string>
 </resources>
