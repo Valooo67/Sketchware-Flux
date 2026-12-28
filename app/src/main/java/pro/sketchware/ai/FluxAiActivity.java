@@ -459,7 +459,7 @@ public class FluxAiActivity extends BaseAppCompatActivity {
         form.addView(cloudflare, fullWidthTop(8));
         cloudflare.setOnClickListener(v -> {
             endpoint.setText("https://api.cloudflare.com/client/v4/accounts/YOUR_ACCOUNT_ID/ai/v1");
-            model.setText("@cf/meta/llama-3.1-8b-instruct");
+            model.setText("@cf/google/gemma-4-26b-a4b-it");
         });
         TextView hint = new TextView(this);
         hint.setText(R.string.flux_ai_endpoint_hint);
@@ -564,7 +564,7 @@ public class FluxAiActivity extends BaseAppCompatActivity {
         scroll.addView(list);
         for (FluxMcpClient.Tool tool : mcpTools) {
             TextView title = new TextView(this);
-            title.setText(tool.name + (tool.destructive ? "  ·  " + getString(R.string.flux_ai_destructive) : ""));
+            title.setText(tool.name + (tool.requiresConfirmation ? "  ·  " + getString(R.string.flux_ai_destructive) : ""));
             title.setTextSize(14);
             title.setTypeface(null, android.graphics.Typeface.BOLD);
             list.addView(title, fullWidthTop(10));
