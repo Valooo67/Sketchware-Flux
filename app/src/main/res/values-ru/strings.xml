@@ -136,18 +136,18 @@
     <string name="flux_ai_tool_arguments_hint">Введи аргументы в формате JSON-объекта. Перед запуском проверь операцию.</string>
     <string name="flux_ai_invalid_tool_arguments">Аргументы инструмента должны быть корректным JSON-объектом.</string>
     <string name="flux_ai_confirm_tool">Подтверждение MCP-операции</string>
-    <string name="flux_ai_confirm_tool_message">Этот инструмент не помечен явно как доступный только для чтения и может изменить данные проекта: %1$s. Проверь аргументы и подтверди запуск.</string>
+    <string name="flux_ai_confirm_tool_message">Этот инструмент требует подтверждения: он может изменить проект или отправить содержимое исходников выбранному AI-провайдеру: %1$s. Проверь аргументы перед запуском.</string>
     <string name="flux_ai_confirm_run">Подтвердить и запустить</string>
     <string name="flux_ai_tool_running">Выполняется %1$s…</string>
     <string name="flux_ai_mcp_result">Результат MCP · %1$s</string>
     <string name="flux_ai_cancel">Отмена</string>
     <string name="flux_ai_save">Сохранить</string>
     <string name="flux_ai_ok">ОК</string>
-    <string name="flux_ai_privacy_notice">Запросы, ID проекта, метаданные и до 80 путей файлов отправляются на выбранный API endpoint. Содержимое файлов автоматически не отправляется. История чата хранится на этом устройстве в зашифрованном виде.</string>
+    <string name="flux_ai_privacy_notice">Запросы, ID проекта, метаданные и до 80 путей файлов отправляются на выбранный API endpoint. Содержимое исходников отправляется провайдеру только после подтверждения операции чтения или поиска по содержимому через MCP. История чата хранится на этом устройстве в зашифрованном виде.</string>
 
     <string name="flux_ai_mcp_warning">MCP не подключён: %1$s. Диалог продолжится без инструментов.</string>
     <string name="flux_ai_mcp_config_incomplete">Для MCP нужны и адрес сервера, и Bearer-токен. Заполни оба поля в настройках MCP-клиента.</string>
-    <string name="flux_ai_agent_confirm_message">Flux AI хочет запустить инструмент, который может изменить проект. Проверь инструмент и аргументы перед подтверждением.\n\nИнструмент: %1$s\nАргументы: %2$s</string>
+    <string name="flux_ai_agent_confirm_message">Flux AI хочет запустить MCP-инструмент. Он может изменить проект или отправить содержимое исходников выбранному провайдеру. Проверь инструмент и аргументы перед подтверждением.\n\nИнструмент: %1$s\nАргументы: %2$s</string>
     <string name="flux_ai_empty_answer">Провайдер вернул пустой ответ.</string>
     <string name="flux_ai_tool_limit_reached">Достигнут лимит MCP-вызовов для одного сообщения. Выполнение безопасно остановлено.</string>
     <string name="flux_ai_welcome">Flux AI готов. Настрой API-провайдера для начала работы. Проект: %1$s</string>
