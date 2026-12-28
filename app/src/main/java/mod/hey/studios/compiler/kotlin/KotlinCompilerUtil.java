@@ -8,8 +8,6 @@ import java.util.List;
 
 import a.a.a.ProjectBuilder;
 import a.a.a.yq;
-import com.besome.sketch.editor.manage.library.designsystems.ComposeCompilerPluginInstaller;
-import com.besome.sketch.editor.manage.library.designsystems.DesignSystemProjectConfig;
 import pro.sketchware.utility.FilePathUtil;
 
 public class KotlinCompilerUtil {
@@ -68,24 +66,12 @@ public class KotlinCompilerUtil {
     static List<File> getCompilerPlugins(yq workspace) {
         String scId = workspace.sc_id;
 
-        boolean composeEnabled = DesignSystemProjectConfig.hasAnyComposeSystem(scId);
-        if (composeEnabled && !ComposeCompilerPluginInstaller.activate(scId)) {
-            throw new IllegalStateException(
-                    "Compose is enabled, but its compiler plugin is missing or incompatible. "
-                            + "Open the project Library Manager and re-enable a Compose system."
-            );
-        }
-
         File pluginDir = new File(new FilePathUtil().getPathKotlinCompilerPlugins(scId));
         if (!pluginDir.exists()) {
             return Collections.emptyList();
         }
 
-        File[] children = pluginDir.listFiles(file ->
-                file.getName().endsWith(".jar")
-                        && (!file.getName().startsWith("compose-compiler-")
-                            || (composeEnabled
-                                && ComposeCompilerPluginInstaller.isCurrentPluginFile(file))));
+        File[] children = pluginDir.listFiles(c -> c.getName().endsWith(".jar"));
         if (children == null) {
             return Collections.emptyList();
         }
