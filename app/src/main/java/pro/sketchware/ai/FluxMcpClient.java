@@ -45,8 +45,11 @@ public final class FluxMcpClient {
                     && annotations.get("readOnlyHint").getAsBoolean();
             destructive = annotations.has("destructiveHint")
                     && annotations.get("destructiveHint").getAsBoolean();
-            // Unknown tools are treated as write-capable; only explicitly read-only tools auto-run.
-            requiresConfirmation = destructive || !readOnly;
+            // Unknown tools are treated as write-capable. Reading file contents also needs
+            // approval because those contents are returned to the configured AI provider.
+            boolean sendsSourceContent = "flux_file_read".equals(name)
+                    || "flux_file_search".equals(name);
+            requiresConfirmation = destructive || !readOnly || sendsSourceContent;
         }
     }
 
