@@ -1111,4 +1111,5 @@ ACTION_VIEW
     <string name="flux_ai_no_project">no project selected</string>
     <string name="flux_ai_history_reset">The saved chat could not be read and was reset.</string>
     <string name="flux_ai_history_save_failed">Could not save encrypted chat history: %1$s</string>
+    <string name="flux_ai_tool_support_unavailable">This provider/model does not accept function-calling requests. Chat is continuing without automatic MCP tools: %1$s</string>
 </resources>
