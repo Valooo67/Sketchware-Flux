@@ -175,7 +175,10 @@ public final class FluxAiClient {
             throw new IllegalArgumentException("The API key is too long.");
         }
         boolean streaming = listener != null;
-        if (streaming) payload.addProperty("stream", true);
+        if (streaming) {
+            payload.addProperty("stream", true);
+            listener.onRoundStart();
+        }
 
         HttpURLConnection connection = (HttpURLConnection) uri.toURL().openConnection();
         try {
@@ -214,7 +217,6 @@ public final class FluxAiClient {
             String response = readBounded(responseStream);
             Completion completion = parseCompletion(response);
             if (streaming && !completion.content.isEmpty()) {
-                listener.onRoundStart();
                 listener.onText(completion.content);
             }
             return completion;
