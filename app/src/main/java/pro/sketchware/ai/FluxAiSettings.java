@@ -24,6 +24,8 @@ public final class FluxAiSettings {
     private static final String KEY_MAX_TOKENS = "max_tokens";
     private static final String KEY_MCP_ENDPOINT = "mcp_endpoint";
     private static final String KEY_MCP_TOKEN = "mcp_token";
+    private static final String KEY_HISTORY_PREFIX = "history_";
+    private static final int MAX_HISTORY_CHARS = 512 * 1024;
 
     private FluxAiSettings() {
     }
@@ -105,6 +107,38 @@ public final class FluxAiSettings {
             values.edit().remove(KEY_MCP_ENDPOINT).remove(KEY_MCP_TOKEN).apply();
             return new McpConfig("", "");
         }
+    }
+
+    /** Encrypted, project-scoped chat transcript. The transcript never leaves this device here. */
+    public static void saveHistory(Context context, String projectId, String json) throws Exception {
+        if (json == null) json = "";
+        if (json.length() > MAX_HISTORY_CHARS) {
+            throw new IllegalArgumentException("Chat history exceeded the 512 KiB local limit.");
+        }
+        prefs(context).edit().putString(historyKey(projectId), encrypt(json)).apply();
+    }
+
+    public static String loadHistory(Context context, String projectId) {
+        SharedPreferences values = prefs(context);
+        String key = historyKey(projectId);
+        try {
+            return decrypt(values.getString(key, null));
+        } catch (Exception e) {
+            values.edit().remove(key).apply();
+            return "";
+        }
+    }
+
+    public static void clearHistory(Context context, String projectId) {
+        prefs(context).edit().remove(historyKey(projectId)).apply();
+    }
+
+    private static String historyKey(String projectId) {
+        String id = projectId == null || projectId.isEmpty() ? "default" : projectId;
+        if (!id.matches("[A-Za-z0-9_-]{1,64}")) {
+            throw new IllegalArgumentException("Invalid project ID for chat history.");
+        }
+        return KEY_HISTORY_PREFIX + id;
     }
 
     public static void clear(Context context) {
