@@ -21,9 +21,13 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import pro.sketchware.R;
 import pro.sketchware.mcp.FluxMcpWorkspace;
@@ -44,6 +48,8 @@ public class FluxAiActivity extends BaseAppCompatActivity {
     private MaterialButton sendButton;
     private TextView statusView;
     private boolean sending;
+    private TextView currentStreamBubble;
+    private StringBuilder currentStreamText;
 
     @Override
     public void onCreate(Bundle state) {
@@ -53,9 +59,8 @@ public class FluxAiActivity extends BaseAppCompatActivity {
             projectId = "";
         }
         setContentView(createContent());
-        addMessage("Flux AI", "AI Core готов. Настрой API, чтобы начать диалог. Проект: "
-                + (projectId.isEmpty() ? "не выбран" : projectId));
         history.add(new FluxAiClient.Message("system", systemPrompt()));
+        restoreHistory();
     }
 
     private View createContent() {
@@ -140,7 +145,9 @@ public class FluxAiActivity extends BaseAppCompatActivity {
                 + "The active project ID is " + (projectId.isEmpty() ? "none" : projectId) + ". "
                 + "Sketchware projects use their native .sketchware/data/<project-id>/files structure; "
                 + "they are not Gradle projects. Do not invent files or claim that you changed a project. "
-                + "The user can inspect and run available MCP tools from the MCP panel.");
+                + "When MCP tools are supplied, use them to inspect or edit this project instead of pretending. "
+                + "Only explicitly read-only tools may run without confirmation; every write or unknown tool "
+                + "requires the user's approval. Never attempt deletion without explicit confirmation.");
         if (!projectId.isEmpty()) {
             try {
                 FluxMcpWorkspace workspace = new FluxMcpWorkspace(projectId);
@@ -168,19 +175,56 @@ public class FluxAiActivity extends BaseAppCompatActivity {
         promptInput.setText("");
         addMessage(getString(R.string.flux_ai_you), prompt);
         history.add(new FluxAiClient.Message("user", prompt));
-        while (history.size() > 25) history.remove(1);
+        trimHistory();
         sending = true;
         sendButton.setEnabled(false);
         statusView.setText(R.string.flux_ai_sending);
 
         List<FluxAiClient.Message> requestHistory = new ArrayList<>(history);
+        FluxAiSettings.McpConfig mcpConfig = FluxAiSettings.loadMcp(this);
+        FluxAiClient.StreamListener streamListener = new FluxAiClient.StreamListener() {
+            @Override
+            public void onRoundStart() {
+                main.post(() -> {
+                    currentStreamBubble = null;
+                    currentStreamText = new StringBuilder();
+                });
+            }
+
+            @Override
+            public void onText(String delta) {
+                main.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (currentStreamBubble == null) {
+                        currentStreamBubble = addMessage(getString(R.string.flux_ai_name), "");
+                        currentStreamText = new StringBuilder();
+                    }
+                    currentStreamText.append(delta);
+                    currentStreamBubble.setText(getString(R.string.flux_ai_name)
+                            + "\n" + currentStreamText);
+                    scrollToBottom();
+                });
+            }
+        };
+
         executor.execute(() -> {
             try {
-                String answer = FluxAiClient.complete(config, requestHistory);
+                AgentResult result = runAgent(config, mcpConfig, requestHistory, streamListener);
                 main.post(() -> {
                     if (isFinishing()) return;
-                    history.add(new FluxAiClient.Message("assistant", answer));
-                    addMessage(getString(R.string.flux_ai_name), answer);
+                    history.clear();
+                    history.addAll(result.messages);
+                    trimHistory();
+                    persistHistory();
+                    mcpTools.clear();
+                    mcpTools.addAll(result.tools);
+                    if (result.warning != null) {
+                        addMessage(getString(R.string.flux_ai_mcp_warning), result.warning);
+                    }
+                    if (result.answer.isEmpty() && currentStreamBubble == null) {
+                        addMessage(getString(R.string.flux_ai_name),
+                                getString(R.string.flux_ai_empty_answer));
+                    }
                     statusView.setText(R.string.flux_ai_ready);
                     finishSending();
                 });
@@ -194,6 +238,201 @@ public class FluxAiActivity extends BaseAppCompatActivity {
                 });
             }
         });
+    }
+
+    private AgentResult runAgent(FluxAiSettings.Config config,
+                                 FluxAiSettings.McpConfig mcpConfig,
+                                 List<FluxAiClient.Message> initialHistory,
+                                 FluxAiClient.StreamListener listener) throws Exception {
+        List<FluxAiClient.Message> working = new ArrayList<>(initialHistory);
+        List<FluxMcpClient.Tool> tools = Collections.emptyList();
+        String warning = null;
+        boolean mcpConfigured = mcpConfig != null
+                && (!mcpConfig.endpoint.isEmpty() || !mcpConfig.token.isEmpty());
+        if (mcpConfigured) {
+            if (mcpConfig.endpoint.isEmpty() || mcpConfig.token.isEmpty()) {
+                warning = getString(R.string.flux_ai_mcp_config_incomplete);
+            } else {
+                try {
+                    tools = FluxMcpClient.listTools(mcpConfig.endpoint, mcpConfig.token);
+                    if (tools.size() > 64) {
+                        tools = new ArrayList<>(tools.subList(0, 64));
+                    }
+                } catch (Exception error) {
+                    warning = safeError(error);
+                }
+            }
+        }
+
+        int executedCalls = 0;
+        String answer = "";
+        for (int round = 0; round < 5; round++) {
+            List<FluxMcpClient.Tool> offeredTools = round < 5 ? tools : Collections.emptyList();
+            FluxAiClient.Completion completion = FluxAiClient.completeResponse(
+                    config, working, offeredTools, listener);
+            working.add(completion.asAssistantMessage());
+            if (completion.toolCalls.isEmpty()) {
+                answer = completion.content;
+                return new AgentResult(working, tools, warning, answer);
+            }
+
+            for (FluxAiClient.ToolCall call : completion.toolCalls) {
+                FluxMcpClient.Tool tool = findTool(tools, call.name);
+                String toolResult;
+                if (tool == null) {
+                    toolResult = "Tool is not available on the configured MCP server.";
+                } else if (call.arguments.has("_flux_parse_error")) {
+                    toolResult = call.arguments.get("_flux_parse_error").getAsString();
+                } else if (executedCalls >= 12) {
+                    toolResult = "The per-message MCP tool-call limit (12) was reached.";
+                } else {
+                    boolean approved = !tool.requiresConfirmation
+                            || requestToolConfirmation(tool, call.arguments);
+                    if (!approved) {
+                        toolResult = "Cancelled by the user. No operation was performed.";
+                    } else {
+                        JsonObject arguments = call.arguments.deepCopy();
+                        if ("flux_file_delete".equals(tool.name)) {
+                            arguments.addProperty("confirm", true);
+                        }
+                        try {
+                            toolResult = FluxMcpClient.callTool(
+                                    mcpConfig.endpoint, mcpConfig.token, tool.name, arguments);
+                            executedCalls++;
+                        } catch (Exception error) {
+                            toolResult = "Tool error: " + safeError(error);
+                        }
+                    }
+                }
+                working.add(FluxAiClient.Message.toolResult(call.id, toolResult));
+                final String shownResult = toolResult;
+                main.post(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        addMessage(getString(R.string.flux_ai_mcp_result, call.name), shownResult);
+                    }
+                });
+            }
+        }
+
+        // One final response without tools ensures the model summarizes completed work
+        // instead of starting another unbounded tool-call cycle.
+        FluxAiClient.Completion finalCompletion = FluxAiClient.completeResponse(
+                config, working, Collections.emptyList(), listener);
+        working.add(finalCompletion.asAssistantMessage());
+        answer = finalCompletion.content;
+        if (!finalCompletion.toolCalls.isEmpty()) {
+            answer = getString(R.string.flux_ai_tool_limit_reached);
+            working.add(new FluxAiClient.Message("assistant", answer));
+        }
+        return new AgentResult(working, tools, warning, answer);
+    }
+
+    private FluxMcpClient.Tool findTool(List<FluxMcpClient.Tool> tools, String name) {
+        for (FluxMcpClient.Tool tool : tools) {
+            if (tool.name.equals(name)) return tool;
+        }
+        return null;
+    }
+
+    private boolean requestToolConfirmation(FluxMcpClient.Tool tool, JsonObject arguments)
+            throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicBoolean approved = new AtomicBoolean(false);
+        String details = arguments.toString();
+        if (details.length() > 1800) details = details.substring(0, 1800) + "…";
+        final String displayedArguments = details;
+        main.post(() -> {
+            if (isFinishing() || isDestroyed()) {
+                latch.countDown();
+                return;
+            }
+            String message = getString(R.string.flux_ai_agent_confirm_message,
+                    tool.name, displayedArguments);
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.flux_ai_confirm_tool)
+                    .setMessage(message)
+                    .setNegativeButton(R.string.flux_ai_cancel,
+                            (dialog, which) -> latch.countDown())
+                    .setPositiveButton(R.string.flux_ai_confirm_run, (dialog, which) -> {
+                        approved.set(true);
+                        latch.countDown();
+                    })
+                    .setOnCancelListener(dialog -> latch.countDown())
+                    .show();
+        });
+        return latch.await(3, TimeUnit.MINUTES) && approved.get();
+    }
+
+    private static final class AgentResult {
+        final List<FluxAiClient.Message> messages;
+        final List<FluxMcpClient.Tool> tools;
+        final String warning;
+        final String answer;
+
+        AgentResult(List<FluxAiClient.Message> messages, List<FluxMcpClient.Tool> tools,
+                    String warning, String answer) {
+            this.messages = messages;
+            this.tools = tools;
+            this.warning = warning;
+            this.answer = answer == null ? "" : answer;
+        }
+    }
+
+    private void restoreHistory() {
+        String saved = FluxAiSettings.loadHistory(this, projectId);
+        if (saved.isEmpty()) {
+            addMessage(getString(R.string.flux_ai_name),
+                    getString(R.string.flux_ai_welcome, projectId.isEmpty()
+                            ? getString(R.string.flux_ai_no_project) : projectId));
+            return;
+        }
+        try {
+            com.google.gson.JsonElement parsed = JsonParser.parseString(saved);
+            if (!parsed.isJsonArray()) throw new IllegalArgumentException("Invalid chat history.");
+            for (com.google.gson.JsonElement element : parsed.getAsJsonArray()) {
+                if (!element.isJsonObject()) continue;
+                FluxAiClient.Message message = FluxAiClient.Message.fromJson(element.getAsJsonObject());
+                if ("system".equals(message.role)) continue;
+                history.add(message);
+                showStoredMessage(message);
+            }
+            if (history.size() == 1) {
+                addMessage(getString(R.string.flux_ai_name),
+                        getString(R.string.flux_ai_welcome, projectId.isEmpty()
+                                ? getString(R.string.flux_ai_no_project) : projectId));
+            }
+            trimHistory();
+        } catch (Exception error) {
+            FluxAiSettings.clearHistory(this, projectId);
+            addMessage(getString(R.string.flux_ai_error),
+                    getString(R.string.flux_ai_history_reset));
+        }
+    }
+
+    private void showStoredMessage(FluxAiClient.Message message) {
+        String author;
+        if ("user".equals(message.role)) author = getString(R.string.flux_ai_you);
+        else if ("tool".equals(message.role)) author = getString(R.string.flux_ai_mcp);
+        else author = getString(R.string.flux_ai_name);
+        if (message.content != null && !message.content.isEmpty()) {
+            addMessage(author, message.content);
+        }
+    }
+
+    private void persistHistory() {
+        try {
+            JsonArray saved = new JsonArray();
+            for (int i = 1; i < history.size(); i++) {
+                saved.add(history.get(i).toJson());
+            }
+            FluxAiSettings.saveHistory(this, projectId, saved.toString());
+        } catch (Exception error) {
+            statusView.setText(getString(R.string.flux_ai_history_save_failed, safeError(error)));
+        }
+    }
+
+    private void trimHistory() {
+        while (history.size() > 45) history.remove(1);
     }
 
     private void finishSending() {
@@ -361,7 +600,7 @@ public class FluxAiActivity extends BaseAppCompatActivity {
                         statusView.setText(R.string.flux_ai_invalid_tool_arguments);
                         return;
                     }
-                    if (tool.destructive) {
+                    if (tool.requiresConfirmation) {
                         new MaterialAlertDialogBuilder(this)
                                 .setTitle(R.string.flux_ai_confirm_tool)
                                 .setMessage(getString(R.string.flux_ai_confirm_tool_message, tool.name))
@@ -436,7 +675,7 @@ public class FluxAiActivity extends BaseAppCompatActivity {
         return params;
     }
 
-    private void addMessage(String author, String message) {
+    private TextView addMessage(String author, String message) {
         TextView bubble = new TextView(this);
         bubble.setText(author + "\n" + message);
         bubble.setTextSize(14);
@@ -450,6 +689,7 @@ public class FluxAiActivity extends BaseAppCompatActivity {
         params.bottomMargin = dp(9);
         transcript.addView(bubble, params);
         scrollToBottom();
+        return bubble;
     }
 
     private void scrollToBottom() {
