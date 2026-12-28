@@ -96,6 +96,7 @@
         <activity android:name="pro.sketchware.activities.visualeditor.FluxHierarchyActivity" android:exported="false" />
         <activity android:name="pro.sketchware.project.ProjectExplorerActivity" android:exported="false" />
         <activity android:name="pro.sketchware.mcp.McpServerActivity" android:exported="false" />
+        <activity android:name="pro.sketchware.ai.FluxAiActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <service
             android:name="pro.sketchware.mcp.FluxMcpServerService"
             android:exported="false" />

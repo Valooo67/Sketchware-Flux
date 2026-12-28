@@ -65,6 +65,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     private static final int MENU_DELETE_SELECTED = 11;
     private static final int MENU_CLEAR_SELECTION = 12;
     private static final int MENU_MCP_SERVER = 13;
+    private static final int MENU_AI_ASSISTANT = 14;
 
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
     private final List<File> entries = new ArrayList<>();
@@ -172,6 +173,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                 .setEnabled(!pendingFiles.isEmpty());
         menu.add(Menu.NONE, MENU_MANIFEST, Menu.NONE, R.string.project_explorer_manifest);
         menu.add(Menu.NONE, MENU_MCP_SERVER, Menu.NONE, R.string.project_explorer_mcp_server);
+        menu.add(Menu.NONE, MENU_AI_ASSISTANT, Menu.NONE, R.string.flux_ai_title);
         if (selectionMode) {
             menu.add(Menu.NONE, MENU_SELECT_ALL, Menu.NONE, R.string.project_explorer_select_all);
             menu.add(Menu.NONE, MENU_COPY_SELECTED, Menu.NONE, R.string.project_explorer_copy_selected);
@@ -209,6 +211,9 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                     return true;
                 case MENU_MCP_SERVER:
                     openMcpServer();
+                    return true;
+                case MENU_AI_ASSISTANT:
+                    openFluxAi();
                     return true;
                 case MENU_SELECT_ALL:
                     selectAllVisible();
@@ -775,6 +780,12 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     private void openMcpServer() {
         Intent intent = new Intent(this, pro.sketchware.mcp.McpServerActivity.class);
         intent.putExtra(pro.sketchware.mcp.FluxMcpServerService.EXTRA_PROJECT_ID, projectId);
+        startActivity(intent);
+    }
+
+    private void openFluxAi() {
+        Intent intent = new Intent(this, pro.sketchware.ai.FluxAiActivity.class);
+        intent.putExtra(pro.sketchware.ai.FluxAiActivity.EXTRA_PROJECT_ID, projectId);
         startActivity(intent);
     }
 

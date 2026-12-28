@@ -6,11 +6,13 @@ on:
       - main
       - feature/project-freedom
       - feature/flux-mcp-server
+      - feature/flux-ai-core
   pull_request:
     branches:
       - main
       - feature/native-toolchain-foundation
       - feature/project-freedom
+      - feature/flux-mcp-server
   workflow_dispatch:
 
 permissions:
