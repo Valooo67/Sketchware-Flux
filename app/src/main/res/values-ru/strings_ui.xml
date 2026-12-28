@@ -17,6 +17,4 @@
     <string name="manifest_injection_reset_manifest_source_message">Будет удалён пользовательский AndroidManifest.xml, после чего снова будет использоваться манифест, автоматически сформированный из настроек проекта.</string>
     <string name="manifest_injection_reset_manifest_source_done">Пользовательский исходник удалён. Снова будет использоваться автоматически сформированный манифест.</string>
     <string name="manifest_injection_reset_manifest_source_failed">Не удалось удалить пользовательский исходник манифеста.</string>
-    <string name="storage_sketchware_used">Использование Sketchware Flux</string>
-    <string name="property_design_style">Стиль дизайна</string>
-</resources>
+    <string name="storage_sketchware_used">Использование Sketchware Flux</string></resources>
