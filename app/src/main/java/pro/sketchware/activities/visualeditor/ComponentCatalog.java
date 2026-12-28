@@ -15,27 +15,19 @@ public final class ComponentCatalog {
     private ComponentCatalog() {}
 
     public static final String[] BROWSE_FILTERS = {
-            "All", "Material 2", "Material 3", "Material 3 Expressive", "Compose Material 3",
-            "Apple HIG · iOS 18", "Apple Liquid Glass · iOS 27", "Microsoft Fluent 2",
-            "IBM Carbon", "Ant Design", "Neumorphism", "Neo-Brutalism",
-            "Retro / Synthwave", "Glassmorphism", "Frosted Glass", "Layout primitives"
+            "All", "Material 2", "Material 3", "Apple HIG · iOS 18",
+            "Apple Liquid Glass · iOS 27", "Microsoft Fluent 2", "IBM Carbon", "Ant Design",
+            "Layout primitives"
     };
 
     public static final String[] SOURCES = {
             "Material 2",
             "Material 3",
-            "Material 3 Expressive",
-            "Compose Material 3",
             "Apple HIG · iOS 18",
             "Apple Liquid Glass · iOS 27",
             "Microsoft Fluent 2",
             "IBM Carbon",
             "Ant Design",
-            "Neumorphism",
-            "Neo-Brutalism",
-            "Retro / Synthwave",
-            "Glassmorphism",
-            "Frosted Glass",
             "Layout primitives"
     };
 
@@ -298,66 +290,6 @@ public final class ComponentCatalog {
 
     public static List<String> getVariants(String source, String type) {
         List<String> values = new ArrayList<>();
-
-        if ("Compose Material 3".equals(source)) {
-            if ("Button".equals(type)) Collections.addAll(values,
-                    "Filled", "Tonal", "Outlined", "Elevated", "Text");
-            else if ("Icon Button".equals(type)) Collections.addAll(values,
-                    "Filled", "Tonal", "Outlined", "Standard");
-            else if ("Floating Action Button".equals(type)) Collections.addAll(values,
-                    "Default", "Large");
-            else values.add("Default");
-            return values;
-        }
-
-        if ("Material 3 Expressive".equals(source)) {
-            if ("Button".equals(type)) Collections.addAll(values,
-                    "Filled", "Tonal", "Outlined", "Elevated", "Text");
-            else if ("Icon Button".equals(type)) Collections.addAll(values,
-                    "Filled", "Tonal", "Outlined", "Standard");
-            else if ("Floating Action Button".equals(type)) Collections.addAll(values,
-                    "Default", "Medium", "Large");
-            else if ("Bottom Navigation".equals(type)) Collections.addAll(values, "Expressive");
-            else values.add("Default");
-            return values;
-        }
-
-        // Optional native style packs are browsable per component; they do not
-        // change the project theme and never borrow another system's variants.
-        if ("Neumorphism".equals(source) || "Neo-Brutalism".equals(source)
-                || "Retro / Synthwave".equals(source) || "Glassmorphism".equals(source)
-                || "Frosted Glass".equals(source)) {
-            if ("Button".equals(type) || "Icon Button".equals(type)
-                    || "Floating Action Button".equals(type)) {
-                if ("Neumorphism".equals(source)) Collections.addAll(values, "Raised", "Inset", "Flat");
-                else if ("Neo-Brutalism".equals(source)) Collections.addAll(values, "Primary", "Secondary", "Outline", "Text");
-                else if ("Retro / Synthwave".equals(source)) Collections.addAll(values, "Neon", "Outline", "Ghost");
-                else if ("Glassmorphism".equals(source)) Collections.addAll(values, "Glass", "Tinted", "Clear");
-                else Collections.addAll(values, "Frosted", "Clear Frost", "Tinted");
-            } else if ("Card".equals(type)) {
-                if ("Neumorphism".equals(source)) Collections.addAll(values, "Raised", "Inset", "Flat");
-                else if ("Neo-Brutalism".equals(source)) Collections.addAll(values, "Hard Shadow", "Outline", "Flat");
-                else if ("Retro / Synthwave".equals(source)) Collections.addAll(values, "Neon Panel", "Dark Panel", "Holo");
-                else if ("Glassmorphism".equals(source)) Collections.addAll(values, "Glass", "Tinted Glass", "Clear");
-                else Collections.addAll(values, "Frosted", "Dense Frost", "Clear Frost");
-            } else if ("Text Field".equals(type) || "Text Area".equals(type)
-                    || "Password Field".equals(type) || "Number Input".equals(type)
-                    || "Search Field".equals(type) || "Dropdown".equals(type)
-                    || "Select".equals(type) || "Combobox".equals(type)) {
-                if ("Neumorphism".equals(source)) Collections.addAll(values, "Inset", "Raised", "Underline");
-                else if ("Neo-Brutalism".equals(source)) Collections.addAll(values, "Outlined", "Filled", "Offset");
-                else if ("Retro / Synthwave".equals(source)) Collections.addAll(values, "Neon Border", "Dark", "Holographic");
-                else if ("Glassmorphism".equals(source)) Collections.addAll(values, "Glass", "Tinted", "Borderless");
-                else Collections.addAll(values, "Frosted", "Dense Frost", "Borderless");
-            } else {
-                // The native packs expose variants only for controls that have
-                // distinct generated runtime drawables; all other controls use
-                // the pack's consistent base component treatment.
-                values.add("Default");
-            }
-            return values;
-        }
-
         if ("Button".equals(type) || "Icon Button".equals(type)
                 || "Floating Action Button".equals(type)) {
             if ("Apple Liquid Glass · iOS 27".equals(source)) {
