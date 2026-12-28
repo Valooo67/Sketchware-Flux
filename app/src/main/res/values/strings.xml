@@ -1076,7 +1076,7 @@ ACTION_VIEW
     <string name="flux_ai_temperature">Temperature (0–2)</string>
     <string name="flux_ai_max_tokens">Maximum output tokens</string>
     <string name="flux_ai_cloudflare_preset">Use Cloudflare Workers AI preset</string>
-    <string name="flux_ai_endpoint_hint">OpenAI-compatible chat-completions endpoint. For Cloudflare, replace YOUR_ACCOUNT_ID and use an API token with Workers AI access. Remote endpoints must use HTTPS.</string>
+    <string name="flux_ai_endpoint_hint">OpenAI-compatible Chat Completions endpoint. For Cloudflare, replace YOUR_ACCOUNT_ID and use an API token with Workers AI access. Choose a model that supports function calling to enable automatic MCP tools. Remote endpoints must use HTTPS.</string>
     <string name="flux_ai_invalid_parameters">Temperature or token limit is invalid.</string>
     <string name="flux_ai_mcp_endpoint">MCP endpoint URL</string>
     <string name="flux_ai_mcp_token">MCP bearer token</string>
@@ -1093,7 +1093,7 @@ ACTION_VIEW
     <string name="flux_ai_tool_arguments_hint">Enter arguments as a JSON object. Review the operation before running it.</string>
     <string name="flux_ai_invalid_tool_arguments">Tool arguments must be a valid JSON object.</string>
     <string name="flux_ai_confirm_tool">Confirm MCP operation</string>
-    <string name="flux_ai_confirm_tool_message">This tool is marked as potentially destructive: %1$s. Review its arguments and confirm before continuing.</string>
+    <string name="flux_ai_confirm_tool_message">This tool is not explicitly marked read-only and may modify project data: %1$s. Review its arguments and confirm before continuing.</string>
     <string name="flux_ai_confirm_run">Confirm &amp; run</string>
     <string name="flux_ai_tool_running">Running %1$s…</string>
     <string name="flux_ai_mcp_result">MCP result · %1$s</string>
