@@ -5,24 +5,22 @@ import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.util.Log;
 import android.widget.CompoundButton;
-import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.EditText;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.widget.RelativeLayout;
 import android.widget.LinearLayout;
 
 import androidx.appcompat.widget.SwitchCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.appcompat.widget.LinearLayoutCompat;
 import androidx.appcompat.widget.ActionMenuView;
 
@@ -53,7 +51,6 @@ public final class FrostedGlassStyler {
     private static final WeakHashMap<BlurTarget, FrostedGlassStyler> INSTALLED =
             new WeakHashMap<>();
     private static final String COMPONENT_PREVIEW_TAG = "flux_component_preview_canvas";
-    private static final String DRAWER_WRAPPER_TAG = "flux_frosted_drawer_wrapper";
 
     private final WeakReference<Activity> activityRef;
     private final WeakReference<BlurTarget> targetRef;
@@ -72,210 +69,50 @@ public final class FrostedGlassStyler {
             return;
         }
 
-        try {
-            View contentView = activity.findViewById(android.R.id.content);
-            if (!(contentView instanceof ViewGroup)) return;
-            ViewGroup content = (ViewGroup) contentView;
-            BlurTarget target = null;
-            View explicitTarget = activity.findViewById(pro.sketchware.R.id.flux_blur_target);
-            if (explicitTarget instanceof BlurTarget) {
-                target = (BlurTarget) explicitTarget;
-            } else if (content.getChildCount() == 1
-                    && content.getChildAt(0) instanceof BlurTarget) {
-                target = (BlurTarget) content.getChildAt(0);
-            } else if (content.getChildCount() == 1
-                    && content.getChildAt(0) instanceof DrawerLayout
-                    && hasDirectBlurTarget((DrawerLayout) content.getChildAt(0))) {
-                DrawerLayout drawer = (DrawerLayout) content.getChildAt(0);
-                for (int i = 0; i < drawer.getChildCount(); i++) {
-                    if (drawer.getChildAt(i) instanceof BlurTarget) {
-                        target = (BlurTarget) drawer.getChildAt(i);
-                        break;
-                    }
-                }
-            } else if (content.getChildCount() == 1
-                    && content.getChildAt(0) instanceof DrawerLayout) {
-                // For activities whose root is DrawerLayout (including the
-                // visual designer), keep the drawer outside the sampled target.
-                // This gives the drawer a real sibling backdrop to blur.
-                DrawerLayout drawer = (DrawerLayout) content.getChildAt(0);
-                ViewGroup.LayoutParams rootParams = drawer.getLayoutParams();
-                int count = drawer.getChildCount();
-                View[] children = new View[count];
-                DrawerLayout.LayoutParams[] params = new DrawerLayout.LayoutParams[count];
-                int contentIndex = -1;
-                for (int i = 0; i < count; i++) {
-                    children[i] = drawer.getChildAt(i);
-                    if (!(children[i].getLayoutParams() instanceof DrawerLayout.LayoutParams)) {
-                        return;
-                    }
-                    params[i] = new DrawerLayout.LayoutParams(
-                            (DrawerLayout.LayoutParams) children[i].getLayoutParams());
-                    if (params[i].gravity == Gravity.NO_GRAVITY) contentIndex = i;
-                }
-                if (contentIndex < 0) return;
-
-                View contentPane = children[contentIndex];
-                target = new BlurTarget(activity);
-                drawer.removeAllViews();
-                FrameLayout.LayoutParams paneParams = new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT);
-                target.addView(contentPane, paneParams);
-                drawer.addView(target, params[contentIndex]);
-                for (int i = 0; i < count; i++) {
-                    if (i != contentIndex) drawer.addView(children[i], params[i]);
-                }
-                content.removeView(drawer);
-                content.addView(drawer, rootParams);
-            } else {
-                int childCount = content.getChildCount();
-                if (childCount == 0) return;
-
-                // Snapshot the original hierarchy first. If any parent rejects the
-                // wrapper, restore every child before returning to the normal UI.
-                View[] children = new View[childCount];
-                ViewGroup.LayoutParams[] originalParams =
-                        new ViewGroup.LayoutParams[childCount];
-                for (int i = 0; i < childCount; i++) {
-                    children[i] = content.getChildAt(i);
-                    originalParams[i] = children[i].getLayoutParams();
-                }
-
-                target = new BlurTarget(activity);
-                try {
-                    for (int i = 0; i < children.length; i++) {
-                        View child = children[i];
-                        content.removeView(child);
-                        ViewGroup.LayoutParams sourceParams = originalParams[i];
-                        FrameLayout.LayoutParams frameParams;
-                        if (sourceParams == null) {
-                            frameParams = new FrameLayout.LayoutParams(
-                                    ViewGroup.LayoutParams.MATCH_PARENT,
-                                    ViewGroup.LayoutParams.MATCH_PARENT);
-                        } else if (sourceParams instanceof FrameLayout.LayoutParams) {
-                            frameParams = new FrameLayout.LayoutParams(
-                                    (FrameLayout.LayoutParams) sourceParams);
-                        } else {
-                            frameParams = new FrameLayout.LayoutParams(sourceParams);
-                        }
-                        target.addView(child, frameParams);
-                    }
-                    content.addView(target, new ViewGroup.LayoutParams(
+        View contentView = activity.findViewById(android.R.id.content);
+        if (!(contentView instanceof ViewGroup)) return;
+        ViewGroup content = (ViewGroup) contentView;
+        BlurTarget target;
+        View explicitTarget = activity.findViewById(pro.sketchware.R.id.flux_blur_target);
+        if (explicitTarget instanceof BlurTarget) {
+            target = (BlurTarget) explicitTarget;
+        } else if (content.getChildCount() == 1 && content.getChildAt(0) instanceof BlurTarget) {
+            target = (BlurTarget) content.getChildAt(0);
+        } else {
+            if (content.getChildCount() == 0) return;
+            // Wrap every top-level child, not merely the first nested BlurTarget.
+            // Legacy screens often place drawers or overlays beside their own
+            // local blur target; the app-wide capture must include those siblings.
+            target = new BlurTarget(activity);
+            while (content.getChildCount() > 0) {
+                View child = content.getChildAt(0);
+                ViewGroup.LayoutParams sourceParams = child.getLayoutParams();
+                content.removeViewAt(0);
+                FrameLayout.LayoutParams frameParams;
+                if (sourceParams == null) {
+                    frameParams = new FrameLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT));
-                } catch (RuntimeException error) {
-                    target.removeAllViews();
-                    for (int i = 0; i < children.length; i++) {
-                        View child = children[i];
-                        if (child.getParent() instanceof ViewGroup) {
-                            ((ViewGroup) child.getParent()).removeView(child);
-                        }
-                        if (child.getParent() == null) {
-                            content.addView(child,
-                                    Math.min(i, content.getChildCount()), originalParams[i]);
-                        }
-                    }
-                    Log.w("FrostedGlassStyler",
-                            "Could not install the root blur target; keeping the original layout",
-                            error);
-                    return;
+                            ViewGroup.LayoutParams.MATCH_PARENT);
+                } else if (sourceParams instanceof FrameLayout.LayoutParams) {
+                    frameParams = (FrameLayout.LayoutParams) sourceParams;
+                } else {
+                    // The new parent is a FrameLayout. Convert the old root params
+                    // instead of handing Coordinator/Drawer/Constraint params to it.
+                    frameParams = new FrameLayout.LayoutParams(sourceParams);
                 }
+                target.addView(child, frameParams);
             }
-
-            if (target == null) return;
-            FrostedGlassStyler styler = INSTALLED.get(target);
-            if (styler == null) {
-                styler = new FrostedGlassStyler(activity, target);
-                INSTALLED.put(target, styler);
-                ViewTreeObserver observer = target.getViewTreeObserver();
-                if (observer.isAlive()) {
-                    observer.addOnGlobalLayoutListener(styler.layoutListener);
-                }
-            }
-            styler.scan();
-            installDrawerBackdrop(activity, target);
-        } catch (RuntimeException error) {
-            // Appearance is optional: never let an unsupported root/container
-            // contract crash an otherwise usable activity.
-            Log.w("FrostedGlassStyler",
-                    "Could not initialize Frosted Glass for " + activity.getClass().getName(),
-                    error);
+            content.addView(target, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
-    }
 
-    private static boolean hasDirectBlurTarget(DrawerLayout drawer) {
-        for (int i = 0; i < drawer.getChildCount(); i++) {
-            if (drawer.getChildAt(i) instanceof BlurTarget) return true;
+        FrostedGlassStyler styler = INSTALLED.get(target);
+        if (styler == null) {
+            styler = new FrostedGlassStyler(activity, target);
+            INSTALLED.put(target, styler);
+            target.getViewTreeObserver().addOnGlobalLayoutListener(styler.layoutListener);
         }
-        return false;
-    }
-
-    /**
-     * Drawer panels are siblings of the scrolling content target in the
-     * supported DrawerLayout structure. Wrap each drawer in a FrameLayout so
-     * its BlurView can sample the content target behind it without sampling
-     * itself or rearranging the drawer's internal layout.
-     */
-    private static void installDrawerBackdrop(Activity activity, BlurTarget target) {
-        View contentBranch = target;
-        android.view.ViewParent ancestor = contentBranch.getParent();
-        while (ancestor != null && !(ancestor instanceof DrawerLayout)) {
-            if (!(ancestor instanceof View)) return;
-            contentBranch = (View) ancestor;
-            ancestor = contentBranch.getParent();
-        }
-        if (!(ancestor instanceof DrawerLayout)) return;
-
-        DrawerLayout drawer = (DrawerLayout) ancestor;
-        ViewGroup.LayoutParams contentParams = contentBranch.getLayoutParams();
-        if (contentParams instanceof DrawerLayout.LayoutParams
-                && ((DrawerLayout.LayoutParams) contentParams).gravity != Gravity.NO_GRAVITY) {
-            // The target belongs to a drawer itself, not the content pane.
-            return;
-        }
-        for (int i = 0; i < drawer.getChildCount(); i++) {
-            View child = drawer.getChildAt(i);
-            if (child == contentBranch || DRAWER_WRAPPER_TAG.equals(child.getTag())) continue;
-            ViewGroup.LayoutParams rawParams = child.getLayoutParams();
-            if (!(rawParams instanceof DrawerLayout.LayoutParams)) continue;
-            DrawerLayout.LayoutParams drawerParams =
-                    new DrawerLayout.LayoutParams((DrawerLayout.LayoutParams) rawParams);
-            if (drawerParams.gravity == Gravity.NO_GRAVITY) continue;
-
-            FrameLayout wrapper = new FrameLayout(activity);
-            wrapper.setTag(DRAWER_WRAPPER_TAG);
-            GradientDrawable outline = new GradientDrawable();
-            outline.setColor(Color.TRANSPARENT);
-            outline.setCornerRadius(dpStatic(activity, 24));
-            wrapper.setBackground(outline);
-            wrapper.setClipToOutline(true);
-
-            BlurView blur = new BlurView(activity);
-            blur.setBackgroundColor(Color.TRANSPARENT);
-            blur.setOverlayColor(isNight(activity) ? 0x55313b49 : 0x55EAF1FC);
-            blur.setupWith(target).setBlurRadius(18f);
-            wrapper.addView(blur, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT));
-            drawer.removeViewAt(i);
-            // The drawer's own opaque root background would cover the
-            // backdrop. Its foreground children keep their own surfaces.
-            child.setBackgroundColor(Color.TRANSPARENT);
-            wrapper.addView(child, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT));
-            drawer.addView(wrapper, i, drawerParams);
-        }
-    }
-
-    private static boolean isNight(Activity activity) {
-        return (activity.getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-    }
-
-    private static int dpStatic(Activity activity, float value) {
-        return Math.round(value * activity.getResources().getDisplayMetrics().density);
+        styler.scan();
     }
 
     private void scan() {
@@ -298,6 +135,9 @@ public final class FrostedGlassStyler {
                 decorateCard(activity, target, (MaterialCardView) view);
             }
             if (decorated.put(view, Boolean.TRUE) == null) {
+                if (isBlurControl(view)) {
+                    wrapControlWithBlur(activity, target, view);
+                }
                 decorateSurface(activity, view);
             }
 
@@ -323,24 +163,107 @@ public final class FrostedGlassStyler {
         }
     }
 
-    /**
-     * Applies only the glass surface treatment here. A BlurView must sample a
-     * sibling backdrop target, never a target made from the card's own children.
-     * The old implementation wrapped the card contents in a local BlurTarget and
-     * sampled that same content, which blurred foreground controls and produced
-     * bright rectangular bands instead of a backdrop blur.
-     *
-     * Backdrop blur is installed by the screen layout where a real sibling
-     * BlurTarget/BlurView relationship can be guaranteed. Unsupported arbitrary
-     * card hierarchies are deliberately left as translucent glass, not faked.
-     */
-    private void decorateCard(Activity activity, BlurTarget rootTarget, MaterialCardView card) {
+    private void decorateCard(Activity activity, BlurTarget target, MaterialCardView card) {
         boolean dark = isDark(activity);
-        card.setCardBackgroundColor(dark ? 0x55313b49 : 0x55f4f8ff);
+        card.setCardBackgroundColor(dark ? 0x88313b49 : 0x88f4f8ff);
         card.setStrokeWidth(dp(activity, 1));
-        card.setStrokeColor(dark ? 0x667b8da4 : 0x6690a7c2);
+        card.setStrokeColor(dark ? 0x887b8da4 : 0x8890a7c2);
         card.setCardElevation(dp(activity, 1.5f));
         card.setClipToOutline(true);
+
+        if (containsBlurView(card)) return;
+        BlurView blur = new BlurView(activity);
+        blur.setOverlayColor(dark ? 0x55313b49 : 0x55f4f8ff);
+        blur.setBackgroundColor(Color.TRANSPARENT);
+        blur.setupWith(target).setBlurRadius(14f);
+        card.addView(blur, 0, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private boolean containsBlurView(ViewGroup group) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            if (group.getChildAt(i) instanceof BlurView) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Only controls with a simple, well-defined parent can be wrapped.
+     * Complex containers such as RecyclerView, Toolbar, and choice groups are
+     * deliberately excluded so their internal layout contracts remain intact.
+     */
+    private boolean isBlurControl(View view) {
+        if (view instanceof EditText && view.getParent() instanceof TextInputLayout) return false;
+        if (view instanceof RadioButton && view.getParent() instanceof RadioGroup) return false;
+        if (view instanceof MaterialButton && view.getParent() instanceof MaterialButtonToggleGroup) return false;
+        if (view instanceof Chip && view.getParent() instanceof ChipGroup) return false;
+        if (view instanceof TextView && view.getParent() instanceof ActionMenuView) return false;
+
+        return view instanceof MaterialButton
+                || view instanceof TextInputLayout
+                || view instanceof Chip
+                || view instanceof SwitchCompat
+                || view instanceof CompoundButton
+                || view instanceof Slider
+                || view instanceof ImageButton;
+    }
+
+    private boolean hasSafeBlurParent(ViewGroup parent) {
+        return parent instanceof LinearLayout
+                || parent instanceof LinearLayoutCompat
+                || parent instanceof FrameLayout
+                || parent instanceof RelativeLayout;
+    }
+
+    /**
+     * Adds the blur in a wrapper only for common linear/frame/relative parents.
+     * The wrapper receives the original parent LayoutParams; the control receives
+     * FrameLayout params. Complex parents are left untouched rather than risking
+     * measurement, touch, or accessibility regressions.
+     */
+    private void wrapControlWithBlur(Activity activity, BlurTarget target, View control) {
+        if (!(control.getParent() instanceof ViewGroup)) return;
+        ViewGroup parent = (ViewGroup) control.getParent();
+        if (!hasSafeBlurParent(parent)) return;
+
+        int index = parent.indexOfChild(control);
+        ViewGroup.LayoutParams originalParams = control.getLayoutParams();
+        if (index < 0 || originalParams == null) return;
+
+        boolean dark = isDark(activity);
+        FrameLayout wrapper = new FrameLayout(activity);
+        wrapper.setFocusable(false);
+        wrapper.setClickable(false);
+        wrapper.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+
+        float radius = control instanceof MaterialButton
+                ? ((MaterialButton) control).getCornerRadius()
+                : control instanceof Chip ? ((Chip) control).getChipCornerRadius()
+                : control instanceof SwitchCompat || control instanceof CompoundButton
+                    ? dp(activity, 24) : dp(activity, 12);
+        if (radius <= 0) radius = dp(activity, 12);
+
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(dark ? 0x55313b49 : 0x55f4f8ff);
+        surface.setCornerRadius(radius);
+        surface.setStroke(dp(activity, 1),
+                dark ? 0x667b8da4 : 0x6690a7c2);
+        wrapper.setBackground(surface);
+        wrapper.setClipToOutline(true);
+
+        BlurView blur = new BlurView(activity);
+        blur.setOverlayColor(dark ? 0x55313b49 : 0x55f4f8ff);
+        blur.setBackgroundColor(Color.TRANSPARENT);
+        blur.setupWith(target).setBlurRadius(12f);
+        wrapper.addView(blur, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        parent.removeViewAt(index);
+        control.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        wrapper.addView(control, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        parent.addView(wrapper, index, originalParams);
     }
 
     private void decorateSurface(Activity activity, View view) {
@@ -363,6 +286,8 @@ public final class FrostedGlassStyler {
             EditText input = (EditText) view;
             input.setBackgroundTintList(strokeList);
             input.setHintTextColor(dark ? 0xffaebed0 : 0xff647d9a);
+        } else if (view instanceof TextView && view.isClickable()) {
+            ((TextView) view).setBackgroundTintList(fillList);
         } else if (view instanceof ImageButton) {
             view.setBackgroundTintList(fillList);
         } else if (view instanceof Chip) {
