@@ -30,7 +30,9 @@ public final class FluxMcpClient {
         public final String name;
         public final String description;
         public final JsonObject inputSchema;
+        public final boolean readOnly;
         public final boolean destructive;
+        public final boolean requiresConfirmation;
 
         Tool(JsonObject value) {
             name = value.has("name") ? value.get("name").getAsString() : "";
@@ -39,8 +41,12 @@ public final class FluxMcpClient {
                     ? value.getAsJsonObject("inputSchema") : new JsonObject();
             JsonObject annotations = value.has("annotations") && value.get("annotations").isJsonObject()
                     ? value.getAsJsonObject("annotations") : new JsonObject();
+            readOnly = annotations.has("readOnlyHint")
+                    && annotations.get("readOnlyHint").getAsBoolean();
             destructive = annotations.has("destructiveHint")
                     && annotations.get("destructiveHint").getAsBoolean();
+            // Unknown tools are treated as write-capable; only explicitly read-only tools auto-run.
+            requiresConfirmation = destructive || !readOnly;
         }
     }
 
