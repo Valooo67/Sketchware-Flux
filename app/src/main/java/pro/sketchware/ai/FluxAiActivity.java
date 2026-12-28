@@ -267,9 +267,24 @@ public class FluxAiActivity extends BaseAppCompatActivity {
         int executedCalls = 0;
         String answer = "";
         for (int round = 0; round < 5; round++) {
-            List<FluxMcpClient.Tool> offeredTools = round < 5 ? tools : Collections.emptyList();
-            FluxAiClient.Completion completion = FluxAiClient.completeResponse(
-                    config, working, offeredTools, listener);
+            FluxAiClient.Completion completion;
+            try {
+                completion = FluxAiClient.completeResponse(config, working, tools, listener);
+            } catch (FluxAiClient.ApiException error) {
+                if (error.statusCode != 400 && error.statusCode != 422) throw error;
+                try {
+                    // Providers without SSE support may still support standard non-streaming chat.
+                    completion = FluxAiClient.completeResponse(config, working, tools, null);
+                } catch (FluxAiClient.ApiException compatibilityError) {
+                    if (tools.isEmpty() || (compatibilityError.statusCode != 400
+                            && compatibilityError.statusCode != 422)) throw compatibilityError;
+                    warning = getString(R.string.flux_ai_tool_support_unavailable,
+                            compatibilityError.getMessage());
+                    tools = Collections.emptyList();
+                    completion = FluxAiClient.completeResponse(
+                            config, working, tools, null);
+                }
+            }
             working.add(completion.asAssistantMessage());
             if (completion.toolCalls.isEmpty()) {
                 answer = completion.content;
