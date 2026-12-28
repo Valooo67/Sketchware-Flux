@@ -319,6 +319,7 @@ public class FluxAiActivity extends BaseAppCompatActivity {
                         }
                     }
                 }
+                toolResult = boundToolResult(toolResult);
                 working.add(FluxAiClient.Message.toolResult(call.id, toolResult));
                 final String shownResult = toolResult;
                 main.post(() -> {
@@ -347,6 +348,14 @@ public class FluxAiActivity extends BaseAppCompatActivity {
             if (tool.name.equals(name)) return tool;
         }
         return null;
+    }
+
+    private String boundToolResult(String value) {
+        if (value == null) return "";
+        final int maximum = 16 * 1024;
+        if (value.length() <= maximum) return value;
+        return value.substring(0, maximum)
+                + "\n\n[Flux AI: tool result truncated at 16 KiB to keep the model request bounded.]";
     }
 
     private boolean requestToolConfirmation(FluxMcpClient.Tool tool, JsonObject arguments)
@@ -630,7 +639,7 @@ public class FluxAiActivity extends BaseAppCompatActivity {
     }
 
     private void runTool(FluxMcpClient.Tool tool, JsonObject arguments, boolean confirmed) {
-        if (tool.name.equals("flux_file_delete") && confirmed && !arguments.has("confirm")) {
+        if (tool.name.equals("flux_file_delete") && confirmed) {
             arguments.addProperty("confirm", true);
         }
         FluxAiSettings.McpConfig config = FluxAiSettings.loadMcp(this);
