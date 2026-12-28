@@ -154,4 +154,5 @@
     <string name="flux_ai_no_project">проект не выбран</string>
     <string name="flux_ai_history_reset">Не удалось прочитать сохранённый диалог. История сброшена.</string>
     <string name="flux_ai_history_save_failed">Не удалось сохранить зашифрованную историю: %1$s</string>
+    <string name="flux_ai_tool_support_unavailable">Этот провайдер или модель не принимает запросы с function calling. Диалог продолжится без автоматических MCP-инструментов: %1$s</string>
 </resources>
