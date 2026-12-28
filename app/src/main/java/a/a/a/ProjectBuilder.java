@@ -85,6 +85,7 @@ import pro.sketchware.SketchApplication;
 import pro.sketchware.util.library.BuiltInLibraryManager;
 import pro.sketchware.utility.FilePathUtil;
 import pro.sketchware.utility.FileUtil;
+import pro.sketchware.utility.migration.LegacyDesignStyleCleanup;
 import pro.sketchware.utility.SketchwareUtil;
 import pro.sketchware.utility.StringFogRuntime;
 import proguard.Configuration;
@@ -153,6 +154,7 @@ public class ProjectBuilder {
         this.context = context;
         yq = yqVar;
         fpu = new FilePathUtil();
+        LegacyDesignStyleCleanup.clean(yqVar.sc_id);
         mll = new ManageLocalLibrary(yqVar.sc_id);
         builtInLibraryManager = new BuiltInLibraryManager(yqVar.sc_id);
         File defaultAndroidJar = new File(BuiltInLibraries.EXTRACTED_COMPILE_ASSETS_PATH, "android.jar");
