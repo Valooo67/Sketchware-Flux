@@ -119,7 +119,7 @@
     <string name="flux_ai_temperature">Temperature (0–2)</string>
     <string name="flux_ai_max_tokens">Максимум выходных токенов</string>
     <string name="flux_ai_cloudflare_preset">Шаблон Cloudflare Workers AI</string>
-    <string name="flux_ai_endpoint_hint">Endpoint должен поддерживать OpenAI-совместимый Chat Completions API. Для Cloudflare замени YOUR_ACCOUNT_ID и используй API-токен с доступом к Workers AI. Удалённые endpoint должны работать через HTTPS.</string>
+    <string name="flux_ai_endpoint_hint">Endpoint должен поддерживать OpenAI-совместимый Chat Completions API. Для Cloudflare замени YOUR_ACCOUNT_ID и используй API-токен с доступом к Workers AI. Для автоматических MCP-инструментов выбери модель с поддержкой function calling. Удалённые endpoint должны работать через HTTPS.</string>
     <string name="flux_ai_invalid_parameters">Некорректная температура или лимит токенов.</string>
     <string name="flux_ai_mcp_endpoint">URL MCP endpoint</string>
     <string name="flux_ai_mcp_token">Bearer-токен MCP</string>
@@ -136,7 +136,7 @@
     <string name="flux_ai_tool_arguments_hint">Введи аргументы в формате JSON-объекта. Перед запуском проверь операцию.</string>
     <string name="flux_ai_invalid_tool_arguments">Аргументы инструмента должны быть корректным JSON-объектом.</string>
     <string name="flux_ai_confirm_tool">Подтверждение MCP-операции</string>
-    <string name="flux_ai_confirm_tool_message">Инструмент помечен как потенциально опасный: %1$s. Проверь аргументы и подтверди запуск.</string>
+    <string name="flux_ai_confirm_tool_message">Этот инструмент не помечен явно как доступный только для чтения и может изменить данные проекта: %1$s. Проверь аргументы и подтверди запуск.</string>
     <string name="flux_ai_confirm_run">Подтвердить и запустить</string>
     <string name="flux_ai_tool_running">Выполняется %1$s…</string>
     <string name="flux_ai_mcp_result">Результат MCP · %1$s</string>
