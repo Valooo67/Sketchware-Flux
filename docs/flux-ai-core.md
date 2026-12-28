@@ -26,7 +26,7 @@ Cloudflare references:
 
 When opened from Project Explorer, Flux AI receives the active Sketchware project ID, basic project metadata and a bounded snapshot of up to 80 paths from the real .sketchware/data/<project-id>/files tree. It does not silently upload source-file contents. The system prompt explicitly treats Sketchware projects as native Sketchware projects, not Gradle projects.
 
-Prompts, project ID, metadata and the bounded path snapshot are sent to the API endpoint configured by the user. Chat transcripts are stored locally per project, encrypted with AES-GCM using an Android Keystore key. They are not sent to Flux services. A damaged or invalidated Keystore key clears the affected encrypted settings/history rather than falling back to plaintext. Each stored transcript is limited to 512 KiB.
+Prompts, project ID, metadata and the bounded path snapshot are sent to the API endpoint configured by the user. Project file contents are sent to that provider only after the user approves an MCP file-read or content-search operation. Metadata and directory-tree tools can run without approval; source-content access cannot. Chat transcripts are stored locally per project, encrypted with AES-GCM using an Android Keystore key. They are not sent to Flux services. A damaged or invalidated Keystore key clears the affected encrypted settings/history rather than falling back to plaintext. Each stored transcript is limited to 512 KiB.
 
 ## MCP client and agent loop
 
