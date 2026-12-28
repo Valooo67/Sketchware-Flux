@@ -47,7 +47,6 @@ import com.besome.sketch.editor.view.item.ItemCardView;
 import com.besome.sketch.editor.view.item.ItemCheckBox;
 import com.besome.sketch.editor.view.item.ItemEditText;
 import com.besome.sketch.editor.view.item.ItemFloatingActionButton;
-import com.besome.sketch.editor.view.item.ItemFluxDesignView;
 import com.besome.sketch.editor.view.item.ItemHorizontalScrollView;
 import com.besome.sketch.editor.view.item.ItemImageView;
 import com.besome.sketch.editor.view.item.ItemLinearLayout;
@@ -335,7 +334,6 @@ public class ViewPane extends RelativeLayout {
             case ViewBeans.VIEW_TYPE_LAYOUT_CARDVIEW -> new ItemCardView(context);
             case ViewBean.VIEW_TYPE_LAYOUT_HSCROLLVIEW -> new ItemHorizontalScrollView(context);
             case ViewBean.VIEW_TYPE_WIDGET_BUTTON -> new ItemButton(context);
-            case ViewBean.VIEW_TYPE_WIDGET_FAB -> new ItemFloatingActionButton(context);
             case ViewBean.VIEW_TYPE_WIDGET_TEXTVIEW -> new ItemTextView(context);
             case ViewBean.VIEW_TYPE_WIDGET_EDITTEXT -> new ItemEditText(context);
             case ViewBean.VIEW_TYPE_WIDGET_IMAGEVIEW -> new ItemImageView(context);
@@ -378,7 +376,6 @@ public class ViewPane extends RelativeLayout {
             case ViewBeans.VIEW_TYPE_WIDGET_OTPVIEW -> new ItemOTPView(context);
             case ViewBeans.VIEW_TYPE_WIDGET_CODEVIEW -> new ItemCodeView(context);
             case ViewBeans.VIEW_TYPE_WIDGET_RECYCLERVIEW -> new ItemRecyclerView(context);
-            case ViewBeans.VIEW_TYPE_WIDGET_FLUX_DESIGN -> new ItemFluxDesignView(context);
             default -> getUnknownItemView(viewBean);
         };
         item.setId(++b);
