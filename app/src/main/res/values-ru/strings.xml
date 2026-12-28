@@ -143,5 +143,15 @@
     <string name="flux_ai_cancel">Отмена</string>
     <string name="flux_ai_save">Сохранить</string>
     <string name="flux_ai_ok">ОК</string>
-    <string name="flux_ai_privacy_notice">Запросы, ID проекта, метаданные и до 80 путей файлов отправляются на выбранный API endpoint. Содержимое файлов проекта автоматически не отправляется.</string>
+    <string name="flux_ai_privacy_notice">Запросы, ID проекта, метаданные и до 80 путей файлов отправляются на выбранный API endpoint. Содержимое файлов автоматически не отправляется. История чата хранится на этом устройстве в зашифрованном виде.</string>
+
+    <string name="flux_ai_mcp_warning">MCP не подключён: %1$s. Диалог продолжится без инструментов.</string>
+    <string name="flux_ai_mcp_config_incomplete">Для MCP нужны и адрес сервера, и Bearer-токен. Заполни оба поля в настройках MCP-клиента.</string>
+    <string name="flux_ai_agent_confirm_message">Flux AI хочет запустить инструмент, который может изменить проект. Проверь инструмент и аргументы перед подтверждением.\n\nИнструмент: %1$s\nАргументы: %2$s</string>
+    <string name="flux_ai_empty_answer">Провайдер вернул пустой ответ.</string>
+    <string name="flux_ai_tool_limit_reached">Достигнут лимит MCP-вызовов для одного сообщения. Выполнение безопасно остановлено.</string>
+    <string name="flux_ai_welcome">Flux AI готов. Настрой API-провайдера для начала работы. Проект: %1$s</string>
+    <string name="flux_ai_no_project">проект не выбран</string>
+    <string name="flux_ai_history_reset">Не удалось прочитать сохранённый диалог. История сброшена.</string>
+    <string name="flux_ai_history_save_failed">Не удалось сохранить зашифрованную историю: %1$s</string>
 </resources>
