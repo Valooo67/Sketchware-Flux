@@ -290,7 +290,7 @@ public class FluxAiActivity extends BaseAppCompatActivity {
             working.add(completion.asAssistantMessage());
             if (completion.toolCalls.isEmpty()) {
                 answer = completion.content;
-                return new AgentResult(working, tools, warning, answer);
+                return new AgentResult(compactHistory(working), tools, warning, answer);
             }
 
             for (FluxAiClient.ToolCall call : completion.toolCalls) {
@@ -342,7 +342,23 @@ public class FluxAiActivity extends BaseAppCompatActivity {
             answer = getString(R.string.flux_ai_tool_limit_reached);
             working.add(new FluxAiClient.Message("assistant", answer));
         }
-        return new AgentResult(working, tools, warning, answer);
+        return new AgentResult(compactHistory(working), tools, warning, answer);
+    }
+
+    private List<FluxAiClient.Message> compactHistory(List<FluxAiClient.Message> messages) {
+        List<FluxAiClient.Message> compact = new ArrayList<>();
+        if (messages != null && !messages.isEmpty()) compact.add(messages.get(0));
+        if (messages == null) return compact;
+        for (int i = 1; i < messages.size(); i++) {
+            FluxAiClient.Message message = messages.get(i);
+            if ("user".equals(message.role)) {
+                compact.add(message);
+            } else if ("assistant".equals(message.role)
+                    && (message.toolCalls == null || message.toolCalls.size() == 0)) {
+                compact.add(message);
+            }
+        }
+        return compact;
     }
 
     private FluxMcpClient.Tool findTool(List<FluxMcpClient.Tool> tools, String name) {
