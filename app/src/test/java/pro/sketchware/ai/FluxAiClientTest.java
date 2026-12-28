@@ -1,5 +1,8 @@
 package pro.sketchware.ai;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -36,6 +39,7 @@ public class FluxAiClientTest {
         assertEquals(2f, config.temperature, 0f);
         assertEquals(32768, config.maxTokens);
     }
+
     @Test
     public void parsesFunctionToolCallsFromNonStreamingResponse() {
         String response = "{\"choices\":[{\"message\":{\"role\":\"assistant\","
@@ -51,11 +55,11 @@ public class FluxAiClientTest {
 
     @Test
     public void preservesToolCallAndToolResultMessages() {
-        com.google.gson.JsonArray calls = new com.google.gson.JsonArray();
-        com.google.gson.JsonObject function = new com.google.gson.JsonObject();
+        JsonArray calls = new JsonArray();
+        JsonObject function = new JsonObject();
         function.addProperty("name", "flux_project_info");
         function.addProperty("arguments", "{}");
-        com.google.gson.JsonObject call = new com.google.gson.JsonObject();
+        JsonObject call = new JsonObject();
         call.addProperty("id", "call_42");
         call.addProperty("type", "function");
         call.add("function", function);
@@ -76,23 +80,48 @@ public class FluxAiClientTest {
 
     @Test
     public void parsesServerSentEventsAndIncrementalToolCalls() throws Exception {
-        String events = "data: {\\\"choices\\\":[{\\\"index\\\":0,\\\"delta\\\":{\\\"content\\\":\\\"Hi\\\"}}]}\\n\\n"
-                + "data: {\\\"choices\\\":[{\\\"index\\\":0,\\\"delta\\\":{\\\"tool_calls\\\":[{\\\"index\\\":0,"
-                + "\\\"id\\\":\\\"call_stream\\\",\\\"type\\\":\\\"function\\\",\\\"function\\\":{"
-                + "\\\"name\\\":\\\"flux_project_info\\\",\\\"arguments\\\":\\\"{}\\\"}}]}}]}\\n\\n"
-                + "data: [DONE]\\n";
+        JsonObject contentDelta = new JsonObject();
+        contentDelta.addProperty("content", "Hi");
+        String textEvent = streamEvent(contentDelta);
+
+        JsonObject function = new JsonObject();
+        function.addProperty("name", "flux_project_info");
+        function.addProperty("arguments", "{}");
+        JsonObject toolPart = new JsonObject();
+        toolPart.addProperty("index", 0);
+        toolPart.addProperty("id", "call_stream");
+        toolPart.addProperty("type", "function");
+        toolPart.add("function", function);
+        JsonArray toolParts = new JsonArray();
+        toolParts.add(toolPart);
+        JsonObject toolDelta = new JsonObject();
+        toolDelta.add("tool_calls", toolParts);
+        String toolEvent = streamEvent(toolDelta);
+
+        String events = "data: " + textEvent + "\n\n"
+                + "data: " + toolEvent + "\n\n"
+                + "data: [DONE]\n";
         StringBuilder streamed = new StringBuilder();
         FluxAiClient.StreamListener listener = new FluxAiClient.StreamListener() {
             @Override public void onRoundStart() { }
             @Override public void onText(String delta) { streamed.append(delta); }
         };
         FluxAiClient.Completion completion = FluxAiClient.readEventStream(
-                new java.io.ByteArrayInputStream(events.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
-                listener);
+                new java.io.ByteArrayInputStream(
+                        events.getBytes(java.nio.charset.StandardCharsets.UTF_8)), listener);
         assertEquals("Hi", streamed.toString());
         assertEquals(1, completion.toolCalls.size());
         assertEquals("call_stream", completion.toolCalls.get(0).id);
         assertEquals("flux_project_info", completion.toolCalls.get(0).name);
     }
 
+    private static String streamEvent(JsonObject delta) {
+        JsonObject choice = new JsonObject();
+        choice.add("delta", delta);
+        JsonArray choices = new JsonArray();
+        choices.add(choice);
+        JsonObject event = new JsonObject();
+        event.add("choices", choices);
+        return event.toString();
+    }
 }
