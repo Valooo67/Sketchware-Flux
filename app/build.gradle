@@ -39,13 +39,6 @@ android {
     packaging {
         resources.excludes += "license/*"
         resources.excludes += "META-INF/DEPENDENCIES"
-        // Keep Compose registrar classes in DEX, but expose ServiceLoader descriptors
-        // only through the project-scoped plugin JAR when Compose is enabled.
-        resources.excludes += [
-                "META-INF/services/org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar",
-                "META-INF/services/org.jetbrains.kotlin.compiler.plugin.CommandLineProcessor",
-                "META-INF/services/org.jetbrains.kotlin.compiler.plugin.ComponentRegistrar"
-        ]
         resources.pickFirsts += "api_database/*"
     }
 
@@ -142,12 +135,6 @@ dependencies {
     implementation libs.ecj
 
     implementation libs.bundles.kotlin.compiler
-    // ART cannot define JVM .class files from a downloaded compiler-plugin JAR.
-    // Bundle the registrar into the app DEX; the project plugin JAR supplies its
-    // ServiceLoader descriptor and is loaded only while a Compose system is enabled.
-    implementation(libs.kotlin.compose.compiler.plugin) {
-        transitive = false
-    }
     compileOnly libs.kotlin.compiler
 
     implementation libs.dependencyresolver
@@ -172,137 +159,6 @@ dependencies {
     implementation libs.bundles.firebase
 
     coreLibraryDesugaring libs.desugar.jdk.libs.nio
-}
-
-
-/*
- * Optional visual-design libraries are resolved on the build machine and copied
- * into the APK assets. Sketchware Flux installs them from these bundled assets;
- * it never contacts Maven/JitPack when a user enables a design system.
- */
-def designSystemBundleSpecs = [
-        "material3-expressive": "com.google.android.material:material:1.14.0",
-        "compose-material3": "androidx.compose.material3:material3-android:1.4.0",
-        "fluent-ui": "io.github.compose-fluent:fluent-android:v0.1.0",
-        "cupertino": "io.github.alexzhirkevich:cupertino-android:0.1.0-alpha04",
-        "liquid-glass": "io.github.kyant0:backdrop-android:2.0.0",
-        "glassmorphism": "com.github.Dimezis:BlurView:version-4.0.0",
-        "frosted-glass": "com.github.Dimezis:BlurView:version-4.0.0"
-]
-
-def designSystemBundleConfigurations = [:]
-designSystemBundleSpecs.each { systemId, coordinate ->
-    String configurationName = "bundle" + systemId.split("-").collect { it.capitalize() }.join("") + "Libraries"
-    def bundleConfiguration = configurations.create(configurationName)
-    bundleConfiguration.canBeResolved = true
-    bundleConfiguration.canBeConsumed = false
-    bundleConfiguration.attributes.attribute(
-            org.gradle.api.attributes.Usage.USAGE_ATTRIBUTE,
-            objects.named(org.gradle.api.attributes.Usage, org.gradle.api.attributes.Usage.JAVA_RUNTIME))
-    bundleConfiguration.attributes.attribute(
-            org.gradle.api.attributes.Category.CATEGORY_ATTRIBUTE,
-            objects.named(org.gradle.api.attributes.Category, org.gradle.api.attributes.Category.LIBRARY))
-    bundleConfiguration.attributes.attribute(
-            org.gradle.api.attributes.Bundling.BUNDLING_ATTRIBUTE,
-            objects.named(org.gradle.api.attributes.Bundling, org.gradle.api.attributes.Bundling.EXTERNAL))
-    dependencies.add(configurationName, coordinate)
-    designSystemBundleConfigurations[systemId] = bundleConfiguration
-}
-
-def compilerBundleConfiguration = configurations.create("bundleComposeCompilerPlugin")
-compilerBundleConfiguration.canBeResolved = true
-compilerBundleConfiguration.canBeConsumed = false
-compilerBundleConfiguration.attributes.attribute(
-        org.gradle.api.attributes.Usage.USAGE_ATTRIBUTE,
-        objects.named(org.gradle.api.attributes.Usage, org.gradle.api.attributes.Usage.JAVA_RUNTIME))
-dependencies.add("bundleComposeCompilerPlugin",
-        "org.jetbrains.kotlin:kotlin-compose-compiler-plugin:2.3.21")
-
-def designSystemAssetsDirectory = layout.buildDirectory.dir("generated/design-system-bundle/assets")
-android.sourceSets.main.assets.srcDir("$buildDir/generated/design-system-bundle/assets")
-
-tasks.register("bundleDesignSystemLibraries") {
-    outputs.dir(designSystemAssetsDirectory)
-    doLast {
-        File assetsRoot = designSystemAssetsDirectory.get().asFile
-        delete(assetsRoot)
-        File artifactRoot = new File(assetsRoot, "design-system-libs/artifacts")
-        if (!artifactRoot.mkdirs() && !artifactRoot.isDirectory()) {
-            throw new GradleException("Cannot create bundled design-system asset directory")
-        }
-
-        Map<String, Object> systems = new LinkedHashMap<>()
-        designSystemBundleConfigurations.each { systemId, bundleConfiguration ->
-            List<Map<String, String>> entries = []
-            bundleConfiguration.incoming.artifacts.artifacts.each { resolvedArtifact ->
-                def component = resolvedArtifact.id.componentIdentifier
-                if (!(component instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier)) return
-                File source = resolvedArtifact.file
-                String extension = source.name.lastIndexOf(".") >= 0
-                        ? source.name.substring(source.name.lastIndexOf(".") + 1).toLowerCase(Locale.ROOT)
-                        : ""
-                if (!(extension in ["aar", "jar"])) return
-
-                String groupId = component.group
-                String artifactId = component.module
-                String version = component.version
-                String relativePath = "design-system-libs/artifacts/${groupId}/${artifactId}/${version}/${source.name}"
-                File destination = new File(assetsRoot, relativePath)
-                if (!destination.parentFile.mkdirs() && !destination.parentFile.isDirectory()) {
-                    throw new GradleException("Cannot create asset path for ${component}")
-                }
-                if (!destination.exists() || destination.length() != source.length()) {
-                    destination.bytes = source.bytes
-                }
-
-                entries.add([
-                        groupId: groupId,
-                        artifactId: artifactId,
-                        version: version,
-                        extension: extension,
-                        assetPath: relativePath
-                ])
-            }
-            if (entries.isEmpty()) {
-                throw new GradleException("No AAR/JAR artifacts were resolved for design system '${systemId}'")
-            }
-            entries.sort { left, right ->
-                (left.groupId + ":" + left.artifactId + ":" + left.version)
-                        <=> (right.groupId + ":" + right.artifactId + ":" + right.version)
-            }
-            systems[systemId] = entries
-        }
-
-        def compilerArtifacts = compilerBundleConfiguration.incoming.artifacts.artifacts
-        def compilerArtifact = compilerArtifacts.find {
-            def component = it.id.componentIdentifier
-            component instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier
-                    && component.group == "org.jetbrains.kotlin"
-                    && component.module == "kotlin-compose-compiler-plugin"
-                    && it.file.name.endsWith(".jar")
-        }
-        if (compilerArtifact == null) {
-            throw new GradleException("The Kotlin Compose compiler plug-in JAR was not resolved")
-        }
-        File compilerDirectory = new File(assetsRoot, "design-system-libs/compiler")
-        if (!compilerDirectory.mkdirs() && !compilerDirectory.isDirectory()) {
-            throw new GradleException("Cannot create Compose compiler asset directory")
-        }
-        String compilerAssetPath = "design-system-libs/compiler/kotlin-compose-compiler-plugin-2.3.21.jar"
-        new File(assetsRoot, compilerAssetPath).bytes = compilerArtifact.file.bytes
-
-        File index = new File(assetsRoot, "design-system-libs/index.json")
-        index.parentFile.mkdirs()
-        index.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
-                formatVersion: 1,
-                systems: systems,
-                compilerPlugin: compilerAssetPath
-        ]))
-    }
-}
-
-tasks.named("preBuild").configure {
-    dependsOn("bundleDesignSystemLibraries")
 }
 
 apply from: "$rootDir/gradle/custom-tasks.gradle"
