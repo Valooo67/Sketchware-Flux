@@ -372,11 +372,6 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
                     handleTaskCompleted(dependencies, null, handler);
                 }
 
-                @Override
-                public void onTaskCompleted(@NonNull List<String> dependencies,
-                                            @NonNull List<Artifact> resolvedArtifacts) {
-                    handleTaskCompleted(dependencies, resolvedArtifacts, handler);
-                }
             });
         });
     }
