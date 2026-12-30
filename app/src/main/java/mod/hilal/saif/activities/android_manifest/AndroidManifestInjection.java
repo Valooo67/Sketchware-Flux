@@ -31,9 +31,9 @@ import a.a.a.yq;
 import mod.hey.studios.code.SrcCodeEditor;
 import mod.hey.studios.util.Helper;
 import mod.hilal.saif.android_manifest.AndroidManifestInjector;
+import mod.hilal.saif.android_manifest.ManifestSourceOverride;
 import mod.remaker.view.CustomAttributeView;
 import pro.sketchware.R;
-import pro.sketchware.activities.editor.view.CodeViewerActivity;
 import pro.sketchware.databinding.AndroidManifestInjectionBinding;
 import pro.sketchware.utility.FileUtil;
 import pro.sketchware.utility.SketchwareUtil;
@@ -71,6 +71,7 @@ public class AndroidManifestInjection extends BaseAppCompatActivity {
         super.onResume();
         checkAttrs();
         refreshList();
+        invalidateOptionsMenu();
     }
 
     private void checkAttrs() {
@@ -319,38 +320,98 @@ public class AndroidManifestInjection extends BaseAppCompatActivity {
         toolbar.setNavigationOnClickListener(view -> onBackPressed());
     }
 
+    private static final int MENU_EDIT_MANIFEST_SOURCE = 0x4D01;
+    private static final int MENU_RESET_MANIFEST_SOURCE = 0x4D02;
+
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        menu.add(Menu.NONE, Menu.NONE, Menu.NONE, R.string.manifest_injection_show_manifest_source).setIcon(getDrawable(R.drawable.ic_mtrl_code)).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        menu.add(Menu.NONE, MENU_EDIT_MANIFEST_SOURCE, Menu.NONE,
+                R.string.manifest_injection_show_manifest_source)
+                .setIcon(getDrawable(R.drawable.ic_mtrl_code))
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+
+        menu.add(Menu.NONE, MENU_RESET_MANIFEST_SOURCE, Menu.NONE,
+                R.string.manifest_injection_reset_manifest_source);
         return true;
     }
 
     @Override
+    public boolean onPrepareOptionsMenu(Menu menu) {
+        MenuItem reset = menu.findItem(MENU_RESET_MANIFEST_SOURCE);
+        if (reset != null) {
+            reset.setVisible(ManifestSourceOverride.hasOverride(sc_id));
+        }
+        return super.onPrepareOptionsMenu(menu);
+    }
+
+    @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem menuItem) {
-        String title = menuItem.getTitle().toString();
-        if (title.equals(getString(R.string.manifest_injection_show_manifest_source))) {
-            showQuickManifestSourceDialog();
-        } else {
-            return false;
+        if (menuItem.getItemId() == MENU_EDIT_MANIFEST_SOURCE) {
+            showManifestSourceEditor();
+            return true;
+        }
+        if (menuItem.getItemId() == MENU_RESET_MANIFEST_SOURCE) {
+            confirmResetManifestSource();
+            return true;
         }
         return super.onOptionsItemSelected(menuItem);
     }
 
-    private void showQuickManifestSourceDialog() {
+    private void showManifestSourceEditor() {
         k();
         new Thread(() -> {
-            String source = new yq(getApplicationContext(), sc_id).getFileSrc("AndroidManifest.xml", jC.b(sc_id), jC.a(sc_id), jC.c(sc_id));
+            String source = new yq(getApplicationContext(), sc_id).getFileSrc(
+                    "AndroidManifest.xml", jC.b(sc_id), jC.a(sc_id), jC.c(sc_id));
+            boolean initialized = ManifestSourceOverride.createIfMissing(sc_id, source);
 
             runOnUiThread(() -> {
-                if (isFinishing()) return;
                 h();
-                var intent = new Intent(this, CodeViewerActivity.class);
-                intent.putExtra("code", !source.isEmpty() ? source : getString(R.string.manifest_injection_failed_to_generate_source));
+                if (isFinishing() || isDestroyed()) return;
+                if (!initialized) {
+                    new MaterialAlertDialogBuilder(this)
+                            .setMessage(R.string.manifest_injection_failed_to_generate_source)
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show();
+                    return;
+                }
+
+                Intent intent = new Intent(this, SrcCodeEditor.class);
+                intent.putExtra("content",
+                        ManifestSourceOverride.getFile(sc_id).getAbsolutePath());
+                intent.putExtra("title", "AndroidManifest.xml");
                 intent.putExtra("sc_id", sc_id);
-                intent.putExtra("scheme", CodeViewerActivity.SCHEME_XML);
+                intent.putExtra("request_keyboard", true);
                 startActivity(intent);
             });
         }).start();
+    }
+
+    private void confirmResetManifestSource() {
+        if (!ManifestSourceOverride.hasOverride(sc_id)) {
+            invalidateOptionsMenu();
+            return;
+        }
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.manifest_injection_reset_manifest_source_title)
+                .setMessage(R.string.manifest_injection_reset_manifest_source_message)
+                .setNegativeButton(R.string.common_word_cancel, null)
+                .setPositiveButton(R.string.manifest_injection_reset_manifest_source,
+                        (dialog, which) -> {
+                            if (ManifestSourceOverride.delete(sc_id)) {
+                                invalidateOptionsMenu();
+                                new MaterialAlertDialogBuilder(this)
+                                        .setMessage(R.string.manifest_injection_reset_manifest_source_done)
+                                        .setPositiveButton(android.R.string.ok, null)
+                                        .show();
+                            } else {
+                                new MaterialAlertDialogBuilder(this)
+                                        .setMessage(R.string.manifest_injection_reset_manifest_source_failed)
+                                        .setPositiveButton(android.R.string.ok, null)
+                                        .show();
+                            }
+                        })
+                .show();
     }
 
     private void makeup(LibraryItemView parent, int icon, String title, String description) {

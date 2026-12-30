@@ -34,6 +34,7 @@ import mod.hey.studios.build.BuildSettings;
 import mod.hey.studios.project.ProjectSettings;
 import mod.hey.studios.util.ProjectFile;
 import mod.hilal.saif.blocks.CommandBlock;
+import mod.hilal.saif.android_manifest.ManifestSourceOverride;
 import mod.pranav.viewbinding.ViewBindingBuilder;
 import pro.sketchware.SketchApplication;
 import pro.sketchware.util.library.BuiltInLibraryManager;
@@ -978,7 +979,10 @@ public class yq {
             }
         }
 
-        srcCodeBeans.add(new SrcCodeBean("AndroidManifest.xml", CommandBlock.applyCommands("AndroidManifest.xml", ix.a())));
+        String generatedManifest = CommandBlock.applyCommands("AndroidManifest.xml", ix.a());
+        String manifestOverride = ManifestSourceOverride.read(sc_id);
+        srcCodeBeans.add(new SrcCodeBean("AndroidManifest.xml",
+                manifestOverride != null ? manifestOverride : generatedManifest));
         srcCodeBeans.add(new SrcCodeBean("styles.xml", getXMLStyle()));
         srcCodeBeans.add(new SrcCodeBean("colors.xml", getXMLColor()));
         srcCodeBeans.add(new SrcCodeBean("strings.xml", getXMLString()));
@@ -1031,6 +1035,9 @@ public class yq {
         }
 
         if (isManifestFile) {
+            String manifestOverride = ManifestSourceOverride.read(sc_id);
+            if (manifestOverride != null) return manifestOverride;
+
             ProjectBuilder builder = new ProjectBuilder(SketchApplication.getContext(), this);
             builder.buildBuiltInLibraryInformation();
             Ix ix = new Ix(N, projectFileManager.b(), builder.getBuiltInLibraryManager());
