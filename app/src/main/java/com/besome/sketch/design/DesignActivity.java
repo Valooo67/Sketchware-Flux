@@ -102,6 +102,7 @@ import mod.agus.jcoderz.editor.manage.permission.ManagePermissionActivity;
 import mod.agus.jcoderz.editor.manage.resource.ManageResourceActivity;
 import mod.bobur.FloatingProgressWindow;
 import mod.hey.studios.activity.managers.assets.ManageAssetsActivity;
+import mod.hey.studios.activity.managers.nativelib.ManageNativelibsActivity;
 import mod.hey.studios.activity.managers.java.ManageJavaActivity;
 import mod.hey.studios.compiler.kotlin.KotlinCompilerBridge;
 import mod.hey.studios.project.custom_blocks.CustomBlocksDialog;
@@ -1051,6 +1052,13 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
      */
     void toAssetManager() {
         launchActivity(ManageAssetsActivity.class, null);
+    }
+
+    /**
+     * Opens the native library manager for the current project.
+     */
+    void toNativelibsManager() {
+        launchActivity(ManageNativelibsActivity.class, null);
     }
 
     /**
