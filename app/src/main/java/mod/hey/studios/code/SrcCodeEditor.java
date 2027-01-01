@@ -55,6 +55,7 @@ import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathFactory;
 
 import a.a.a.Lx;
+import io.github.rosemoe.sora.lang.EmptyLanguage;
 import io.github.rosemoe.sora.langs.java.JavaLanguage;
 import io.github.rosemoe.sora.langs.textmate.TextMateColorScheme;
 import io.github.rosemoe.sora.widget.CodeEditor;
@@ -202,6 +203,11 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
                 ed.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_XML));
                 languageId = 2;
                 break;
+
+            case 3:
+                ed.setEditorLanguage(new EmptyLanguage());
+                languageId = 3;
+                break;
         }
 
     }
@@ -347,7 +353,8 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
         CharSequence[] languagesList = {
                 "Java",
                 "Kotlin",
-                "XML"
+                "XML",
+                "C / C++ / Plain text"
         };
 
         new MaterialAlertDialogBuilder(activity)
@@ -367,6 +374,7 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
 
         fromAndroidManifest = getIntent().getBooleanExtra(FLAG_FROM_ANDROID_MANIFEST, false);
         String title = getIntent().getStringExtra("title");
+        if (title == null) title = "Untitled.txt";
         scId = getIntent().getStringExtra("sc_id");
         activityName = getIntent().getStringExtra("activity_name");
 
@@ -404,6 +412,9 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
             binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_XML));
             languageId = 2;
             textMateLanguage = true;
+        } else if (isCppOrPlainTextFile(title)) {
+            binding.editor.setEditorLanguage(new EmptyLanguage());
+            languageId = 3;
         }
 
         // Apply the theme matching the active language: a saved TextMate theme
@@ -738,7 +749,7 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
                         showSwitchLanguageDialog(this, binding.editor, (dialog, which) -> {
                             selectLanguage(binding.editor, which);
                             // Re-sync the color scheme to match the new language.
-                            if (which == 0) {
+                            if (which == 0 || which == 3) {
                                 applyEditorTheme(false, pref.getInt("act_theme", 1));
                             } else {
                                 int tmDefault = defaultTextMateTheme(getApplicationContext());
@@ -829,6 +840,17 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
 
         float scaledDensity = getResources().getDisplayMetrics().scaledDensity;
         pref.edit().putInt("act_ts", (int) (binding.editor.getTextSizePx() / scaledDensity)).apply();
+    }
+
+    private boolean isCppOrPlainTextFile(String title) {
+        String lower = title.toLowerCase(java.util.Locale.ROOT);
+        return lower.endsWith(".c") || lower.endsWith(".h") || lower.endsWith(".cc")
+                || lower.endsWith(".cpp") || lower.endsWith(".cxx") || lower.endsWith(".hpp")
+                || lower.endsWith(".hh") || lower.endsWith(".cmake") || lower.endsWith(".mk")
+                || lower.endsWith(".txt") || lower.endsWith(".md") || lower.endsWith(".json")
+                || lower.endsWith(".properties") || lower.endsWith(".sh") || lower.endsWith(".py")
+                || lower.endsWith(".gradle") || lower.endsWith(".pro") || lower.endsWith(".yaml")
+                || lower.endsWith(".yml") || lower.endsWith(".toml") || lower.endsWith(".ini");
     }
 
     private boolean isFileInLayoutFolder() {

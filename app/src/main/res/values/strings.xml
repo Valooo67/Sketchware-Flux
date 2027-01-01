@@ -968,4 +968,23 @@ ACTION_VIEW
     <string name="src_code_editor_manifest_save_failed">Could not safely replace the manifest. The previous file has been kept.</string>
     <string name="src_code_editor_save_failed_title">Save failed</string>
     <string name="src_code_editor_save_failed">The file could not be written. Your changes are still open in the editor.</string>
+
+    <string name="project_explorer_title">Project files</string>
+    <string name="project_explorer_project_root">Project files</string>
+    <string name="project_explorer_create">Create project file or folder</string>
+    <string name="project_explorer_import_title">Import project files or folders</string>
+    <string name="project_explorer_import_partial">Some items could not be imported</string>
+    <string name="project_explorer_invalid_name">Enter a valid file or folder name.</string>
+    <string name="project_explorer_exists">An item with this name already exists.</string>
+    <string name="project_explorer_create_failed">Could not create the item.</string>
+    <string name="project_explorer_rename_failed">Could not rename the item.</string>
+    <string name="project_explorer_delete_confirm">Delete %1$s and its contents?</string>
+    <string name="project_explorer_file_details">Path: %1$s\nSize: %2$s\n\nThis file type is not opened in the text editor.</string>
+    <string name="project_explorer_open_failed">Could not open project files: %1$s</string>
+    <string name="project_explorer_inspect">Inspect library</string>
+    <string name="project_explorer_new_native_project">Create C/C++ native module</string>
+    <string name="project_explorer_native_project_message">Creates a CMake project and a starter C++ source file under files/native_src. An Android NDK toolchain is required to compile it.</string>
+    <string name="project_explorer_native_project_name_hint">Native module name</string>
+    <string name="project_explorer_native_project_invalid">Use a C/C++ identifier: letters, numbers and underscores; the first character must be a letter or underscore.</string>
+    <string name="project_explorer_native_project_created">Native source project created.</string>
 </resources>

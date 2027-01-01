@@ -103,6 +103,7 @@ import mod.agus.jcoderz.editor.manage.resource.ManageResourceActivity;
 import mod.bobur.FloatingProgressWindow;
 import mod.hey.studios.activity.managers.assets.ManageAssetsActivity;
 import mod.hey.studios.activity.managers.java.ManageJavaActivity;
+import mod.hey.studios.activity.managers.project.ProjectExplorerActivity;
 import mod.hey.studios.compiler.kotlin.KotlinCompilerBridge;
 import mod.hey.studios.project.custom_blocks.CustomBlocksDialog;
 import pro.sketchware.activities.settings.CodeShrinkingActivity;
@@ -532,6 +533,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
         fileName = binding.fileName;
 
         binding.fileNameContainer.setOnClickListener(this);
+        binding.btnProjectFiles.setOnClickListener(this);
 
         btnRun = binding.btnRun;
         btnRun.setOnClickListener(v -> {
@@ -824,6 +826,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
 
     @Override
     public void onClick(View view) {
+        if (view.getId() == R.id.btn_project_files) {
+            toProjectExplorer();
+            return;
+        }
         if (view.getId() == R.id.file_name_container) {
             if (viewPager.getCurrentItem() == 0) {
                 showAvailableViews();
@@ -1061,6 +1067,11 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
      */
     void toCustomBlocksViewer() {
         new CustomBlocksDialog().show(this, sc_id);
+    }
+
+    /** Opens the complete project file tree. */
+    void toProjectExplorer() {
+        launchActivity(ProjectExplorerActivity.class, null);
     }
 
     /**

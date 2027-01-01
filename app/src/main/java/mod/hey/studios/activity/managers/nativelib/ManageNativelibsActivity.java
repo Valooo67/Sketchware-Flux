@@ -296,6 +296,14 @@ public class ManageNativelibsActivity extends BaseAppCompatActivity implements V
         inputText.requestFocus();
     }
 
+    private void showNativeLibraryInfo(String path) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(new File(path).getName())
+                .setMessage(NativeLibraryInspector.inspect(new File(path)))
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
     private class CustomAdapter extends RecyclerView.Adapter<CustomAdapter.ViewHolder> {
         private final ArrayList<String> data;
 
@@ -332,16 +340,20 @@ public class ManageNativelibsActivity extends BaseAppCompatActivity implements V
                 menu.getMenu().getItem(1).setVisible(false);
                 menu.getMenu().getItem(2).setVisible(false);
 
+                if (path.toLowerCase(java.util.Locale.ROOT).endsWith(".so")) {
+                    menu.getMenu().add(R.string.project_explorer_inspect);
+                }
                 menu.setOnMenuItemClickListener(item -> {
                     String title = item.getTitle().toString();
                     if (title.equals(getString(R.string.common_word_delete))) {
                         deletePathAsync(path, false);
                     } else if (title.equals(getString(R.string.assets_manager_rename))) {
                         showRenameDialog(path);
+                    } else if (title.equals(getString(R.string.project_explorer_inspect))) {
+                        showNativeLibraryInfo(path);
                     } else {
                         return false;
                     }
-
                     return true;
                 });
                 menu.show();
@@ -365,6 +377,8 @@ public class ManageNativelibsActivity extends BaseAppCompatActivity implements V
                     nativeLibrariesPath = path;
                     handleAdapter(nativeLibrariesPath);
                     handleFab();
+                } else if (path.toLowerCase(java.util.Locale.ROOT).endsWith(".so")) {
+                    showNativeLibraryInfo(path);
                 }
             });
         }

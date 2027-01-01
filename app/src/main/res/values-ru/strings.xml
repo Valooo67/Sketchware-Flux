@@ -4,4 +4,23 @@
     <string name="flux_hierarchy_description">Просмотр и организация элементов макета</string>
     <string name="flux_component_remove">Удалить из палитры</string>
     <string name="flux_component_remove_hint">Удалить этот компонент из палитры проекта? Компоненты, уже размещённые на холсте, останутся.</string>
+
+    <string name="project_explorer_title">Файлы проекта</string>
+    <string name="project_explorer_project_root">Файлы проекта</string>
+    <string name="project_explorer_create">Создать файл или папку</string>
+    <string name="project_explorer_import_title">Импорт файлов и папок</string>
+    <string name="project_explorer_import_partial">Не все элементы удалось импортировать</string>
+    <string name="project_explorer_invalid_name">Укажи корректное имя файла или папки.</string>
+    <string name="project_explorer_exists">Элемент с таким именем уже существует.</string>
+    <string name="project_explorer_create_failed">Не удалось создать элемент.</string>
+    <string name="project_explorer_rename_failed">Не удалось переименовать элемент.</string>
+    <string name="project_explorer_delete_confirm">Удалить «%1$s» и всё его содержимое?</string>
+    <string name="project_explorer_file_details">Путь: %1$s\nРазмер: %2$s\n\nЭтот тип файла не открывается в текстовом редакторе.</string>
+    <string name="project_explorer_open_failed">Не удалось открыть файлы проекта: %1$s</string>
+    <string name="project_explorer_inspect">Информация о библиотеке</string>
+    <string name="project_explorer_new_native_project">Создать нативный модуль C/C++</string>
+    <string name="project_explorer_native_project_message">Создаёт проект CMake и исходник C++. Нужен Android NDK для компиляции.</string>
+    <string name="project_explorer_native_project_name_hint">Имя нативного модуля</string>
+    <string name="project_explorer_native_project_invalid">Имя должно быть C/C++ идентификатором: буквы, цифры и подчёркивания; первый символ — буква или подчёркивание.</string>
+    <string name="project_explorer_native_project_created">Исходный проект нативного модуля создан.</string>
 </resources>

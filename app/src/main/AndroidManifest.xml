@@ -92,6 +92,9 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
             android:windowSoftInputMode="stateAlwaysHidden"
             android:theme="@style/Theme.SketchwarePro.SmallToolbar" />
+        <activity android:name="mod.hey.studios.activity.managers.project.ProjectExplorerActivity"
+            android:configChanges="orientation|screenSize"
+            android:exported="false" />
         <activity android:name="pro.sketchware.activities.visualeditor.FluxHierarchyActivity" android:exported="false" />
         <activity android:name="pro.sketchware.activities.visualeditor.FluxNodeGraphActivity" android:exported="false" />
         <activity
