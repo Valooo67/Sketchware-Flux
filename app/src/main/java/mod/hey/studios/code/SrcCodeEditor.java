@@ -29,6 +29,9 @@ import org.xml.sax.InputSource;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.StringReader;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -39,6 +42,7 @@ import java.util.function.Supplier;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.XMLConstants;
 import javax.xml.transform.OutputKeys;
 import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerFactory;
@@ -458,40 +462,194 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
     }
 
     public void save() {
-        beforeContent = binding.editor.getText().toString();
+        String content = binding.editor.getText().toString();
+
+        // The full AndroidManifest.xml override is a build input, so reject invalid XML
+        // before touching the last known-good file.
+        if (isManifestSourceOverride()) {
+            String validationError = validateManifestSource(content);
+            if (validationError != null) {
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.src_code_editor_manifest_invalid_title)
+                        .setMessage(validationError)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show();
+                return;
+            }
+
+            String path = getIntent().getStringExtra("content");
+            if (path == null || !writeFileAtomically(new File(path), content)) {
+                showSaveFailure(R.string.src_code_editor_manifest_save_failed);
+                return;
+            }
+
+            beforeContent = content;
+            SketchwareUtil.toast(Helper.getResString(R.string.common_word_saved));
+            return;
+        }
 
         if (fromAndroidManifest) {
-            String filePath = FileUtil.getExternalStorageDir() + "/.sketchware/data/" + scId + "/Injection/androidmanifest/activities_components.json";
+            String filePath = FileUtil.getExternalStorageDir() + "/.sketchware/data/" + scId
+                    + "/Injection/androidmanifest/activities_components.json";
+            ArrayList<HashMap<String, Object>> activitiesComponents;
             if (FileUtil.isExistFile(filePath)) {
-                ArrayList<HashMap<String, Object>> activitiesComponents = getGson()
+                activitiesComponents = getGson()
                         .fromJson(FileUtil.readFile(filePath), Helper.TYPE_MAP_LIST);
                 if (activitiesComponents == null) {
                     activitiesComponents = new ArrayList<>();
                 }
-                for (int i = 0; i < activitiesComponents.size(); i++) {
-                    if (activitiesComponents.get(i).get("name").equals(activityName)) {
-                        activitiesComponents.get(i).put("value", beforeContent);
-                        FileUtil.writeFile(filePath, getGson().toJson(activitiesComponents));
-                        SketchwareUtil.toast(Helper.getResString(R.string.common_word_saved));
-                        return;
-                    }
-                }
-                HashMap<String, Object> map = new HashMap<>();
-                map.put("name", activityName);
-                map.put("value", beforeContent);
-                activitiesComponents.add(map);
-                FileUtil.writeFile(filePath, getGson().toJson(activitiesComponents));
             } else {
-                ArrayList<HashMap<String, Object>> arrayList = new ArrayList<>();
+                activitiesComponents = new ArrayList<>();
+            }
+
+            boolean updated = false;
+            for (int i = 0; i < activitiesComponents.size(); i++) {
+                Object name = activitiesComponents.get(i).get("name");
+                if (activityName != null && activityName.equals(name)) {
+                    activitiesComponents.get(i).put("value", content);
+                    updated = true;
+                    break;
+                }
+            }
+
+            if (!updated) {
                 HashMap<String, Object> map = new HashMap<>();
                 map.put("name", activityName);
-                map.put("value", beforeContent);
-                arrayList.add(map);
-                FileUtil.writeFile(filePath, getGson().toJson(arrayList));
+                map.put("value", content);
+                activitiesComponents.add(map);
             }
-        } else FileUtil.writeFile(getIntent().getStringExtra("content"), beforeContent);
 
+            if (!writeFileAndVerify(filePath, getGson().toJson(activitiesComponents))) {
+                showSaveFailure(R.string.src_code_editor_save_failed);
+                return;
+            }
+        } else {
+            String path = getIntent().getStringExtra("content");
+            if (path == null || !writeFileAndVerify(path, content)) {
+                showSaveFailure(R.string.src_code_editor_save_failed);
+                return;
+            }
+        }
+
+        // Do not advance the dirty-state baseline until the write is confirmed.
+        beforeContent = content;
         SketchwareUtil.toast(Helper.getResString(R.string.common_word_saved));
+    }
+
+    private boolean isManifestSourceOverride() {
+        if (fromAndroidManifest) return false;
+        String title = getIntent().getStringExtra("title");
+        String path = getIntent().getStringExtra("content");
+        return "AndroidManifest.xml".equals(title)
+                && path != null
+                && path.endsWith("AndroidManifest.override.xml");
+    }
+
+    /**
+     * Validates XML without allowing DTDs or external entities to be resolved.
+     * A full Android schema check is intentionally left to the Android build tools.
+     */
+    private String validateManifestSource(String source) {
+        if (source == null || source.trim().isEmpty()) {
+            return getString(R.string.src_code_editor_manifest_invalid_message);
+        }
+
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+            factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+            factory.setXIncludeAware(false);
+            factory.setExpandEntityReferences(false);
+            try {
+                factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+                factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+            } catch (IllegalArgumentException ignored) {
+                // The SAX features above still disable DTD and external entity access.
+            }
+
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            builder.setEntityResolver((publicId, systemId) ->
+                    new InputSource(new StringReader("")));
+            Document document = builder.parse(new InputSource(new StringReader(source)));
+            if (document.getDocumentElement() == null
+                    || !"manifest".equals(document.getDocumentElement().getTagName())) {
+                return getString(R.string.src_code_editor_manifest_invalid_root);
+            }
+            return null;
+        } catch (Exception e) {
+            String detail = e.getMessage();
+            String message = getString(R.string.src_code_editor_manifest_invalid_message);
+            return detail == null || detail.trim().isEmpty()
+                    ? message
+                    : message + "\n\n" + detail;
+        }
+    }
+
+    private boolean writeFileAndVerify(String path, String content) {
+        FileUtil.writeFile(path, content);
+        return content.equals(FileUtil.readFile(path));
+    }
+
+    /**
+     * Writes beside the destination, then swaps files. If the swap fails, the
+     * previous manifest is restored instead of leaving a truncated override.
+     */
+    private boolean writeFileAtomically(File target, String content) {
+        File parent = target.getParentFile();
+        if (parent == null || (!parent.exists() && !parent.mkdirs())) return false;
+
+        File temporary = new File(parent, target.getName() + ".tmp");
+        File backup = new File(parent, target.getName() + ".bak");
+        if (temporary.exists() && !temporary.delete()) return false;
+
+        if (backup.exists()) {
+            if (!target.exists()) {
+                if (!backup.renameTo(target)) return false;
+            } else if (!backup.delete()) {
+                return false;
+            }
+        }
+
+        try (FileOutputStream output = new FileOutputStream(temporary, false)) {
+            output.write(content.getBytes(StandardCharsets.UTF_8));
+            output.flush();
+            output.getFD().sync();
+        } catch (IOException e) {
+            temporary.delete();
+            return false;
+        }
+
+        boolean hadOriginal = target.exists();
+        if (hadOriginal && !target.renameTo(backup)) {
+            temporary.delete();
+            return false;
+        }
+
+        if (!temporary.renameTo(target)) {
+            if (hadOriginal) backup.renameTo(target);
+            temporary.delete();
+            return false;
+        }
+
+        if (!content.equals(FileUtil.readFile(target.getAbsolutePath()))) {
+            target.delete();
+            if (hadOriginal) backup.renameTo(target);
+            return false;
+        }
+
+        if (hadOriginal) backup.delete();
+        return true;
+    }
+
+    private void showSaveFailure(int messageResource) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.src_code_editor_save_failed_title)
+                .setMessage(messageResource)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     private void loadToolbar() {
