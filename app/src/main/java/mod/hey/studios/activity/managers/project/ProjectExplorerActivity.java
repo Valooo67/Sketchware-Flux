@@ -205,6 +205,75 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
 
         binding.filesListRecyclerView.setAdapter(new ProjectFilesAdapter());
         binding.noContentLayout.setVisibility(entries.isEmpty() ? View.VISIBLE : View.GONE);
+        if (buildNativeMenuItem != null) {
+            buildNativeMenuItem.setVisible(isNativeModule(currentDirectory));
+        }
+    }
+
+    private boolean isNativeModule(File directory) {
+        return directory != null && directory.isDirectory()
+                && new File(directory, "CMakeLists.txt").isFile()
+                && directory.getParentFile() != null
+                && "native_src".equals(directory.getParentFile().getName());
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        IntentFilter filter = new IntentFilter(NativeBuildResultReceiver.ACTION_RESULT);
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(nativeBuildReceiver, filter, android.content.Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(nativeBuildReceiver, filter);
+        }
+        resultReceiverRegistered = true;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        consumeNativeBuildResult();
+    }
+
+    @Override
+    public void onStop() {
+        if (resultReceiverRegistered) {
+            unregisterReceiver(nativeBuildReceiver);
+            resultReceiverRegistered = false;
+        }
+        super.onStop();
+    }
+
+    private void consumeNativeBuildResult() {
+        var preferences = getSharedPreferences("native_build_results", MODE_PRIVATE);
+        if (!preferences.getBoolean("pending", false)) return;
+        String modulePath = preferences.getString("module_path", "");
+        if (modulePath == null || modulePath.isEmpty()) return;
+        try {
+            File module = new File(modulePath).getCanonicalFile();
+            if (!isInsideProjectRoot(module)) return;
+            boolean success = preferences.getBoolean("success", false);
+            String output = preferences.getString("output", "");
+            preferences.edit().putBoolean("pending", false).apply();
+
+            MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this)
+                    .setTitle(success ? R.string.project_explorer_native_build_success : R.string.project_explorer_native_build_failed)
+                    .setMessage(output == null || output.isEmpty()
+                            ? getString(success ? R.string.project_explorer_native_build_success_message
+                                                : R.string.project_explorer_native_build_failed_message)
+                            : output)
+                    .setPositiveButton(android.R.string.ok, null);
+            if (success) {
+                dialog.setNeutralButton(R.string.project_explorer_open_native_libraries, (d, which) -> {
+                    currentDirectory = new File(new FilePathUtil().getPathNativelibs(scId));
+                    refresh();
+                });
+            }
+            dialog.show();
+            refresh();
+        } catch (IOException ignored) {
+            preferences.edit().putBoolean("pending", false).apply();
+        }
     }
 
     private String relativePath(File directory) {
