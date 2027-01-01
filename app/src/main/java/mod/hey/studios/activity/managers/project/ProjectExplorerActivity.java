@@ -3,7 +3,10 @@ package mod.hey.studios.activity.managers.project;
 import android.content.Intent;
 import android.content.BroadcastReceiver;
 import android.content.IntentFilter;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
 import android.os.Bundle;
+import android.os.Build;
 import android.os.Build;
 import android.text.InputType;
 import android.view.MenuItem;
@@ -27,6 +30,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Files;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -43,6 +47,8 @@ import dev.pranav.filepicker.SelectionMode;
 import mod.hey.studios.activity.managers.nativelib.NativeLibraryInspector;
 import mod.hey.studios.activity.managers.nativelib.TermuxNativeBuild;
 import mod.hey.studios.activity.managers.nativelib.NativeBuildResultReceiver;
+import mod.hey.studios.activity.managers.nativelib.TermuxNativeBuild;
+import mod.hey.studios.activity.managers.nativelib.NativeBuildResultReceiver;
 import mod.hey.studios.code.SrcCodeEditor;
 import mod.hey.studios.util.Helper;
 import pro.sketchware.R;
@@ -57,6 +63,8 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     private static final int MENU_NATIVE_PROJECT = 9101;
     private static final int MENU_BUILD_NATIVE_PROJECT = 9102;
     private static final int MENU_MOVE = 4;
+    private static final int MENU_BUILD_NATIVE_PROJECT = 9102;
+    private static final int MENU_MOVE = 4;
     private static final long MAX_EDITABLE_BYTES = 2L * 1024L * 1024L;
 
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
@@ -65,6 +73,15 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     private File projectFilesRoot;
     private File currentDirectory;
     private String scId;
+    private MenuItem buildNativeMenuItem;
+    private boolean resultReceiverRegistered;
+
+    private final BroadcastReceiver nativeBuildReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(android.content.Context context, Intent intent) {
+            consumeNativeBuildResult();
+        }
+    };
     private MenuItem buildNativeMenuItem;
     private boolean resultReceiverRegistered;
 
@@ -132,6 +149,14 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
         nativeProjectItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         nativeProjectItem.setOnMenuItemClickListener(item -> {
             createNativeProject();
+            return true;
+        });
+        buildNativeMenuItem = binding.topAppBar.getMenu().add(0, MENU_BUILD_NATIVE_PROJECT, 1,
+                R.string.project_explorer_build_native_module);
+        buildNativeMenuItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        buildNativeMenuItem.setVisible(false);
+        buildNativeMenuItem.setOnMenuItemClickListener(item -> {
+            TermuxNativeBuild.start(this, currentDirectory);
             return true;
         });
         buildNativeMenuItem = binding.topAppBar.getMenu().add(0, MENU_BUILD_NATIVE_PROJECT, 1,
