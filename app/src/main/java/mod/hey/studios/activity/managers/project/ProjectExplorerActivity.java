@@ -59,7 +59,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     private String scId;
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    public void onCreate(Bundle savedInstanceState) {
         enableEdgeToEdgeNoContrast();
         super.onCreate(savedInstanceState);
 
@@ -276,7 +276,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                         if (isFinishing() || isDestroyed()) return;
                         refresh();
                         if (!failures.isEmpty()) {
-                            new MaterialAlertDialogBuilder(this)
+                            new MaterialAlertDialogBuilder(ProjectExplorerActivity.this)
                                     .setTitle(R.string.project_explorer_import_partial)
                                     .setMessage(android.text.TextUtils.join("\n", failures))
                                     .setPositiveButton(android.R.string.ok, null)
@@ -552,7 +552,7 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     }
 
     @Override
-    protected void onDestroy() {
+    public void onDestroy() {
         super.onDestroy();
         ioExecutor.shutdown();
     }
