@@ -438,24 +438,27 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
         }
 
         String cmake = "cmake_minimum_required(VERSION 3.22.1)\n"
-                + "project(" + name + " LANGUAGES C CXX)\n\n"
-                + "add_library(" + name + " SHARED src/main.cpp)\n";
-        String cpp = "#include <jni.h>\n\n"
-                + "// Example exported native function. Connect it to your app's JNI bridge.\n"
-                + "extern \"C\" __attribute__((visibility(\"default\")))\n"
+                + "project(" + name + " LANGUAGES C CXX)\n"
+                + "set(CMAKE_C_STANDARD 17)\n"
+                + "set(CMAKE_CXX_STANDARD 20)\n"
+                + "set(CMAKE_CXX_STANDARD_REQUIRED ON)\n"
+                + "file(GLOB_RECURSE NATIVE_SOURCES CONFIGURE_DEPENDS src/*.c src/*.cc src/*.cpp src/*.cxx)\n"
+                + "add_library(" + name + " SHARED ${NATIVE_SOURCES})\n"
+                + "target_include_directories(" + name + " PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)\n";
+        String cpp = "extern \"C\" __attribute__((visibility(\"default\")))\n"
                 + "int flux_native_add(int left, int right) {\n"
                 + "    return left + right;\n"
-                + "}\n\n"
-                + "extern \"C\" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* reserved) {\n"
-                + "    return JNI_VERSION_1_6;\n"
                 + "}\n";
         String readme = "# " + name + "\n\n"
-                + "Native C/C++ module scaffold for Sketchware Flux.\n\n"
-                + "Build one shared library per Android ABI with an Android NDK toolchain. "
-                + "Copy the resulting lib" + name + ".so into the matching folder under "
-                + "files/native_libs (for example arm64-v8a). The project packager "
-                + "already adds libraries from those ABI folders to the APK.\n\n"
-                + "This scaffold does not download or bundle an NDK.\n";
+                + "Native C/C++ module for Sketchware Flux.\n\n"
+                + "Open this folder in the project explorer and choose Build native module. "
+                + "Flux invokes the clang/clang++ toolchain already installed in Termux through its "
+                + "RUN_COMMAND API. CMake is used when available; otherwise Flux compiles the source "
+                + "files in src/ directly.\n\n"
+                + "The output is written to the project native_libs folder for the local device ABI. "
+                + "The APK packager already includes libraries from those ABI folders.\n\n"
+                + "Flux does not download or bundle an NDK or compiler. Termux must have clang installed, "
+                + "permission to run commands from Flux, allow-external-apps=true, and access to shared storage.\n";
 
         try {
             writeUtf8(new File(module, "CMakeLists.txt"), cmake);
