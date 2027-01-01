@@ -580,6 +580,86 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
                 .show();
     }
 
+    private void showMoveDirectoryPicker(File source, File targetDirectory) {
+        if (!isInsideProjectRoot(targetDirectory) || !targetDirectory.isDirectory()) return;
+        ArrayList<File> directories = new ArrayList<>();
+        ArrayList<String> labels = new ArrayList<>();
+        File parent = targetDirectory.getParentFile();
+        if (parent != null && isInsideProjectRoot(parent)) {
+            directories.add(parent);
+            labels.add("..");
+        }
+        File[] children = targetDirectory.listFiles();
+        if (children != null) {
+            Arrays.sort(children, Comparator
+                    .comparing(file -> file.getName().toLowerCase(Locale.ROOT)));
+            for (File child : children) {
+                if (child.isDirectory() && isInsideProjectRoot(child)) {
+                    directories.add(child);
+                    labels.add(child.getName() + "/");
+                }
+            }
+        }
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.project_explorer_move_to, relativePath(targetDirectory)))
+                .setItems(labels.toArray(new String[0]), (dialog, which) -> {
+                    if (which >= 0 && which < directories.size()) {
+                        showMoveDirectoryPicker(source, directories.get(which));
+                    }
+                })
+                .setNegativeButton(R.string.common_word_cancel, null)
+                .setPositiveButton(R.string.project_explorer_move_here,
+                        (dialog, which) -> moveEntry(source, targetDirectory))
+                .show();
+    }
+
+    private void moveEntry(File source, File targetDirectory) {
+        try {
+            File canonicalSource = source.getCanonicalFile();
+            File canonicalTarget = targetDirectory.getCanonicalFile();
+            if (!isInsideProjectRoot(canonicalSource) || !isInsideProjectRoot(canonicalTarget)) {
+                SketchwareUtil.toastError(getString(R.string.project_explorer_move_failed));
+                return;
+            }
+            String sourcePath = canonicalSource.getPath();
+            String targetPath = canonicalTarget.getPath();
+            if (canonicalSource.isDirectory()
+                    && (targetPath.equals(sourcePath) || targetPath.startsWith(sourcePath + File.separator))) {
+                SketchwareUtil.toastError(getString(R.string.project_explorer_move_into_self));
+                return;
+            }
+            if (canonicalSource.getParentFile() != null
+                    && canonicalSource.getParentFile().equals(canonicalTarget)) {
+                SketchwareUtil.toast(getString(R.string.project_explorer_nothing_to_move));
+                return;
+            }
+
+            File destination = new File(canonicalTarget, canonicalSource.getName());
+            if (destination.exists()) {
+                SketchwareUtil.toastError(getString(R.string.project_explorer_exists));
+                return;
+            }
+
+            boolean moved = canonicalSource.renameTo(destination);
+            if (!moved) {
+                try {
+                    Files.move(canonicalSource.toPath(), destination.toPath());
+                    moved = true;
+                } catch (IOException ignored) {
+                }
+            }
+            if (!moved) {
+                SketchwareUtil.toastError(getString(R.string.project_explorer_move_failed));
+            } else {
+                refresh();
+                SketchwareUtil.toast(getString(R.string.project_explorer_move_success));
+            }
+        } catch (IOException e) {
+            SketchwareUtil.toastError(getString(R.string.project_explorer_move_failed) + ": " + e.getMessage());
+        }
+    }
+
     private void showContextMenu(View anchor, File file) {
         PopupMenu menu = new PopupMenu(this, anchor);
         if (file.isFile()) {
@@ -588,11 +668,13 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
         }
         menu.getMenu().add(0, 2, 1, R.string.assets_manager_rename);
         menu.getMenu().add(0, 3, 2, R.string.common_word_delete);
+        menu.getMenu().add(0, MENU_MOVE, 3, R.string.project_explorer_move);
         menu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1 -> openEntry(file);
                 case 2 -> showRenameDialog(file);
                 case 3 -> showDeleteDialog(file);
+                case MENU_MOVE -> showMoveDirectoryPicker(file, projectFilesRoot);
                 default -> { return false; }
             }
             return true;
