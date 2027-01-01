@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Pair;
+import android.util.Xml;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -42,12 +43,13 @@ import java.util.function.Supplier;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.XMLConstants;
 import javax.xml.transform.OutputKeys;
 import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
+
+import org.xmlpull.v1.XmlPullParser;
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathFactory;
@@ -208,6 +210,8 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
         if (xml == null || xml.trim().isEmpty()) return xml;
 
         try {
+            parseXmlWithoutDocType(xml);
+
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             DocumentBuilder builder = factory.newDocumentBuilder();
             Document document = builder.parse(new InputSource(
@@ -555,27 +559,8 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
         }
 
         try {
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
-            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
-            factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
-            factory.setXIncludeAware(false);
-            factory.setExpandEntityReferences(false);
-            try {
-                factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
-                factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
-            } catch (IllegalArgumentException ignored) {
-                // The SAX features above still disable DTD and external entity access.
-            }
-
-            DocumentBuilder builder = factory.newDocumentBuilder();
-            builder.setEntityResolver((publicId, systemId) ->
-                    new InputSource(new StringReader("")));
-            Document document = builder.parse(new InputSource(new StringReader(source)));
-            if (document.getDocumentElement() == null
-                    || !"manifest".equals(document.getDocumentElement().getTagName())) {
+            String rootElement = parseXmlWithoutDocType(source);
+            if (!"manifest".equals(rootElement)) {
                 return getString(R.string.src_code_editor_manifest_invalid_root);
             }
             return null;
@@ -586,6 +571,31 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
                     ? message
                     : message + "\n\n" + detail;
         }
+    }
+
+    /**
+     * Uses Android's built-in pull parser. DOCDECL processing stays disabled,
+     * and nextToken() lets us reject a document type before any entity can be used.
+     */
+    private static String parseXmlWithoutDocType(String source) throws Exception {
+        XmlPullParser parser = Xml.newPullParser();
+        parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true);
+        parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false);
+        parser.setInput(new StringReader(source));
+
+        String rootElement = null;
+        int event = parser.getEventType();
+        while (event != XmlPullParser.END_DOCUMENT) {
+            if (event == XmlPullParser.DOCDECL) {
+                throw new IllegalArgumentException(
+                        "DOCTYPE declarations and external entities are not allowed.");
+            }
+            if (event == XmlPullParser.START_TAG && rootElement == null) {
+                rootElement = parser.getName();
+            }
+            event = parser.nextToken();
+        }
+        return rootElement;
     }
 
     private boolean writeFileAndVerify(String path, String content) {
