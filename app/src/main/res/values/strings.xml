@@ -983,8 +983,30 @@ ACTION_VIEW
     <string name="project_explorer_open_failed">Could not open project files: %1$s</string>
     <string name="project_explorer_inspect">Inspect library</string>
     <string name="project_explorer_new_native_project">Create C/C++ native module</string>
-    <string name="project_explorer_native_project_message">Creates a CMake project and a starter C++ source file under files/native_src. An Android NDK toolchain is required to compile it.</string>
+    <string name="project_explorer_native_project_message">Creates a CMake project and a starter C++ source file under files/native_src. Build it with the clang/clang++ toolchain already installed in Termux; Flux does not download an NDK.</string>
     <string name="project_explorer_native_project_name_hint">Native module name</string>
     <string name="project_explorer_native_project_invalid">Use a C/C++ identifier: letters, numbers and underscores; the first character must be a letter or underscore.</string>
     <string name="project_explorer_native_project_created">Native source project created.</string>
+
+    <string name="project_explorer_build_native_module">Build native module</string>
+    <string name="project_explorer_termux_build_description">Compile this project with the local clang/clang++ toolchain in Termux. The output is placed into the project's native ABI folder.</string>
+    <string name="project_explorer_native_build_started">Native build started in Termux.</string>
+    <string name="project_explorer_native_build_success">Native build completed</string>
+    <string name="project_explorer_native_build_success_message">The shared library was copied into the project's native_libs folder.</string>
+    <string name="project_explorer_native_build_failed">Native build failed</string>
+    <string name="project_explorer_native_build_failed_message">The local compiler could not build this module. Check the Termux output and toolchain setup.</string>
+    <string name="project_explorer_open_native_libraries">Open native libraries</string>
+    <string name="project_explorer_not_native_module">Open a native_src module folder containing CMakeLists.txt first.</string>
+    <string name="project_explorer_termux_missing_title">Termux is not installed</string>
+    <string name="project_explorer_termux_missing_message">Native source compilation uses a local Termux clang/clang++ toolchain. Flux does not download an NDK or compiler.</string>
+    <string name="project_explorer_termux_permission_title">Termux command permission required</string>
+    <string name="project_explorer_termux_permission_message">Grant Sketchware Flux the additional permission to run commands in Termux. In Termux, set allow-external-apps=true and allow access to shared storage, then return and build again.</string>
+    <string name="project_explorer_open_app_settings">Open app settings</string>
+    <string name="project_explorer_move">Move</string>
+    <string name="project_explorer_move_to">Move to: %1$s</string>
+    <string name="project_explorer_move_here">Move here</string>
+    <string name="project_explorer_move_success">Item moved.</string>
+    <string name="project_explorer_move_failed">Could not move this item.</string>
+    <string name="project_explorer_move_into_self">A folder cannot be moved into itself or one of its subfolders.</string>
+    <string name="project_explorer_nothing_to_move">This item is already in that folder.</string>
 </resources>
