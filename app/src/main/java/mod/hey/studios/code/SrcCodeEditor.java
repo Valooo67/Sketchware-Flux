@@ -205,8 +205,18 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
                 break;
 
             case 3:
-                ed.setEditorLanguage(new EmptyLanguage());
+                ed.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_C));
                 languageId = 3;
+                break;
+
+            case 4:
+                ed.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_CPP));
+                languageId = 4;
+                break;
+
+            case 5:
+                ed.setEditorLanguage(new EmptyLanguage());
+                languageId = 5;
                 break;
         }
 
@@ -354,7 +364,9 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
                 "Java",
                 "Kotlin",
                 "XML",
-                "C / C++ / Plain text"
+                "C",
+                "C++",
+                "Plain text"
         };
 
         new MaterialAlertDialogBuilder(activity)
@@ -412,9 +424,17 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
             binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_XML));
             languageId = 2;
             textMateLanguage = true;
-        } else if (isCppOrPlainTextFile(title)) {
-            binding.editor.setEditorLanguage(new EmptyLanguage());
+        } else if (isCSourceFile(title)) {
+            binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_C));
             languageId = 3;
+            textMateLanguage = true;
+        } else if (isCppSourceFile(title)) {
+            binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_CPP));
+            languageId = 4;
+            textMateLanguage = true;
+        } else if (isPlainTextFile(title)) {
+            binding.editor.setEditorLanguage(new EmptyLanguage());
+            languageId = 5;
         }
 
         // Apply the theme matching the active language: a saved TextMate theme
@@ -749,7 +769,7 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
                         showSwitchLanguageDialog(this, binding.editor, (dialog, which) -> {
                             selectLanguage(binding.editor, which);
                             // Re-sync the color scheme to match the new language.
-                            if (which == 0 || which == 3) {
+                            if (which == 0 || which == 5) {
                                 applyEditorTheme(false, pref.getInt("act_theme", 1));
                             } else {
                                 int tmDefault = defaultTextMateTheme(getApplicationContext());
@@ -842,15 +862,26 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
         pref.edit().putInt("act_ts", (int) (binding.editor.getTextSizePx() / scaledDensity)).apply();
     }
 
-    private boolean isCppOrPlainTextFile(String title) {
+    private boolean isCSourceFile(String title) {
         String lower = title.toLowerCase(java.util.Locale.ROOT);
-        return lower.endsWith(".c") || lower.endsWith(".h") || lower.endsWith(".cc")
-                || lower.endsWith(".cpp") || lower.endsWith(".cxx") || lower.endsWith(".hpp")
-                || lower.endsWith(".hh") || lower.endsWith(".cmake") || lower.endsWith(".mk")
+        return lower.endsWith(".c") || lower.endsWith(".h");
+    }
+
+    private boolean isCppSourceFile(String title) {
+        String lower = title.toLowerCase(java.util.Locale.ROOT);
+        return lower.endsWith(".cc") || lower.endsWith(".cpp") || lower.endsWith(".cxx")
+                || lower.endsWith(".hpp") || lower.endsWith(".hh") || lower.endsWith(".hxx")
+                || lower.endsWith(".ipp") || lower.endsWith(".tpp");
+    }
+
+    private boolean isPlainTextFile(String title) {
+        String lower = title.toLowerCase(java.util.Locale.ROOT);
+        return lower.endsWith(".cmake") || lower.endsWith(".mk")
                 || lower.endsWith(".txt") || lower.endsWith(".md") || lower.endsWith(".json")
                 || lower.endsWith(".properties") || lower.endsWith(".sh") || lower.endsWith(".py")
                 || lower.endsWith(".gradle") || lower.endsWith(".pro") || lower.endsWith(".yaml")
-                || lower.endsWith(".yml") || lower.endsWith(".toml") || lower.endsWith(".ini");
+                || lower.endsWith(".yml") || lower.endsWith(".toml") || lower.endsWith(".ini")
+                || lower.endsWith(".cfg") || lower.endsWith(".csv") || lower.endsWith(".sql");
     }
 
     private boolean isFileInLayoutFolder() {
