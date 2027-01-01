@@ -146,6 +146,17 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_project_files"
+                    style="?attr/materialIconButtonStyle"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="4dp"
+                    android:contentDescription="@string/project_explorer_title"
+                    app:icon="@drawable/ic_mtrl_folder"
+                    app:iconSize="22dp"
+                    app:iconTint="?attr/colorOnSurfaceVariant" />
+
                 <com.google.android.material.button.MaterialSplitButton
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"

@@ -12,10 +12,15 @@
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+
+    <queries>
+        <package android:name="com.termux" />
+    </queries>
 
     <application
         android:name=".SketchApplication"
@@ -92,6 +97,9 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
             android:windowSoftInputMode="stateAlwaysHidden"
             android:theme="@style/Theme.SketchwarePro.SmallToolbar" />
+        <activity android:name="mod.hey.studios.activity.managers.project.ProjectExplorerActivity"
+            android:configChanges="orientation|screenSize"
+            android:exported="false" />
         <activity android:name="pro.sketchware.activities.visualeditor.FluxHierarchyActivity" android:exported="false" />
         <activity android:name="pro.sketchware.activities.visualeditor.FluxNodeGraphActivity" android:exported="false" />
         <activity
@@ -301,6 +309,10 @@
         <meta-data
             android:name="firebase_crashlytics_collection_enabled"
             android:value="true" />
+
+        <receiver
+            android:name="mod.hey.studios.activity.managers.nativelib.NativeBuildResultReceiver"
+            android:exported="false" />
 
         <service
             android:name="pro.sketchware.firebase.FirebaseMessagingServiceImpl"

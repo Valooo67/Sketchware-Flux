@@ -9,9 +9,11 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Pair;
+import android.util.Xml;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
@@ -28,6 +30,9 @@ import org.xml.sax.InputSource;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.StringReader;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -43,11 +48,14 @@ import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
+
+import org.xmlpull.v1.XmlPullParser;
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathFactory;
 
 import a.a.a.Lx;
+import io.github.rosemoe.sora.lang.EmptyLanguage;
 import io.github.rosemoe.sora.langs.java.JavaLanguage;
 import io.github.rosemoe.sora.langs.textmate.TextMateColorScheme;
 import io.github.rosemoe.sora.widget.CodeEditor;
@@ -195,6 +203,21 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
                 ed.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_XML));
                 languageId = 2;
                 break;
+
+            case 3:
+                ed.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_C));
+                languageId = 3;
+                break;
+
+            case 4:
+                ed.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_CPP));
+                languageId = 4;
+                break;
+
+            case 5:
+                ed.setEditorLanguage(new EmptyLanguage());
+                languageId = 5;
+                break;
         }
 
     }
@@ -203,6 +226,8 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
         if (xml == null || xml.trim().isEmpty()) return xml;
 
         try {
+            parseXmlWithoutDocType(xml);
+
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             DocumentBuilder builder = factory.newDocumentBuilder();
             Document document = builder.parse(new InputSource(
@@ -338,7 +363,10 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
         CharSequence[] languagesList = {
                 "Java",
                 "Kotlin",
-                "XML"
+                "XML",
+                "C",
+                "C++",
+                "Plain text"
         };
 
         new MaterialAlertDialogBuilder(activity)
@@ -358,6 +386,7 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
 
         fromAndroidManifest = getIntent().getBooleanExtra(FLAG_FROM_ANDROID_MANIFEST, false);
         String title = getIntent().getStringExtra("title");
+        if (title == null) title = "Untitled.txt";
         scId = getIntent().getStringExtra("sc_id");
         activityName = getIntent().getStringExtra("activity_name");
 
@@ -395,6 +424,17 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
             binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_XML));
             languageId = 2;
             textMateLanguage = true;
+        } else if (isCSourceFile(title)) {
+            binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_C));
+            languageId = 3;
+            textMateLanguage = true;
+        } else if (isCppSourceFile(title)) {
+            binding.editor.setEditorLanguage(CodeEditorLanguages.loadTextMateLanguage(CodeEditorLanguages.SCOPE_NAME_CPP));
+            languageId = 4;
+            textMateLanguage = true;
+        } else if (isPlainTextFile(title)) {
+            binding.editor.setEditorLanguage(new EmptyLanguage());
+            languageId = 5;
         }
 
         // Apply the theme matching the active language: a saved TextMate theme
@@ -420,6 +460,19 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
         // this because its window resizes with the keyboard).
         UI.addSystemWindowInsetToMargin(binding.editor, true, false, true, true, true);
 
+        if (getIntent().getBooleanExtra("request_keyboard", false)) {
+            binding.editor.requestFocus();
+            binding.editor.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                InputMethodManager inputMethodManager =
+                        (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (inputMethodManager != null) {
+                    inputMethodManager.showSoftInput(
+                            binding.editor, InputMethodManager.SHOW_IMPLICIT);
+                }
+            });
+        }
+
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -444,40 +497,200 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
     }
 
     public void save() {
-        beforeContent = binding.editor.getText().toString();
+        String content = binding.editor.getText().toString();
+
+        // The full AndroidManifest.xml override is a build input, so reject invalid XML
+        // before touching the last known-good file.
+        if (isManifestSourceOverride()) {
+            String validationError = validateManifestSource(content);
+            if (validationError != null) {
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.src_code_editor_manifest_invalid_title)
+                        .setMessage(validationError)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show();
+                return;
+            }
+
+            String path = getIntent().getStringExtra("content");
+            if (path == null || !writeFileAtomically(new File(path), content)) {
+                showSaveFailure(R.string.src_code_editor_manifest_save_failed);
+                return;
+            }
+
+            beforeContent = content;
+            SketchwareUtil.toast(Helper.getResString(R.string.common_word_saved));
+            return;
+        }
 
         if (fromAndroidManifest) {
-            String filePath = FileUtil.getExternalStorageDir() + "/.sketchware/data/" + scId + "/Injection/androidmanifest/activities_components.json";
+            String filePath = FileUtil.getExternalStorageDir() + "/.sketchware/data/" + scId
+                    + "/Injection/androidmanifest/activities_components.json";
+            ArrayList<HashMap<String, Object>> activitiesComponents;
             if (FileUtil.isExistFile(filePath)) {
-                ArrayList<HashMap<String, Object>> activitiesComponents = getGson()
+                activitiesComponents = getGson()
                         .fromJson(FileUtil.readFile(filePath), Helper.TYPE_MAP_LIST);
                 if (activitiesComponents == null) {
                     activitiesComponents = new ArrayList<>();
                 }
-                for (int i = 0; i < activitiesComponents.size(); i++) {
-                    if (activitiesComponents.get(i).get("name").equals(activityName)) {
-                        activitiesComponents.get(i).put("value", beforeContent);
-                        FileUtil.writeFile(filePath, getGson().toJson(activitiesComponents));
-                        SketchwareUtil.toast(Helper.getResString(R.string.common_word_saved));
-                        return;
-                    }
-                }
-                HashMap<String, Object> map = new HashMap<>();
-                map.put("name", activityName);
-                map.put("value", beforeContent);
-                activitiesComponents.add(map);
-                FileUtil.writeFile(filePath, getGson().toJson(activitiesComponents));
             } else {
-                ArrayList<HashMap<String, Object>> arrayList = new ArrayList<>();
+                activitiesComponents = new ArrayList<>();
+            }
+
+            boolean updated = false;
+            for (int i = 0; i < activitiesComponents.size(); i++) {
+                Object name = activitiesComponents.get(i).get("name");
+                if (activityName != null && activityName.equals(name)) {
+                    activitiesComponents.get(i).put("value", content);
+                    updated = true;
+                    break;
+                }
+            }
+
+            if (!updated) {
                 HashMap<String, Object> map = new HashMap<>();
                 map.put("name", activityName);
-                map.put("value", beforeContent);
-                arrayList.add(map);
-                FileUtil.writeFile(filePath, getGson().toJson(arrayList));
+                map.put("value", content);
+                activitiesComponents.add(map);
             }
-        } else FileUtil.writeFile(getIntent().getStringExtra("content"), beforeContent);
 
+            if (!writeFileAndVerify(filePath, getGson().toJson(activitiesComponents))) {
+                showSaveFailure(R.string.src_code_editor_save_failed);
+                return;
+            }
+        } else {
+            String path = getIntent().getStringExtra("content");
+            if (path == null || !writeFileAndVerify(path, content)) {
+                showSaveFailure(R.string.src_code_editor_save_failed);
+                return;
+            }
+        }
+
+        // Do not advance the dirty-state baseline until the write is confirmed.
+        beforeContent = content;
         SketchwareUtil.toast(Helper.getResString(R.string.common_word_saved));
+    }
+
+    private boolean isManifestSourceOverride() {
+        if (fromAndroidManifest) return false;
+        String title = getIntent().getStringExtra("title");
+        String path = getIntent().getStringExtra("content");
+        return "AndroidManifest.xml".equals(title)
+                && path != null
+                && path.endsWith("AndroidManifest.override.xml");
+    }
+
+    /**
+     * Validates XML without allowing DTDs or external entities to be resolved.
+     * A full Android schema check is intentionally left to the Android build tools.
+     */
+    private String validateManifestSource(String source) {
+        if (source == null || source.trim().isEmpty()) {
+            return getString(R.string.src_code_editor_manifest_invalid_message);
+        }
+
+        try {
+            String rootElement = parseXmlWithoutDocType(source);
+            if (!"manifest".equals(rootElement)) {
+                return getString(R.string.src_code_editor_manifest_invalid_root);
+            }
+            return null;
+        } catch (Exception e) {
+            String detail = e.getMessage();
+            String message = getString(R.string.src_code_editor_manifest_invalid_message);
+            return detail == null || detail.trim().isEmpty()
+                    ? message
+                    : message + "\n\n" + detail;
+        }
+    }
+
+    /**
+     * Uses Android's built-in pull parser. DOCDECL processing stays disabled,
+     * and nextToken() lets us reject a document type before any entity can be used.
+     */
+    private static String parseXmlWithoutDocType(String source) throws Exception {
+        XmlPullParser parser = Xml.newPullParser();
+        parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true);
+        parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false);
+        parser.setInput(new StringReader(source));
+
+        String rootElement = null;
+        int event = parser.getEventType();
+        while (event != XmlPullParser.END_DOCUMENT) {
+            if (event == XmlPullParser.DOCDECL) {
+                throw new IllegalArgumentException(
+                        "DOCTYPE declarations and external entities are not allowed.");
+            }
+            if (event == XmlPullParser.START_TAG && rootElement == null) {
+                rootElement = parser.getName();
+            }
+            event = parser.nextToken();
+        }
+        return rootElement;
+    }
+
+    private boolean writeFileAndVerify(String path, String content) {
+        FileUtil.writeFile(path, content);
+        return content.equals(FileUtil.readFile(path));
+    }
+
+    /**
+     * Writes beside the destination, then swaps files. If the swap fails, the
+     * previous manifest is restored instead of leaving a truncated override.
+     */
+    private boolean writeFileAtomically(File target, String content) {
+        File parent = target.getParentFile();
+        if (parent == null || (!parent.exists() && !parent.mkdirs())) return false;
+
+        File temporary = new File(parent, target.getName() + ".tmp");
+        File backup = new File(parent, target.getName() + ".bak");
+        if (temporary.exists() && !temporary.delete()) return false;
+
+        if (backup.exists()) {
+            if (!target.exists()) {
+                if (!backup.renameTo(target)) return false;
+            } else if (!backup.delete()) {
+                return false;
+            }
+        }
+
+        try (FileOutputStream output = new FileOutputStream(temporary, false)) {
+            output.write(content.getBytes(StandardCharsets.UTF_8));
+            output.flush();
+            output.getFD().sync();
+        } catch (IOException e) {
+            temporary.delete();
+            return false;
+        }
+
+        boolean hadOriginal = target.exists();
+        if (hadOriginal && !target.renameTo(backup)) {
+            temporary.delete();
+            return false;
+        }
+
+        if (!temporary.renameTo(target)) {
+            if (hadOriginal) backup.renameTo(target);
+            temporary.delete();
+            return false;
+        }
+
+        if (!content.equals(FileUtil.readFile(target.getAbsolutePath()))) {
+            target.delete();
+            if (hadOriginal) backup.renameTo(target);
+            return false;
+        }
+
+        if (hadOriginal) backup.delete();
+        return true;
+    }
+
+    private void showSaveFailure(int messageResource) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.src_code_editor_save_failed_title)
+                .setMessage(messageResource)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     private void loadToolbar() {
@@ -556,7 +769,7 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
                         showSwitchLanguageDialog(this, binding.editor, (dialog, which) -> {
                             selectLanguage(binding.editor, which);
                             // Re-sync the color scheme to match the new language.
-                            if (which == 0) {
+                            if (which == 0 || which == 5) {
                                 applyEditorTheme(false, pref.getInt("act_theme", 1));
                             } else {
                                 int tmDefault = defaultTextMateTheme(getApplicationContext());
@@ -647,6 +860,28 @@ public class SrcCodeEditor extends BaseAppCompatActivity {
 
         float scaledDensity = getResources().getDisplayMetrics().scaledDensity;
         pref.edit().putInt("act_ts", (int) (binding.editor.getTextSizePx() / scaledDensity)).apply();
+    }
+
+    private boolean isCSourceFile(String title) {
+        String lower = title.toLowerCase(java.util.Locale.ROOT);
+        return lower.endsWith(".c") || lower.endsWith(".h");
+    }
+
+    private boolean isCppSourceFile(String title) {
+        String lower = title.toLowerCase(java.util.Locale.ROOT);
+        return lower.endsWith(".cc") || lower.endsWith(".cpp") || lower.endsWith(".cxx")
+                || lower.endsWith(".hpp") || lower.endsWith(".hh") || lower.endsWith(".hxx")
+                || lower.endsWith(".ipp") || lower.endsWith(".tpp");
+    }
+
+    private boolean isPlainTextFile(String title) {
+        String lower = title.toLowerCase(java.util.Locale.ROOT);
+        return lower.endsWith(".cmake") || lower.endsWith(".mk")
+                || lower.endsWith(".txt") || lower.endsWith(".md") || lower.endsWith(".json")
+                || lower.endsWith(".properties") || lower.endsWith(".sh") || lower.endsWith(".py")
+                || lower.endsWith(".gradle") || lower.endsWith(".pro") || lower.endsWith(".yaml")
+                || lower.endsWith(".yml") || lower.endsWith(".toml") || lower.endsWith(".ini")
+                || lower.endsWith(".cfg") || lower.endsWith(".csv") || lower.endsWith(".sql");
     }
 
     private boolean isFileInLayoutFolder() {

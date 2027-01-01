@@ -103,6 +103,7 @@ import mod.agus.jcoderz.editor.manage.resource.ManageResourceActivity;
 import mod.bobur.FloatingProgressWindow;
 import mod.hey.studios.activity.managers.assets.ManageAssetsActivity;
 import mod.hey.studios.activity.managers.java.ManageJavaActivity;
+import mod.hey.studios.activity.managers.project.ProjectExplorerActivity;
 import mod.hey.studios.compiler.kotlin.KotlinCompilerBridge;
 import mod.hey.studios.project.custom_blocks.CustomBlocksDialog;
 import pro.sketchware.activities.settings.CodeShrinkingActivity;
@@ -532,6 +533,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
         fileName = binding.fileName;
 
         binding.fileNameContainer.setOnClickListener(this);
+        binding.btnProjectFiles.setOnClickListener(this);
 
         btnRun = binding.btnRun;
         btnRun.setOnClickListener(v -> {
@@ -818,13 +820,16 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
         }
 
         if (!B) {
-            UnsavedChangesSaver unsavedChangesSaver = new UnsavedChangesSaver(this);
-            unsavedChangesSaver.execute();
+            UnsavedChangesSaver.execute(sc_id);
         }
     }
 
     @Override
     public void onClick(View view) {
+        if (view.getId() == R.id.btn_project_files) {
+            toProjectExplorer();
+            return;
+        }
         if (view.getId() == R.id.file_name_container) {
             if (viewPager.getCurrentItem() == 0) {
                 showAvailableViews();
@@ -1055,10 +1060,18 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
     }
 
     /**
+     * Opens the native library manager for the current project.
+     */
+    /**
      * Shows a {@link CustomBlocksDialog}.
      */
     void toCustomBlocksViewer() {
         new CustomBlocksDialog().show(this, sc_id);
+    }
+
+    /** Opens the complete project file tree. */
+    void toProjectExplorer() {
+        launchActivity(ProjectExplorerActivity.class, null);
     }
 
     /**
@@ -1643,28 +1656,6 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
                     activity.h();
                     activity.finish();
                 });
-            }
-        }
-    }
-
-    private static class UnsavedChangesSaver extends BaseTask {
-        private final ExecutorService executorService = Executors.newSingleThreadExecutor();
-
-        public UnsavedChangesSaver(DesignActivity activity) {
-            super(activity);
-        }
-
-        public void execute() {
-            executorService.execute(this::doInBackground);
-        }
-
-        private void doInBackground() {
-            DesignActivity activity = getActivity();
-            if (activity != null) {
-                eC ecInstance = jC.a(sc_id);
-                synchronized (ecInstance) {
-                    ecInstance.k();
-                }
             }
         }
     }

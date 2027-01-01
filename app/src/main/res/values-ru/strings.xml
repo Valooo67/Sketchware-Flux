@@ -4,4 +4,45 @@
     <string name="flux_hierarchy_description">Просмотр и организация элементов макета</string>
     <string name="flux_component_remove">Удалить из палитры</string>
     <string name="flux_component_remove_hint">Удалить этот компонент из палитры проекта? Компоненты, уже размещённые на холсте, останутся.</string>
+
+    <string name="project_explorer_title">Файлы проекта</string>
+    <string name="project_explorer_project_root">Файлы проекта</string>
+    <string name="project_explorer_create">Создать файл или папку</string>
+    <string name="project_explorer_import_title">Импорт файлов и папок</string>
+    <string name="project_explorer_import_partial">Не все элементы удалось импортировать</string>
+    <string name="project_explorer_invalid_name">Укажи корректное имя файла или папки.</string>
+    <string name="project_explorer_exists">Элемент с таким именем уже существует.</string>
+    <string name="project_explorer_create_failed">Не удалось создать элемент.</string>
+    <string name="project_explorer_rename_failed">Не удалось переименовать элемент.</string>
+    <string name="project_explorer_delete_confirm">Удалить «%1$s» и всё его содержимое?</string>
+    <string name="project_explorer_file_details">Путь: %1$s\nРазмер: %2$s\n\nЭтот тип файла не открывается в текстовом редакторе.</string>
+    <string name="project_explorer_open_failed">Не удалось открыть файлы проекта: %1$s</string>
+    <string name="project_explorer_inspect">Информация о библиотеке</string>
+    <string name="project_explorer_new_native_project">Создать нативный модуль C/C++</string>
+    <string name="project_explorer_native_project_message">Создаёт проект CMake и исходник C++. Для сборки используется уже установленный в Termux clang/clang++; Flux не скачивает NDK.</string>
+    <string name="project_explorer_native_project_name_hint">Имя нативного модуля</string>
+    <string name="project_explorer_native_project_invalid">Имя должно быть C/C++ идентификатором: буквы, цифры и подчёркивания; первый символ — буква или подчёркивание.</string>
+    <string name="project_explorer_native_project_created">Исходный проект нативного модуля создан.</string>
+
+    <string name="project_explorer_build_native_module">Собрать нативный модуль</string>
+    <string name="project_explorer_termux_build_description">Собрать проект локальным clang/clang++ в Termux. Библиотека попадёт в ABI-папку проекта.</string>
+    <string name="project_explorer_native_build_started">Сборка нативного модуля запущена в Termux.</string>
+    <string name="project_explorer_native_build_success">Нативный модуль собран</string>
+    <string name="project_explorer_native_build_success_message">Библиотека помещена в папку native_libs проекта.</string>
+    <string name="project_explorer_native_build_failed">Ошибка сборки нативного модуля</string>
+    <string name="project_explorer_native_build_failed_message">Локальный компилятор не смог собрать модуль. Проверь вывод Termux и настройки toolchain.</string>
+    <string name="project_explorer_open_native_libraries">Открыть нативные библиотеки</string>
+    <string name="project_explorer_not_native_module">Сначала открой папку модуля в native_src с файлом CMakeLists.txt.</string>
+    <string name="project_explorer_termux_missing_title">Termux не установлен</string>
+    <string name="project_explorer_termux_missing_message">Для компиляции используется локальный clang/clang++ из Termux. Flux не скачивает NDK или компилятор.</string>
+    <string name="project_explorer_termux_permission_title">Нужно разрешение Termux</string>
+    <string name="project_explorer_termux_permission_message">Разреши Sketchware Flux запускать команды в Termux. В Termux установи allow-external-apps=true и открой доступ к общему хранилищу, затем вернись и повтори сборку.</string>
+    <string name="project_explorer_open_app_settings">Открыть настройки приложения</string>
+    <string name="project_explorer_move">Переместить</string>
+    <string name="project_explorer_move_to">Переместить в: %1$s</string>
+    <string name="project_explorer_move_here">Переместить сюда</string>
+    <string name="project_explorer_move_success">Элемент перемещён.</string>
+    <string name="project_explorer_move_failed">Не удалось переместить элемент.</string>
+    <string name="project_explorer_move_into_self">Нельзя переместить папку в неё саму или в её подпапку.</string>
+    <string name="project_explorer_nothing_to_move">Элемент уже находится в этой папке.</string>
 </resources>
