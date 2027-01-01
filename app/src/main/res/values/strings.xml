@@ -989,10 +989,10 @@ ACTION_VIEW
     <string name="project_explorer_native_project_created">Native source project created.</string>
 
     <string name="project_explorer_build_native_module">Build native module</string>
-    <string name="project_explorer_termux_build_description">Compile this project with the local clang/clang++ toolchain in Termux. The output is placed into the project's native ABI folder.</string>
+    <string name="project_explorer_termux_build_description">Compile this project with the local clang/clang++ toolchain in Termux. The output is placed into the project\'s native ABI folder.</string>
     <string name="project_explorer_native_build_started">Native build started in Termux.</string>
     <string name="project_explorer_native_build_success">Native build completed</string>
-    <string name="project_explorer_native_build_success_message">The shared library was copied into the project's native_libs folder.</string>
+    <string name="project_explorer_native_build_success_message">The shared library was copied into the project\'s native_libs folder.</string>
     <string name="project_explorer_native_build_failed">Native build failed</string>
     <string name="project_explorer_native_build_failed_message">The local compiler could not build this module. Check the Termux output and toolchain setup.</string>
     <string name="project_explorer_open_native_libraries">Open native libraries</string>
