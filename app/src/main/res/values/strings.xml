@@ -985,7 +985,7 @@ ACTION_VIEW
     <string name="project_explorer_new_native_project">Create C/C++ native module</string>
     <string name="project_explorer_native_project_message">Creates a CMake project and a starter C++ source file under files/native_src. Build it with the clang/clang++ toolchain already installed in Termux; Flux does not download an NDK.</string>
     <string name="project_explorer_native_project_name_hint">Native module name</string>
-    <string name="project_explorer_native_project_invalid">Use a C/C++ identifier: letters, numbers and underscores; the first character must be a letter or underscore.</string>
+    <string name="project_explorer_native_project_invalid">Enter a valid native module name using letters, numbers and underscores.</string>
     <string name="project_explorer_native_project_created">Native source project created.</string>
 
     <string name="project_explorer_build_native_module">Build native module</string>
@@ -997,7 +997,7 @@ ACTION_VIEW
     <string name="project_explorer_native_build_failed_message">The local compiler could not build this module. Check the Termux output and toolchain setup.</string>
     <string name="project_explorer_open_native_libraries">Open native libraries</string>
     <string name="project_explorer_not_native_module">Open a native_src module folder containing CMakeLists.txt first.</string>
-    <string name="project_explorer_termux_missing_title">Termux is not installed</string>
+    <string name="project_explorer_termux_missing_title">Local compiler app unavailable</string>
     <string name="project_explorer_termux_missing_message">Native source compilation uses a local Termux clang/clang++ toolchain. Flux does not download an NDK or compiler.</string>
     <string name="project_explorer_termux_permission_title">Termux command permission required</string>
     <string name="project_explorer_termux_permission_message">Grant Sketchware Flux the additional permission to run commands in Termux. In Termux, set allow-external-apps=true and allow access to shared storage, then return and build again.</string>
