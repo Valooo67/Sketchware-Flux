@@ -961,4 +961,11 @@ ACTION_VIEW
     <string name="flux_hierarchy_description">Inspect and organize the views in this layout</string>
     <string name="flux_component_remove">Remove</string>
     <string name="flux_component_remove_hint">Remove this component from this project’s palette? Components already placed on the canvas will remain.</string>
+
+    <string name="src_code_editor_manifest_invalid_title">Invalid AndroidManifest.xml</string>
+    <string name="src_code_editor_manifest_invalid_message">The manifest is not valid XML. Check the syntax and remove any DOCTYPE or external entity declarations.</string>
+    <string name="src_code_editor_manifest_invalid_root">The root XML element must be &lt;manifest&gt;.</string>
+    <string name="src_code_editor_manifest_save_failed">Could not safely replace the manifest. The previous file has been kept.</string>
+    <string name="src_code_editor_save_failed_title">Save failed</string>
+    <string name="src_code_editor_save_failed">The file could not be written. Your changes are still open in the editor.</string>
 </resources>
