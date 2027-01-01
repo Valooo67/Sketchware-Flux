@@ -110,13 +110,13 @@ public class ProjectExplorerActivity extends BaseAppCompatActivity {
     private void setupUi() {
         binding.topAppBar.setNavigationOnClickListener(v -> navigateUpOrClose());
         binding.topAppBar.setTitle(R.string.project_explorer_title);
-        binding.topAppBar.getMenu().add(0, MENU_NATIVE_PROJECT, 0,
-                        R.string.project_explorer_new_native_project)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
-                .setOnMenuItemClickListener(item -> {
-                    createNativeProject();
-                    return true;
-                });
+        MenuItem nativeProjectItem = binding.topAppBar.getMenu().add(0, MENU_NATIVE_PROJECT, 0,
+                R.string.project_explorer_new_native_project);
+        nativeProjectItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        nativeProjectItem.setOnMenuItemClickListener(item -> {
+            createNativeProject();
+            return true;
+        });
 
         binding.showOptionsButton.setText(R.string.assets_manager_options);
         binding.showOptionsButton.setOnClickListener(v -> hideOptions(false));
